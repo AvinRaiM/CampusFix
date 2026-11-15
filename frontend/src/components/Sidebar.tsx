@@ -1,0 +1,213 @@
+import { useEffect } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import {
+  ArrowUpRight,
+  GraduationCap,
+  Home,
+  Info,
+  PlusCircle,
+  Search,
+  Shield,
+  Wrench,
+  X,
+} from 'lucide-react'
+import { Link, NavLink } from 'react-router-dom'
+import Brand from '@/components/Brand'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+type SidebarProps = {
+  open: boolean
+  onClose: () => void
+}
+
+type NavItem = {
+  label: string
+  to: string
+  icon: LucideIcon
+}
+
+const workspaceNav: NavItem[] = [
+  { label: 'Home', to: '/', icon: Home },
+  { label: 'Report issue', to: '/report', icon: PlusCircle },
+  { label: 'Track issue', to: '/track', icon: Search },
+]
+
+const dashboardNav: NavItem[] = [
+  { label: 'Student dashboard', to: '/student', icon: GraduationCap },
+  { label: 'Admin dashboard', to: '/admin', icon: Shield },
+  { label: 'Staff dashboard', to: '/staff', icon: Wrench },
+]
+
+function navItemClass({ isActive }: { isActive: boolean }) {
+  return cn(
+    'group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150',
+    isActive
+      ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/25'
+      : 'text-muted-foreground hover:bg-primary/5 hover:text-foreground',
+  )
+}
+
+function NavGroup({
+  title,
+  items,
+  onNavigate,
+}: {
+  title: string
+  items: NavItem[]
+  onNavigate?: () => void
+}) {
+  return (
+    <div>
+      <p className="px-3 pb-2 text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground/80 uppercase">
+        {title}
+      </p>
+      <div className="flex flex-col gap-0.5">
+        {items.map((item) => {
+          const Icon = item.icon
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={navItemClass}
+              onClick={onNavigate}
+            >
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={cn(
+                      'flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors',
+                      isActive
+                        ? 'bg-primary-foreground/15'
+                        : 'bg-muted/70 group-hover:bg-background',
+                    )}
+                  >
+                    <Icon className="size-3.5" />
+                  </span>
+                  <span className="truncate">{item.label}</span>
+                  {isActive ? (
+                    <span
+                      className="ml-auto size-1.5 rounded-full bg-primary-foreground/70"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </>
+              )}
+            </NavLink>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <nav
+      className="flex flex-1 flex-col gap-5 overflow-y-auto p-3.5"
+      aria-label="Dashboard navigation"
+    >
+      <div className="rounded-xl border bg-card/70 p-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-indigo-500 text-xs font-semibold text-primary-foreground">
+            AJ
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">Alex Johnson</p>
+            <p className="text-[0.7rem] text-muted-foreground">
+              Demo account
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <NavGroup title="Workspace" items={workspaceNav} onNavigate={onNavigate} />
+      <NavGroup
+        title="Dashboards"
+        items={dashboardNav}
+        onNavigate={onNavigate}
+      />
+
+      <div className="mt-auto space-y-2">
+        <Button asChild className="w-full justify-between">
+          <Link to="/report" onClick={onNavigate}>
+            <span className="flex items-center gap-2">
+              <PlusCircle className="size-4" />
+              New report
+            </span>
+            <ArrowUpRight className="size-3.5 opacity-80" />
+          </Link>
+        </Button>
+
+        <div className="rounded-xl border border-dashed bg-card/60 p-3">
+          <p className="flex items-center gap-1.5 text-xs font-medium">
+            <Info className="size-3.5 text-primary" />
+            Demo build
+          </p>
+          <p className="mt-1 text-[0.7rem] leading-relaxed text-muted-foreground">
+            Sample data only. Authentication and live tickets arrive in a later
+            step.
+          </p>
+        </div>
+      </div>
+    </nav>
+  )
+}
+
+export default function Sidebar({ open, onClose }: SidebarProps) {
+  useEffect(() => {
+    if (!open) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open, onClose])
+
+  return (
+    <>
+      <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 flex-col border-r border-border/70 bg-sidebar/60 backdrop-blur lg:flex">
+        <SidebarContent />
+      </aside>
+
+      {open ? (
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
+          <div
+            className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm transition-opacity"
+            onClick={onClose}
+            aria-hidden="true"
+          />
+          <aside className="animate-in slide-in-from-left-4 fade-in-0 absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r bg-background shadow-2xl duration-200">
+            <div className="flex h-16 items-center justify-between border-b px-4">
+              <Brand onClick={onClose} subtitle="Operations console" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                aria-label="Close navigation menu"
+              >
+                <X />
+              </Button>
+            </div>
+            <SidebarContent onNavigate={onClose} />
+          </aside>
+        </div>
+      ) : null}
+    </>
+  )
+}
