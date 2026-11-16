@@ -5,15 +5,20 @@ import {
   GraduationCap,
   Home,
   Info,
+  LogOut,
   PlusCircle,
   Search,
   Shield,
   Wrench,
   X,
 } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import Brand from '@/components/Brand'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/context/AuthContext'
+import type { UiRole } from '@/lib/api-types'
+import { getAccountIdentifier, getInitials } from '@/lib/format'
+import { roleLabel } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 
 type SidebarProps = {
@@ -33,11 +38,11 @@ const workspaceNav: NavItem[] = [
   { label: 'Track issue', to: '/track', icon: Search },
 ]
 
-const dashboardNav: NavItem[] = [
-  { label: 'Student dashboard', to: '/student', icon: GraduationCap },
-  { label: 'Admin dashboard', to: '/admin', icon: Shield },
-  { label: 'Staff dashboard', to: '/staff', icon: Wrench },
-]
+const dashboardNavByRole: Record<UiRole, NavItem[]> = {
+  student: [{ label: 'Student dashboard', to: '/student', icon: GraduationCap }],
+  staff: [{ label: 'Staff dashboard', to: '/staff', icon: Wrench }],
+  admin: [{ label: 'Admin dashboard', to: '/admin', icon: Shield }],
+}
 
 function navItemClass({ isActive }: { isActive: boolean }) {
   return cn(
@@ -103,6 +108,18 @@ function NavGroup({
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const dashboardItems = user ? dashboardNavByRole[user.role] : []
+  const initials = user ? getInitials(user.displayName) : 'CF'
+
+  const handleSignOut = () => {
+    logout()
+    onNavigate?.()
+    navigate('/login', { replace: true })
+  }
+
   return (
     <nav
       className="flex flex-1 flex-col gap-5 overflow-y-auto p-3.5"
@@ -111,23 +128,28 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <div className="rounded-xl border bg-card/70 p-3">
         <div className="flex items-center gap-2.5">
           <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-indigo-500 text-xs font-semibold text-primary-foreground">
-            AJ
+            {initials}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">Alex Johnson</p>
-            <p className="text-[0.7rem] text-muted-foreground">
-              Demo account
+            <p className="truncate text-sm font-medium">
+              {user?.displayName ?? 'CampusFix user'}
+            </p>
+            <p className="truncate text-[0.7rem] text-muted-foreground">
+              {user ? `${roleLabel(user.role)} account` : 'Signed in'}
             </p>
           </div>
         </div>
       </div>
 
       <NavGroup title="Workspace" items={workspaceNav} onNavigate={onNavigate} />
-      <NavGroup
-        title="Dashboards"
-        items={dashboardNav}
-        onNavigate={onNavigate}
-      />
+
+      {dashboardItems.length > 0 ? (
+        <NavGroup
+          title="Dashboards"
+          items={dashboardItems}
+          onNavigate={onNavigate}
+        />
+      ) : null}
 
       <div className="mt-auto space-y-2">
         <Button asChild className="w-full justify-between">
@@ -143,13 +165,24 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <div className="rounded-xl border border-dashed bg-card/60 p-3">
           <p className="flex items-center gap-1.5 text-xs font-medium">
             <Info className="size-3.5 text-primary" />
-            Demo build
+            Live session
           </p>
-          <p className="mt-1 text-[0.7rem] leading-relaxed text-muted-foreground">
-            Sample data only. Authentication and live tickets arrive in a later
-            step.
+          <p className="mt-1 truncate text-[0.7rem] leading-relaxed text-muted-foreground">
+            {user
+              ? getAccountIdentifier(user)
+              : 'Your account is connected to CampusFix.'}
           </p>
         </div>
+
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-9 w-full justify-start gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground hover:bg-destructive/5 hover:text-destructive"
+          onClick={handleSignOut}
+        >
+          <LogOut className="size-4" />
+          Sign out
+        </Button>
       </div>
     </nav>
   )

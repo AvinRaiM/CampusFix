@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Activity,
+  AlertCircle,
   ArrowUpRight,
   CheckCircle2,
   ClipboardList,
   Clock3,
+  Loader2,
   PlusCircle,
+  RefreshCw,
   Search,
   Timer,
 } from 'lucide-react'
@@ -31,15 +34,23 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import type { IssueStatus } from '@/lib/demo-issues'
-import {
-  countByStatus,
-  studentIssues,
-  studentName,
-} from '@/lib/demo-issues'
+import { useAuth } from '@/context/AuthContext'
+import type { IssueDto, IssueStatus } from '@/lib/api-types'
+import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ApiError, api } from '@/services/api'
 
 type FilterValue = IssueStatus | 'All'
+
+type StatusCounts = {
+  total: number
+  open: number
+  inProgress: number
+  resolved: number
+}
+
+const PAGE_SIZE = 100
+const MAX_PAGES = 5
 
 const filters: { label: string; value: FilterValue }[] = [
   { label: 'All', value: 'All' },
@@ -48,13 +59,75 @@ const filters: { label: string; value: FilterValue }[] = [
   { label: 'Resolved', value: 'Resolved' },
 ]
 
+function countIssues(issues: IssueDto[]): StatusCounts {
+  return issues.reduce<StatusCounts>(
+    (counts, issue) => {
+      counts.total += 1
+      if (issue.status === 'Open') counts.open += 1
+      if (issue.status === 'In progress') counts.inProgress += 1
+      if (issue.status === 'Resolved') counts.resolved += 1
+      return counts
+    },
+    { total: 0, open: 0, inProgress: 0, resolved: 0 },
+  )
+}
+
 export default function StudentDashboard() {
+  const { user } = useAuth()
   const [filter, setFilter] = useState<FilterValue>('All')
-  const counts = countByStatus(studentIssues)
+  const [issues, setIssues] = useState<IssueDto[]>([])
+  const [hiddenCount, setHiddenCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadIssues = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+
+    try {
+      // The API scopes student listings to issues they reported, so no
+      // client-side reportedById filter is needed.
+      const collected: IssueDto[] = []
+      let page = 1
+      let totalPages = 1
+      let total = 0
+
+      do {
+        const result = await api.listIssues({
+          limit: PAGE_SIZE,
+          sort: 'newest',
+          page,
+        })
+        collected.push(...result.items)
+        totalPages = result.meta.totalPages
+        total = result.meta.total
+        page += 1
+      } while (page <= totalPages && page <= MAX_PAGES)
+
+      setIssues(collected)
+      setHiddenCount(Math.max(0, total - collected.length))
+    } catch (cause) {
+      setIssues([])
+      setHiddenCount(0)
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'Unable to load your reports right now.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadIssues()
+  }, [loadIssues])
+
+  const counts = countIssues(issues)
   const visibleIssues =
     filter === 'All'
-      ? studentIssues
-      : studentIssues.filter((issue) => issue.status === filter)
+      ? issues
+      : issues.filter((issue) => issue.status === filter)
 
   const filterCounts: Record<FilterValue, number> = {
     All: counts.total,
@@ -63,12 +136,19 @@ export default function StudentDashboard() {
     Resolved: counts.resolved,
   }
 
+  const firstName = user?.displayName.trim().split(/\s+/)[0] ?? 'there'
+
+  // The API sends an ISO timestamp so every viewer sees their own local time,
+  // matching the tracking page.
+  const updatedLabel = (issue: IssueDto) => formatDateTime(issue.updatedAt)
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Student workspace"
-        title={`Welcome back, ${studentName.split(' ')[0]}`}
-        description="Here is what is happening with your reports this week. Submit a new issue or follow an existing ticket to its resolution."
+        title={`Welcome back, ${firstName}`}
+        description="Here is what is happening with your reports. Submit a new issue or follow an existing ticket to its resolution."
+        demo={false}
         actions={
           <Button asChild>
             <Link to="/report">
@@ -83,11 +163,9 @@ export default function StudentDashboard() {
         <StatCard
           label="Total reports"
           value={counts.total}
-          hint="This semester"
+          hint="Your reports"
           icon={ClipboardList}
           tone="primary"
-          trend="+2"
-          trendDirection="up"
         />
         <StatCard
           label="Open"
@@ -95,17 +173,13 @@ export default function StudentDashboard() {
           hint="Waiting for triage"
           icon={Clock3}
           tone="amber"
-          trend="Needs action"
-          trendDirection="flat"
         />
         <StatCard
           label="In progress"
           value={counts.inProgress}
-          hint="Staff assigned"
+          hint="Staff working"
           icon={Timer}
           tone="violet"
-          trend="On track"
-          trendDirection="up"
         />
         <StatCard
           label="Resolved"
@@ -113,8 +187,6 @@ export default function StudentDashboard() {
           hint="Confirmed fixed"
           icon={CheckCircle2}
           tone="emerald"
-          trend="+1 this week"
-          trendDirection="up"
         />
       </div>
 
@@ -124,7 +196,10 @@ export default function StudentDashboard() {
             <div className="space-y-1">
               <CardTitle>My reports</CardTitle>
               <CardDescription>
-                Static demo data — live tickets arrive with the API.
+                Live tickets reported by your account.
+                {hiddenCount > 0
+                  ? ` Showing the ${issues.length} most recent of ${issues.length + hiddenCount}.`
+                  : ''}
               </CardDescription>
             </div>
 
@@ -163,7 +238,51 @@ export default function StudentDashboard() {
         </CardHeader>
 
         <CardContent>
-          {visibleIssues.length === 0 ? (
+          {loading ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/20 px-6 py-10 text-center">
+              <Loader2 className="size-5 animate-spin text-primary" />
+              <p className="text-sm font-medium">Loading your reports…</p>
+              <p className="text-xs text-muted-foreground">
+                Fetching the latest tickets from CampusFix.
+              </p>
+            </div>
+          ) : error ? (
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-10 text-center"
+            >
+              <AlertCircle className="size-5 text-destructive" />
+              <p className="text-sm font-medium text-destructive">
+                Could not load your reports
+              </p>
+              <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+                {error}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-1"
+                onClick={() => void loadIssues()}
+              >
+                <RefreshCw />
+                Try again
+              </Button>
+            </div>
+          ) : issues.length === 0 ? (
+            <EmptyState
+              icon={ClipboardList}
+              title="No reports yet"
+              description="Submit your first issue and it will appear here with live status updates."
+              action={
+                <Button asChild size="sm">
+                  <Link to="/report">
+                    <PlusCircle />
+                    Report an issue
+                  </Link>
+                </Button>
+              }
+            />
+          ) : visibleIssues.length === 0 ? (
             <EmptyState
               icon={Search}
               title="No reports in this status"
@@ -196,7 +315,12 @@ export default function StudentDashboard() {
                     {visibleIssues.map((issue) => (
                       <TableRow key={issue.id}>
                         <TableCell className="font-mono text-xs">
-                          {issue.id}
+                          <Link
+                            to={`/track?code=${encodeURIComponent(issue.id)}`}
+                            className="text-primary underline-offset-4 hover:underline"
+                          >
+                            {issue.id}
+                          </Link>
                         </TableCell>
                         <TableCell className="max-w-64">
                           <span className="block truncate font-medium">
@@ -218,7 +342,7 @@ export default function StudentDashboard() {
                           <StatusBadge status={issue.status} />
                         </TableCell>
                         <TableCell className="hidden text-xs text-muted-foreground xl:table-cell">
-                          {issue.updated}
+                          {updatedLabel(issue)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -228,7 +352,17 @@ export default function StudentDashboard() {
 
               <div className="space-y-3 md:hidden">
                 {visibleIssues.map((issue) => (
-                  <IssueCard key={issue.id} issue={issue} />
+                  <IssueCard
+                    key={issue.id}
+                    issue={{ ...issue, updated: updatedLabel(issue) }}
+                    action={
+                      <Button asChild variant="outline" size="sm">
+                        <Link to={`/track?code=${encodeURIComponent(issue.id)}`}>
+                          Track {issue.id}
+                        </Link>
+                      </Button>
+                    }
+                  />
                 ))}
               </div>
             </>
@@ -258,7 +392,8 @@ export default function StudentDashboard() {
                   <ArrowUpRight className="size-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                  Add a photo, location, and priority in under a minute.
+                  Pick a category and building, add a description, and attach a
+                  photo.
                 </span>
               </span>
             </Link>
@@ -292,26 +427,49 @@ export default function StudentDashboard() {
             <CardDescription>Latest updates on your tickets.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {studentIssues.slice(0, 4).map((issue) => (
-              <div key={issue.id} className="flex items-start gap-2.5">
-                <span
-                  className={cn(
-                    'mt-1.5 size-1.5 shrink-0 rounded-full',
-                    issue.status === 'Resolved'
-                      ? 'bg-emerald-500'
-                      : issue.status === 'In progress'
-                        ? 'bg-primary'
-                        : 'bg-amber-500',
-                  )}
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-medium">{issue.title}</p>
-                  <p className="text-[0.7rem] text-muted-foreground">
-                    {issue.status} · {issue.updated}
-                  </p>
+            {loading ? (
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="size-3.5 animate-spin" />
+                Loading activity…
+              </p>
+            ) : error ? (
+              <p className="text-xs text-muted-foreground">
+                Activity is unavailable while reports cannot be loaded.
+              </p>
+            ) : issues.length === 0 ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                No activity yet. New reports and status changes will appear
+                here.
+              </p>
+            ) : (
+              issues.slice(0, 4).map((issue) => (
+                <div key={issue.id} className="flex items-start gap-2.5">
+                  <span
+                    className={cn(
+                      'mt-1.5 size-1.5 shrink-0 rounded-full',
+                      issue.status === 'Resolved'
+                        ? 'bg-emerald-500'
+                        : issue.status === 'In progress'
+                          ? 'bg-primary'
+                          : 'bg-amber-500',
+                    )}
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium">
+                      <Link
+                        to={`/track?code=${encodeURIComponent(issue.id)}`}
+                        className="hover:text-primary hover:underline"
+                      >
+                        {issue.title}
+                      </Link>
+                    </p>
+                    <p className="text-[0.7rem] text-muted-foreground">
+                      {issue.status} · {updatedLabel(issue)}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </CardContent>
         </Card>
       </div>

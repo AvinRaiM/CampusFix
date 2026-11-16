@@ -1,54 +1,101 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { LucideIcon } from 'lucide-react'
-import { CheckCircle2, GraduationCap, ShieldCheck, UserPlus, Wrench } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Loader2, UserPlus } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '@/components/AuthLayout'
 import PasswordInput from '@/components/PasswordInput'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
+import { useAuth } from '@/context/AuthContext'
+import { homeForRole } from '@/lib/roles'
+import { USN_PATTERN, normalizeUsn } from '@/lib/usn'
+import { ApiError } from '@/services/api'
 
-type RoleOption = {
-  value: 'student' | 'staff' | 'admin'
-  label: string
-  description: string
-  icon: LucideIcon
+type RegisterForm = {
+  usn: string
+  password: string
+  confirmPassword: string
 }
 
-const roles: RoleOption[] = [
-  {
-    value: 'student',
-    label: 'Student',
-    description: 'Report and track issues',
-    icon: GraduationCap,
-  },
-  {
-    value: 'staff',
-    label: 'Maintenance staff',
-    description: 'Work assigned tickets',
-    icon: Wrench,
-  },
-  {
-    value: 'admin',
-    label: 'Administrator',
-    description: 'Oversee campus operations',
-    icon: ShieldCheck,
-  },
-]
+type RegisterErrors = Partial<Record<keyof RegisterForm, string>>
 
 export default function Register() {
-  const [role, setRole] = useState<RoleOption['value']>('student')
+  const { register } = useAuth()
+  const navigate = useNavigate()
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const [form, setForm] = useState<RegisterForm>({
+    usn: '',
+    password: '',
+    confirmPassword: '',
+  })
+  const [errors, setErrors] = useState<RegisterErrors>({})
+  const [apiError, setApiError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  const updateField = (field: keyof RegisterForm, value: string) => {
+    setForm((current) => ({ ...current, [field]: value }))
+    setErrors((current) => {
+      const next: RegisterErrors = { ...current }
+      delete next[field]
+      if (field === 'password') delete next.confirmPassword
+      return next
+    })
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    setApiError(null)
+
+    const nextErrors: RegisterErrors = {}
+    const usn = normalizeUsn(form.usn)
+
+    if (!usn) {
+      nextErrors.usn = 'Enter your Student USN.'
+    } else if (!USN_PATTERN.test(usn)) {
+      nextErrors.usn =
+        'Use 6–20 letters and numbers, for example 4AL23CS000.'
+    }
+
+    if (!form.password) {
+      nextErrors.password = 'Create a password.'
+    } else if (form.password.length < 8) {
+      nextErrors.password = 'Use at least 8 characters.'
+    } else if (form.password.length > 72) {
+      nextErrors.password = 'Use at most 72 characters.'
+    }
+
+    if (!form.confirmPassword) {
+      nextErrors.confirmPassword = 'Confirm your password.'
+    } else if (form.confirmPassword !== form.password) {
+      nextErrors.confirmPassword = 'Passwords do not match.'
+    }
+
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
+
+    try {
+      setSubmitting(true)
+      const user = await register({
+        usn,
+        password: form.password,
+      })
+      navigate(homeForRole(user.role), { replace: true })
+    } catch (error) {
+      setApiError(
+        error instanceof ApiError
+          ? error.message
+          : 'Unable to create your account right now. Please try again.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
     <AuthLayout
-      eyebrow="Create account"
-      title="Join CampusFix"
-      description="Choose the role that matches how you use campus services. You can change it later."
+      eyebrow="Student registration"
+      title="Create your student account"
+      description="Register with your Student USN to report issues and follow every ticket from assignment to resolution."
       footer={
         <p>
           Already registered?{' '}
@@ -61,135 +108,133 @@ export default function Register() {
         </p>
       }
     >
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <label htmlFor="name" className="text-sm font-medium">
-              Full name
-            </label>
-            <Input
-              id="name"
-              name="name"
-              type="text"
-              autoComplete="name"
-              placeholder="Alex Johnson"
-              className="h-9"
-              required
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="email" className="text-sm font-medium">
-              Campus email
-            </label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@campus.edu"
-              className="h-9"
-              required
-            />
-          </div>
+      <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+        <div className="space-y-2">
+          <label htmlFor="usn" className="text-sm font-medium">
+            Student USN
+          </label>
+          <Input
+            id="usn"
+            name="usn"
+            type="text"
+            autoComplete="username"
+            placeholder="4AL23CS000"
+            className="h-10 font-mono uppercase"
+            value={form.usn}
+            spellCheck={false}
+            maxLength={20}
+            onChange={(event) =>
+              updateField(
+                'usn',
+                event.target.value.replace(/\s+/g, '').toUpperCase(),
+              )
+            }
+            aria-invalid={Boolean(errors.usn)}
+            aria-describedby={errors.usn ? 'usn-error' : 'usn-hint'}
+            required
+          />
+          {errors.usn ? (
+            <p id="usn-error" className="text-xs text-destructive">
+              {errors.usn}
+            </p>
+          ) : (
+            <p id="usn-hint" className="text-xs text-muted-foreground">
+              Use the USN issued by your college, for example 4AL23CS000. This
+              becomes your sign-in ID.
+            </p>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <label htmlFor="password" className="text-sm font-medium">
-              Password
+            <label htmlFor="register-password" className="text-sm font-medium">
+              Create Password
             </label>
             <PasswordInput
-              id="password"
+              id="register-password"
               name="password"
               autoComplete="new-password"
               placeholder="Create a password"
-              className="h-9"
+              className="h-10"
+              value={form.password}
+              onChange={(event) => updateField('password', event.target.value)}
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={
+                errors.password ? 'register-password-error' : 'password-hint'
+              }
               required
             />
+            {errors.password ? (
+              <p
+                id="register-password-error"
+                className="text-xs text-destructive"
+              >
+                {errors.password}
+              </p>
+            ) : (
+              <p id="password-hint" className="text-xs text-muted-foreground">
+                Use at least 8 characters.
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="confirm-password" className="text-sm font-medium">
-              Confirm password
+            <label
+              htmlFor="confirm-password"
+              className="text-sm font-medium"
+            >
+              Confirm Password
             </label>
             <PasswordInput
               id="confirm-password"
-              name="confirm-password"
+              name="confirmPassword"
               autoComplete="new-password"
-              placeholder="Repeat password"
-              className="h-9"
+              placeholder="Repeat your password"
+              className="h-10"
+              value={form.confirmPassword}
+              onChange={(event) =>
+                updateField('confirmPassword', event.target.value)
+              }
+              aria-invalid={Boolean(errors.confirmPassword)}
+              aria-describedby={
+                errors.confirmPassword
+                  ? 'confirm-password-error'
+                  : undefined
+              }
               required
             />
+            {errors.confirmPassword ? (
+              <p
+                id="confirm-password-error"
+                className="text-xs text-destructive"
+              >
+                {errors.confirmPassword}
+              </p>
+            ) : null}
           </div>
         </div>
 
-        <div className="space-y-2">
-          <p className="text-sm font-medium">I am a</p>
-          <div
-            className="grid gap-2 sm:grid-cols-3"
-            role="group"
-            aria-label="Account role"
+        {apiError ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive"
           >
-            {roles.map((option) => {
-              const Icon = option.icon
-              const selected = role === option.value
+            {apiError}
+          </p>
+        ) : null}
 
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setRole(option.value)}
-                  aria-pressed={selected}
-                  className={cn(
-                    'rounded-lg border p-2.5 text-left transition-all duration-150',
-                    selected
-                      ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
-                      : 'border-border hover:border-primary/40 hover:bg-muted/40',
-                  )}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Icon
-                      className={cn(
-                        'size-4',
-                        selected ? 'text-primary' : 'text-muted-foreground',
-                      )}
-                    />
-                    <span className="text-xs font-medium">{option.label}</span>
-                    {selected ? (
-                      <CheckCircle2 className="ml-auto size-3.5 text-primary" />
-                    ) : null}
-                  </span>
-                  <span className="mt-1 block text-[0.7rem] leading-snug text-muted-foreground">
-                    {option.description}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-          <input
-            type="checkbox"
-            name="terms"
-            className="mt-0.5 size-4 rounded border-input accent-primary"
-            required
-          />
-          <span>
-            I agree to the campus acceptable-use policy. This demo does not
-            store the information entered here.
-          </span>
-        </label>
-
-        <Button type="submit" className="h-10 w-full">
-          <UserPlus />
-          Create account
+        <Button
+          type="submit"
+          className="h-11 w-full rounded-xl font-semibold shadow-sm shadow-primary/20"
+          disabled={submitting}
+        >
+          {submitting ? <Loader2 className="animate-spin" /> : <UserPlus />}
+          {submitting ? 'Creating account…' : 'Register'}
         </Button>
 
-        <p className="rounded-lg border border-dashed bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-          Registration is UI-only for now. Accounts and role-based access arrive
-          with backend integration.
+        <p className="rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs leading-relaxed text-slate-600">
+          Registration creates a student account and signs you in immediately.
+          Staff and administrator accounts are issued by campus IT.
         </p>
       </form>
     </AuthLayout>

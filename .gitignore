@@ -42,3 +42,9 @@ desktop.ini
 
 # Vite
 .vite/
+
+# Backend runtime files
+backend/uploads/
+
+# Prisma generated client (recreated by: cd backend && npm run db:generate)
+backend/src/generated/

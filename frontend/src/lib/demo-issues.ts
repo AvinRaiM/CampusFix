@@ -8,6 +8,20 @@ export type IssueCategory =
   | 'IT / Network'
   | 'Other'
 
+/**
+ * Categories offered by the student report form. These are intentionally
+ * separate from `IssueCategory`, which describes the existing demo tickets.
+ * Keeping them separate means the new report form does not rewrite the demo
+ * dataset or the dashboard filters that depend on it.
+ */
+export type ReportCategory =
+  | 'Fan is not working'
+  | 'Bulb is not working'
+  | 'Projector is not working'
+  | 'Other'
+
+export type Building = 'Main Building' | 'Mech Block' | 'New Building'
+
 export type DemoIssue = {
   id: string
   title: string

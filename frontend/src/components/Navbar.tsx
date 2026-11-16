@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import { Bell, LogIn, Menu, PlusCircle, X } from 'lucide-react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Bell, LogOut, Menu, PlusCircle, X } from 'lucide-react'
 import Brand from '@/components/Brand'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/context/AuthContext'
+import { getAccountIdentifier, getInitials } from '@/lib/format'
+import { homeForRole, roleLabel } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 
 type NavbarProps = {
@@ -30,8 +33,11 @@ export default function Navbar({
   onMenuClick,
   variant = 'public',
 }: NavbarProps) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   const isDashboard = variant === 'dashboard'
+  const initials = user ? getInitials(user.displayName) : 'CF'
 
   const toggleNavigation = () => {
     if (onMenuClick) {
@@ -39,6 +45,12 @@ export default function Navbar({
       return
     }
     setMobileOpen((open) => !open)
+  }
+
+  const handleSignOut = () => {
+    logout()
+    setMobileOpen(false)
+    navigate('/login', { replace: true })
   }
 
   return (
@@ -67,7 +79,7 @@ export default function Navbar({
             variant="outline"
             className="ml-1 hidden border-dashed text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase sm:inline-flex"
           >
-            Demo build
+            {user ? `${roleLabel(user.role)} session` : 'Operations console'}
           </Badge>
         )}
 
@@ -79,7 +91,7 @@ export default function Navbar({
                 variant="ghost"
                 size="icon"
                 className="relative hidden sm:inline-flex"
-                aria-label="Notifications (demo)"
+                aria-label="Notifications (not yet available)"
               >
                 <Bell />
                 <span
@@ -100,19 +112,23 @@ export default function Navbar({
                 </Link>
               </Button>
 
-              <div className="hidden items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 lg:flex">
-                <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-[0.65rem] font-semibold text-primary">
-                  AJ
-                </span>
-                <div className="leading-tight">
-                  <p className="text-xs font-medium">Alex Johnson</p>
-                  <p className="text-[0.65rem] text-muted-foreground">
-                    Demo session
-                  </p>
+              {user ? (
+                <div className="hidden items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 lg:flex">
+                  <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-[0.65rem] font-semibold text-primary">
+                    {initials}
+                  </span>
+                  <div className="leading-tight">
+                    <p className="max-w-40 truncate text-xs font-medium">
+                      {user.displayName}
+                    </p>
+                    <p className="text-[0.65rem] text-muted-foreground">
+                      {roleLabel(user.role)} account
+                    </p>
+                  </div>
                 </div>
-              </div>
+              ) : null}
             </>
-          ) : (
+          ) : user ? (
             <>
               <Button
                 asChild
@@ -120,10 +136,39 @@ export default function Navbar({
                 size="sm"
                 className="hidden sm:inline-flex"
               >
-                <Link to="/login">
-                  <LogIn />
-                  Sign in
-                </Link>
+                <Link to={homeForRole(user.role)}>Dashboard</Link>
+              </Button>
+
+              <div className="hidden items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 lg:flex">
+                <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-[0.65rem] font-semibold text-primary">
+                  {initials}
+                </span>
+                <div className="leading-tight">
+                  <p className="max-w-40 truncate text-xs font-medium">
+                    {user.displayName}
+                  </p>
+                  <p className="text-[0.65rem] text-muted-foreground">
+                    {roleLabel(user.role)}
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={handleSignOut}
+                aria-label="Sign out"
+              >
+                <LogOut />
+              </Button>
+            </>
+          ) : (
+            <>
+              {/* Shown at every breakpoint so signing in never depends on the
+                  hamburger menu. */}
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/login">Sign in</Link>
               </Button>
               <Button asChild size="sm" className="hidden sm:inline-flex">
                 <Link to="/register">Create account</Link>
@@ -169,18 +214,39 @@ export default function Navbar({
               </NavLink>
             ))}
 
-            <div className="mt-3 grid gap-2 border-t pt-3">
-              <Button asChild variant="outline">
-                <Link to="/login" onClick={() => setMobileOpen(false)}>
-                  <LogIn />
-                  Sign in
-                </Link>
-              </Button>
-              <Button asChild>
-                <Link to="/register" onClick={() => setMobileOpen(false)}>
-                  Create account
-                </Link>
-              </Button>
+            <div className="mt-2 flex items-center justify-between gap-3 border-t pt-3">
+              {user ? (
+                <>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium">
+                      {user.displayName}
+                    </p>
+                    <p className="truncate text-[0.7rem] text-muted-foreground">
+                      {roleLabel(user.role)} · {getAccountIdentifier(user)}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut />
+                    Sign out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    Sign in to report and track issues.
+                  </p>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/login" onClick={() => setMobileOpen(false)}>
+                      Sign in
+                    </Link>
+                  </Button>
+                </>
+              )}
             </div>
           </nav>
         </div>

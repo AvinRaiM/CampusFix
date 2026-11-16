@@ -1,21 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
+  AlertCircle,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
   Circle,
   ClipboardList,
   Clock3,
+  Loader2,
   MapPin,
+  MessageSquare,
+  PlusCircle,
+  RefreshCw,
   Search,
   SearchX,
   ShieldQuestion,
   UserRound,
   Wrench,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import EmptyState from '@/components/EmptyState'
 import PageHeader from '@/components/PageHeader'
 import { PriorityBadge, StatusBadge } from '@/components/StatusBadge'
@@ -29,13 +34,15 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import type { IssueStatus } from '@/lib/demo-issues'
-import { demoIssues } from '@/lib/demo-issues'
+import type { CommentDto, IssueDetailDto, IssueDto, IssueEventDto } from '@/lib/api-types'
+import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ApiError, api, resolveAssetUrl } from '@/services/api'
 
 type StageState = 'done' | 'current' | 'pending'
 
 type Stage = {
+  key: string
   title: string
   description: string
   timestamp: string
@@ -43,77 +50,287 @@ type Stage = {
   state: StageState
 }
 
-const stageTemplate: Omit<Stage, 'state'>[] = [
-  {
-    title: 'Reported',
-    description: 'Ticket created and queued for review',
-    timestamp: 'Mar 12 · 09:14',
-    icon: ClipboardList,
-  },
-  {
-    title: 'Assigned',
-    description: 'Routed to the electrical team',
-    timestamp: 'Mar 12 · 10:02',
-    icon: UserRound,
-  },
-  {
-    title: 'In progress',
-    description: 'Technician on site',
-    timestamp: 'Mar 12 · 11:30',
-    icon: Wrench,
-  },
-  {
-    title: 'Resolved',
-    description: 'Fix confirmed and ticket closed',
-    timestamp: 'Pending confirmation',
-    icon: CheckCircle2,
-  },
-]
-
-const statusStageIndex: Record<IssueStatus, number> = {
-  Open: 0,
-  'In progress': 2,
-  Resolved: 3,
+type LoadError = {
+  message: string
+  notFound: boolean
 }
 
-const exampleTickets = ['CF-1042', 'CF-1041', 'CF-1012']
+const stageTimestamp = (value: string | null | undefined) =>
+  value ? formatDateTime(value) : 'Pending'
+
+/** Build the four-stage progress timeline from the real issue and its events. */
+function buildStages(
+  issue: IssueDetailDto,
+  events: IssueEventDto[],
+): Stage[] {
+  const assignedAt =
+    events.find((event) => event.type === 'ASSIGNED')?.createdAt ?? null
+  const inProgressAt =
+    [...events]
+      .reverse()
+      .find(
+        (event) =>
+          (event.type === 'STATUS_CHANGED' || event.type === 'REOPENED') &&
+          event.toStatus === 'In progress',
+      )?.createdAt ?? null
+  const resolvedAt =
+    issue.status === 'Resolved'
+      ? (issue.resolvedAt ??
+        [...events]
+          .reverse()
+          .find(
+            (event) =>
+              event.type === 'STATUS_CHANGED' &&
+              event.toStatus === 'Resolved',
+          )?.createdAt ??
+        null)
+      : null
+
+  const rank =
+    issue.status === 'Resolved'
+      ? 3
+      : issue.status === 'In progress'
+        ? 2
+        : assignedAt
+          ? 1
+          : 0
+  const fullyResolved = issue.status === 'Resolved'
+
+  const stateFor = (index: number): StageState => {
+    if (fullyResolved) return 'done'
+    if (index < rank) return 'done'
+    if (index === rank) return 'current'
+    return 'pending'
+  }
+
+  return [
+    {
+      key: 'reported',
+      title: 'Reported',
+      description: 'Ticket created and queued for review',
+      timestamp: stageTimestamp(issue.createdAt),
+      icon: ClipboardList,
+      state: stateFor(0),
+    },
+    {
+      key: 'assigned',
+      title: 'Assigned',
+      description:
+        rank >= 1
+          ? `Routed to ${issue.assignee}`
+          : 'Awaiting team assignment',
+      timestamp: rank >= 1 ? stageTimestamp(assignedAt) : 'Pending',
+      icon: UserRound,
+      state: stateFor(1),
+    },
+    {
+      key: 'in-progress',
+      title: 'In progress',
+      description:
+        rank >= 2
+          ? 'Technician working on the repair'
+          : 'Queued for a technician',
+      timestamp:
+        rank >= 2 ? stageTimestamp(inProgressAt ?? issue.updatedAt) : 'Pending',
+      icon: Wrench,
+      state: stateFor(2),
+    },
+    {
+      key: 'resolved',
+      title: 'Resolved',
+      description:
+        rank === 3
+          ? 'Fix confirmed and ticket closed'
+          : 'Awaiting confirmation',
+      timestamp:
+        rank === 3 ? stageTimestamp(resolvedAt ?? issue.updatedAt) : 'Pending',
+      icon: CheckCircle2,
+      state: stateFor(3),
+    },
+  ]
+}
+
+const eventTitles: Record<IssueEventDto['type'], string> = {
+  REPORTED: 'Reported',
+  ASSIGNED: 'Assigned',
+  STATUS_CHANGED: 'Status updated',
+  PRIORITY_CHANGED: 'Priority updated',
+  COMMENTED: 'Comment added',
+  REOPENED: 'Reopened',
+}
+
+function eventIcon(type: IssueEventDto['type']): LucideIcon {
+  switch (type) {
+    case 'REPORTED':
+      return ClipboardList
+    case 'ASSIGNED':
+      return UserRound
+    case 'STATUS_CHANGED':
+      return Wrench
+    case 'PRIORITY_CHANGED':
+      return Clock3
+    case 'COMMENTED':
+      return MessageSquare
+    case 'REOPENED':
+      return RefreshCw
+  }
+}
+
+function describeEvent(event: IssueEventDto): string {
+  switch (event.type) {
+    case 'REPORTED':
+      return event.note ?? 'Ticket submitted'
+    case 'ASSIGNED':
+      return event.note ?? 'Assigned to a maintenance team'
+    case 'STATUS_CHANGED':
+      return event.fromStatus && event.toStatus
+        ? `Status changed from ${event.fromStatus} to ${event.toStatus}`
+        : (event.note ?? 'Status updated')
+    case 'PRIORITY_CHANGED':
+      return event.fromPriority && event.toPriority
+        ? `Priority changed from ${event.fromPriority} to ${event.toPriority}`
+        : (event.note ?? 'Priority updated')
+    case 'COMMENTED':
+      return event.note ?? 'New comment added'
+    case 'REOPENED':
+      return event.note ?? 'Ticket reopened'
+  }
+}
+
+const statusExplanations: Record<string, { title: string; detail: string }> = {
+  Open: {
+    title: 'Reported and waiting for action',
+    detail:
+      'Your complaint has been received. It may be awaiting review, assignment, or the first staff update.',
+  },
+  'In progress': {
+    title: 'Work is underway',
+    detail:
+      'A maintenance team or staff member is actively handling the issue. Check recent updates for progress details.',
+  },
+  Resolved: {
+    title: 'Marked as resolved',
+    detail:
+      'The issue has been addressed and closed. If the problem returns, you can report a related issue referencing this ticket.',
+  },
+}
 
 export default function TrackIssue() {
-  const [query, setQuery] = useState('CF-1042')
-  const [activeId, setActiveId] = useState('CF-1042')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const codeParam = (searchParams.get('code') ?? '').trim()
 
-  const issue = demoIssues.find(
-    (item) => item.id.toLowerCase() === activeId.trim().toLowerCase(),
-  )
+  const [query, setQuery] = useState(codeParam)
+  const [reloadTick, setReloadTick] = useState(0)
+  const [issue, setIssue] = useState<IssueDetailDto | null>(null)
+  const [events, setEvents] = useState<IssueEventDto[]>([])
+  const [comments, setComments] = useState<CommentDto[]>([])
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState<LoadError | null>(null)
+  const [suggestions, setSuggestions] = useState<IssueDto[]>([])
+
+  // Recent tickets come from the live API and are already scoped to what the
+  // signed-in user is allowed to see.
+  useEffect(() => {
+    let cancelled = false
+
+    api
+      .listIssues({ limit: 3, sort: 'newest' })
+      .then((result) => {
+        if (!cancelled) setSuggestions(result.items)
+      })
+      .catch(() => {
+        // Suggestions are a convenience; a failure here must not block lookup.
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    setQuery(codeParam)
+
+    if (!codeParam) {
+      setIssue(null)
+      setEvents([])
+      setComments([])
+      setLoadError(null)
+      setLoading(false)
+      return
+    }
+
+    let cancelled = false
+    setLoading(true)
+    setLoadError(null)
+    setIssue(null)
+    setEvents([])
+    setComments([])
+
+    const load = async () => {
+      try {
+        const detail = await api.trackIssue(codeParam)
+        const [history, issueComments] = await Promise.all([
+          api.getIssueHistory(detail.uuid),
+          api.listComments(detail.uuid).catch(() => [] as CommentDto[]),
+        ])
+        if (cancelled) return
+        setIssue(detail)
+        setEvents(history)
+        // Backend already filters internal comments for students.
+        setComments(issueComments)
+      } catch (cause) {
+        if (cancelled) return
+        setLoadError({
+          message:
+            cause instanceof ApiError
+              ? cause.message
+              : 'Unable to load this ticket right now. Please try again.',
+          notFound: cause instanceof ApiError && cause.status === 404,
+        })
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    void load()
+
+    return () => {
+      cancelled = true
+    }
+  }, [codeParam, reloadTick])
+
+  const loadTicket = (code: string) => {
+    const next = code.trim()
+
+    if (!next) {
+      setSearchParams({}, { replace: true })
+      return
+    }
+
+    const normalized = next.toUpperCase()
+    setQuery(normalized)
+
+    if (normalized === codeParam) setReloadTick((tick) => tick + 1)
+    else setSearchParams({ code: normalized })
+  }
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setActiveId(query.trim())
+    loadTicket(query)
   }
 
-  const loadTicket = (id: string) => {
-    setQuery(id)
-    setActiveId(id)
+  const clearSearch = () => {
+    setQuery('')
+    setSearchParams({}, { replace: true })
   }
 
-  const stages: Stage[] = stageTemplate.map((stage, index) => {
-    let state: StageState = 'pending'
-
-    if (issue) {
-      const currentIndex = statusStageIndex[issue.status]
-      if (index < currentIndex || issue.status === 'Resolved') state = 'done'
-      else if (index === currentIndex) state = 'current'
-    }
-
-    return {
-      ...stage,
-      state,
-      timestamp:
-        issue && index === 3 && issue.status === 'Resolved'
-          ? `${issue.updated} · closed`
-          : stage.timestamp,
-    }
-  })
+  const stages = issue ? buildStages(issue, events) : []
+  const activity = [...events].reverse()
+  const publicComments = comments.filter((comment) => !comment.isInternal)
+  const latestPublicUpdate = [...publicComments]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0]
+  const imageUrl = issue ? resolveAssetUrl(issue.imageUrl) : null
+  const statusInfo = issue ? statusExplanations[issue.status] : null
 
   return (
     <div className="space-y-6">
@@ -121,6 +338,15 @@ export default function TrackIssue() {
         eyebrow="Ticket lookup"
         title="Track an issue"
         description="Enter a ticket ID to see its summary, status timeline, and the full activity log."
+        demo={false}
+        actions={
+          <Badge
+            variant="outline"
+            className="border-dashed text-[0.65rem] font-medium text-muted-foreground"
+          >
+            Live tracking
+          </Badge>
+        }
       />
 
       <Card>
@@ -140,41 +366,96 @@ export default function TrackIssue() {
                 aria-label="Ticket ID"
               />
             </div>
-            <Button type="submit" className="h-9">
-              <Search />
+            <Button type="submit" className="h-9" disabled={loading}>
+              {loading ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <Search />
+              )}
               Track ticket
             </Button>
           </form>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span>Try a demo ticket:</span>
-            {exampleTickets.map((id) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => loadTicket(id)}
-                className={cn(
-                  'rounded-full border px-2 py-0.5 font-mono text-[0.7rem] font-medium transition-colors',
-                  activeId === id
-                    ? 'border-primary/40 bg-primary/5 text-primary'
-                    : 'hover:border-primary/40 hover:text-foreground',
-                )}
-              >
-                {id}
-              </button>
-            ))}
-          </div>
+          {suggestions.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>Your recent tickets:</span>
+              {suggestions.map((item) => {
+                const active =
+                  item.id.toLowerCase() === codeParam.toLowerCase()
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => loadTicket(item.id)}
+                    className={cn(
+                      'rounded-full border px-2 py-0.5 font-mono text-[0.7rem] font-medium transition-colors',
+                      active
+                        ? 'border-primary/40 bg-primary/5 text-primary'
+                        : 'hover:border-primary/40 hover:text-foreground',
+                    )}
+                  >
+                    {item.id}
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
-      {!issue ? (
+      {loading ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center gap-2 py-10 text-center">
+            <Loader2 className="size-5 animate-spin text-primary" />
+            <p className="text-sm font-medium">Looking up {codeParam}…</p>
+            <p className="text-xs text-muted-foreground">
+              Fetching the ticket and its activity history.
+            </p>
+          </CardContent>
+        </Card>
+      ) : loadError?.notFound ? (
         <EmptyState
           icon={SearchX}
-          title={`No ticket found for “${activeId || 'empty search'}”`}
-          description="Ticket lookup is simulated in this demo. Load the sample ticket to see how the status timeline works."
+          title={`No ticket found for “${codeParam}”`}
+          description={loadError.message}
           action={
-            <Button variant="outline" onClick={() => loadTicket('CF-1042')}>
-              Load demo ticket
+            <Button variant="outline" onClick={clearSearch}>
+              Clear search
+            </Button>
+          }
+        />
+      ) : loadError ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center gap-2 py-10 text-center">
+            <AlertCircle className="size-5 text-destructive" />
+            <p className="text-sm font-medium text-destructive">
+              Could not load this ticket
+            </p>
+            <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+              {loadError.message}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-1"
+              onClick={() => setReloadTick((tick) => tick + 1)}
+            >
+              <RefreshCw />
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
+      ) : !issue ? (
+        <EmptyState
+          icon={Search}
+          title="Track a repair ticket"
+          description="Enter the ticket ID from your report to see who is working on it and how far the repair has progressed."
+          action={
+            <Button asChild size="sm">
+              <Link to="/report">
+                <PlusCircle />
+                Report an issue
+              </Link>
             </Button>
           }
         />
@@ -201,6 +482,15 @@ export default function TrackIssue() {
             </CardHeader>
 
             <CardContent className="space-y-4">
+              {statusInfo ? (
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
+                  <p className="text-sm font-medium">{statusInfo.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    {statusInfo.detail}
+                  </p>
+                </div>
+              ) : null}
+
               <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div className="flex items-start gap-2 rounded-lg border bg-muted/20 p-2.5">
                   <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -217,7 +507,7 @@ export default function TrackIssue() {
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
                       Reported
                     </p>
-                    <p className="text-xs">Mar 12, 2026</p>
+                    <p className="text-xs">{formatDateTime(issue.createdAt)}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2 rounded-lg border bg-muted/20 p-2.5">
@@ -226,7 +516,7 @@ export default function TrackIssue() {
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
                       Last update
                     </p>
-                    <p className="text-xs">{issue.updated}</p>
+                    <p className="text-xs">{formatDateTime(issue.updatedAt)}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2 rounded-lg border bg-muted/20 p-2.5">
@@ -235,7 +525,11 @@ export default function TrackIssue() {
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
                       Assigned to
                     </p>
-                    <p className="text-xs">{issue.assignee}</p>
+                    <p className="text-xs">
+                      {issue.assignedStaffName
+                        ? `${issue.assignedStaffName} · ${issue.assignee}`
+                        : issue.assignee}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -243,6 +537,60 @@ export default function TrackIssue() {
               <div className="rounded-lg border bg-muted/30 p-3 text-sm leading-relaxed text-muted-foreground">
                 {issue.description}
               </div>
+
+              {latestPublicUpdate ? (
+                <div className="rounded-lg border p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold">
+                    <MessageSquare className="size-3.5 text-primary" />
+                    Latest staff update
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {latestPublicUpdate.body}
+                  </p>
+                  <p className="mt-1 text-[0.7rem] text-muted-foreground">
+                    {formatDateTime(latestPublicUpdate.createdAt)} ·{' '}
+                    {latestPublicUpdate.author.fullName}
+                  </p>
+                </div>
+              ) : null}
+
+              {issue.status === 'Resolved' ? (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/20">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                    <CheckCircle2 className="size-3.5" />
+                    Resolution details
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-emerald-800/90 dark:text-emerald-200/90">
+                    This complaint was marked resolved
+                    {issue.resolvedAt ? ` on ${formatDateTime(issue.resolvedAt)}` : ''}.
+                    If you still experience the problem, you can submit a related
+                    report with this ticket ID for reference.
+                  </p>
+                </div>
+              ) : null}
+
+              {imageUrl ? (
+                <a
+                  href={imageUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block overflow-hidden rounded-lg border"
+                >
+                  <img
+                    src={imageUrl}
+                    alt={`Photo attached to ticket ${issue.id}`}
+                    className="max-h-72 w-full object-cover"
+                    loading="lazy"
+                  />
+                  <div className="border-t px-3 py-2 text-xs text-muted-foreground">
+                    Attached photo · opens in a new tab
+                  </div>
+                </a>
+              ) : (
+                <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+                  No photo was attached to this report.
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -269,7 +617,7 @@ export default function TrackIssue() {
 
                     return (
                       <li
-                        key={stage.title}
+                        key={stage.key}
                         className="relative flex flex-col items-center px-1 text-center"
                       >
                         {index < stages.length - 1 ? (
@@ -323,7 +671,7 @@ export default function TrackIssue() {
                     const current = stage.state === 'current'
 
                     return (
-                      <li key={stage.title} className="relative flex gap-3">
+                      <li key={stage.key} className="relative flex gap-3">
                         <div className="flex flex-col items-center">
                           <span
                             className={cn(
@@ -384,32 +732,63 @@ export default function TrackIssue() {
                 <CardHeader>
                   <CardTitle className="text-base">Activity log</CardTitle>
                   <CardDescription>
-                    Every update is timestamped.
+                    Status, assignment, and visible updates in chronological context.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {stages
-                    .filter((stage) => stage.state !== 'pending')
-                    .reverse()
-                    .map((stage) => {
-                      const Icon = stage.icon
-                      return (
-                        <div key={stage.title} className="flex gap-2.5">
-                          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                            <Icon className="size-3.5" />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium">{stage.title}</p>
-                            <p className="text-[0.7rem] leading-snug text-muted-foreground">
-                              {stage.description}
-                            </p>
-                            <p className="mt-0.5 text-[0.65rem] text-muted-foreground">
-                              {stage.timestamp}
-                            </p>
+                  {activity.length === 0 && publicComments.length === 0 ? (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      No activity has been recorded for this ticket yet.
+                    </p>
+                  ) : (
+                    <>
+                      {activity.map((event) => {
+                        const Icon = eventIcon(event.type)
+                        const summary = describeEvent(event)
+                        return (
+                          <div key={event.id} className="flex gap-2.5">
+                            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                              <Icon className="size-3.5" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium">
+                                {eventTitles[event.type]}
+                              </p>
+                              <p className="text-[0.7rem] leading-snug text-muted-foreground">
+                                {summary}
+                              </p>
+                              {event.note && event.note !== summary ? (
+                                <p className="mt-1 rounded-md border bg-muted/30 px-2 py-1 text-[0.7rem] leading-snug text-muted-foreground">
+                                  {event.note}
+                                </p>
+                              ) : null}
+                              <p className="mt-0.5 text-[0.65rem] text-muted-foreground">
+                                {formatDateTime(event.createdAt)}
+                                {event.actorName ? ` · ${event.actorName}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                        )
+                      })}
+                      {publicComments.length > 0 ? (
+                        <div className="border-t pt-3">
+                          <p className="mb-2 text-xs font-semibold">Public updates</p>
+                          <div className="space-y-2">
+                            {publicComments.map((comment) => (
+                              <div key={comment.id} className="rounded-lg border bg-muted/20 p-2.5">
+                                <p className="text-[0.7rem] leading-relaxed text-foreground">
+                                  {comment.body}
+                                </p>
+                                <p className="mt-1 text-[0.65rem] text-muted-foreground">
+                                  {formatDateTime(comment.createdAt)} · {comment.author.fullName}
+                                </p>
+                              </div>
+                            ))}
                           </div>
                         </div>
-                      )
-                    })}
+                      ) : null}
+                    </>
+                  )}
                 </CardContent>
               </Card>
 
@@ -440,8 +819,9 @@ export default function TrackIssue() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            This is a static demo ticket. Live search and status updates arrive
-            with backend integration.
+            Live ticket data from CampusFix. Status, assignment, and visible
+            updates appear as the maintenance team works on your report.
+            Internal staff/admin notes are not shown here.
           </p>
         </>
       )}

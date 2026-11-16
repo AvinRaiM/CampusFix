@@ -168,7 +168,7 @@ export default function Home() {
 
               <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
                 {[
-                  'No account needed for the demo',
+                  'Sign in with your Student USN',
                   'Photo + location capture',
                   'Every update logged',
                 ].map((item) => (
@@ -200,7 +200,7 @@ export default function Home() {
                     variant="outline"
                     className="bg-background text-[0.6rem]"
                   >
-                    Demo
+                    Preview
                   </Badge>
                 </div>
 
@@ -524,11 +524,11 @@ export default function Home() {
               <span className="font-semibold tracking-tight">CampusFix</span>
             </Link>
             <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
-              Smart campus issue reporting and maintenance management. A
-              hackathon demo built with React, TypeScript, and Tailwind CSS.
+              Smart campus issue reporting and maintenance management, built
+              with React, TypeScript, and Tailwind CSS.
             </p>
             <Badge variant="outline" className="border-dashed text-[0.65rem]">
-              Demo build · no live data
+              Connected to the CampusFix API
             </Badge>
           </div>
 
@@ -599,7 +599,7 @@ export default function Home() {
         <div className="border-t">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-6">
             <p>© 2026 CampusFix · Smart campus maintenance</p>
-            <p>Hackathon demo · Static sample data</p>
+            <p>Live reporting · Tracked maintenance</p>
           </div>
         </div>
       </footer>

@@ -1,22 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
-  Armchair,
+  AlertCircle,
   Building2,
   CheckCircle2,
   ClipboardList,
-  Droplets,
-  ImagePlus,
+  Fan,
+  Lightbulb,
+  Loader2,
   MapPin,
   MoreHorizontal,
+  Projector,
   Send,
   ShieldAlert,
   Sparkles,
-  Trash2,
-  Wifi,
-  Zap,
+  WandSparkles,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import MediaUpload from '@/components/MediaUpload'
+import type { MediaAttachment } from '@/components/MediaUpload'
 import PageHeader from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -28,22 +31,49 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import type { IssueCategory, Priority } from '@/lib/demo-issues'
+import type { IssueCategory, IssueDetailDto, Priority } from '@/lib/api-types'
+import type { Building, ReportCategory } from '@/lib/demo-issues'
+import { suggestComplaint } from '@/lib/complaint-assistance'
 import { cn } from '@/lib/utils'
+import { ApiError, api } from '@/services/api'
 
 type CategoryOption = {
-  value: IssueCategory
+  value: ReportCategory
   label: string
   icon: LucideIcon
+  apiCategory: IssueCategory
 }
 
+/**
+ * The report form keeps its student-friendly labels and maps each one to a
+ * category the backend accepts. The API exposes broad categories (Electrical,
+ * Plumbing, IT / Network, ...), not individual fixtures.
+ */
 const categories: CategoryOption[] = [
-  { value: 'Electrical', label: 'Electrical', icon: Zap },
-  { value: 'Plumbing', label: 'Plumbing', icon: Droplets },
-  { value: 'Furniture', label: 'Furniture', icon: Armchair },
-  { value: 'Cleanliness', label: 'Cleanliness', icon: Sparkles },
-  { value: 'IT / Network', label: 'IT / Network', icon: Wifi },
-  { value: 'Other', label: 'Other', icon: MoreHorizontal },
+  {
+    value: 'Fan is not working',
+    label: 'Fan is not working',
+    icon: Fan,
+    apiCategory: 'Electrical',
+  },
+  {
+    value: 'Bulb is not working',
+    label: 'Bulb is not working',
+    icon: Lightbulb,
+    apiCategory: 'Electrical',
+  },
+  {
+    value: 'Projector is not working',
+    label: 'Projector is not working',
+    icon: Projector,
+    apiCategory: 'IT / Network',
+  },
+  {
+    value: 'Other',
+    label: 'Other',
+    icon: MoreHorizontal,
+    apiCategory: 'Other',
+  },
 ]
 
 const priorities: {
@@ -78,16 +108,7 @@ const priorities: {
   },
 ]
 
-const buildings = [
-  'Main Building',
-  'Library',
-  'Hostel A',
-  'Hostel B',
-  'CS Block',
-  'Science Block',
-  'Engineering Block',
-  'Sports Complex',
-]
+const buildings: Building[] = ['Main Building', 'Mech Block', 'New Building']
 
 const selectClassName =
   'h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
@@ -99,37 +120,145 @@ const responseTargets = [
   { label: 'Low', value: 'Within 72 hours', dot: 'bg-slate-400' },
 ]
 
+type FormErrors = {
+  title?: string
+  building?: string
+  description?: string
+}
+
 export default function ReportIssue() {
-  const [category, setCategory] = useState<IssueCategory>('Electrical')
+  const [category, setCategory] = useState<ReportCategory>('Fan is not working')
+  const [title, setTitle] = useState('')
+  const [building, setBuilding] = useState<Building | ''>('')
+  const [roomNumber, setRoomNumber] = useState('')
   const [priority, setPriority] = useState<Priority>('Medium')
   const [description, setDescription] = useState('')
-  const [preview, setPreview] = useState<string | null>(null)
-  const [fileName, setFileName] = useState<string | null>(null)
-  const [submitted, setSubmitted] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [attachments, setAttachments] = useState<MediaAttachment[]>([])
+  const [errors, setErrors] = useState<FormErrors>({})
+  const [submitting, setSubmitting] = useState(false)
+  const [submittedIssue, setSubmittedIssue] = useState<IssueDetailDto | null>(
+    null,
+  )
+  const [apiError, setApiError] = useState<string | null>(null)
+  const [suggestionDismissed, setSuggestionDismissed] = useState(false)
+
+  // Keep the latest attachments available to the unmount cleanup without
+  // re-registering the effect every time a file is added or removed.
+  const attachmentsRef = useRef<MediaAttachment[]>([])
 
   useEffect(() => {
-    if (!preview) return
-    return () => URL.revokeObjectURL(preview)
-  }, [preview])
+    attachmentsRef.current = attachments
+  }, [attachments])
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    setPreview(URL.createObjectURL(file))
-    setFileName(file.name)
-    setSubmitted(false)
+  useEffect(() => {
+    return () => {
+      attachmentsRef.current.forEach((attachment) =>
+        URL.revokeObjectURL(attachment.previewUrl),
+      )
+    }
+  }, [])
+
+  const isOther = category === 'Other'
+  const SelectedCategoryIcon =
+    categories.find((option) => option.value === category)?.icon ??
+    MoreHorizontal
+
+  const suggestion = useMemo(() => {
+    const text = `${title} ${description}`.trim()
+    if (text.length < 8) return null
+    return suggestComplaint(title, description, category)
+  }, [title, description, category])
+
+  useEffect(() => {
+    setSuggestionDismissed(false)
+  }, [title, description, category])
+
+  const resetFeedback = () => {
+    setSubmittedIssue(null)
+    setApiError(null)
   }
 
-  const removePhoto = () => {
-    setPreview(null)
-    setFileName(null)
-    if (fileInputRef.current) fileInputRef.current.value = ''
+  const applySuggestion = () => {
+    if (!suggestion) return
+    setCategory(suggestion.reportCategory)
+    setPriority(suggestion.priority)
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const selectCategory = (value: ReportCategory) => {
+    // Deliberately keep the description and attachments when the category
+    // changes so the student never loses what they have already typed.
+    setCategory(value)
+    resetFeedback()
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSubmitted(true)
+    setSubmittedIssue(null)
+    setApiError(null)
+
+    const nextErrors: FormErrors = {}
+    const trimmedTitle = title.trim()
+    const trimmedDescription = description.trim()
+    const selectedBuilding = building
+
+    if (trimmedTitle.length < 3) {
+      nextErrors.title = 'Add a title with at least 3 characters.'
+    } else if (trimmedTitle.length > 140) {
+      nextErrors.title = 'Keep the title under 140 characters.'
+    }
+
+    if (!selectedBuilding) {
+      nextErrors.building = 'Select the building where the issue is located.'
+    }
+
+    if (trimmedDescription.length < 10) {
+      nextErrors.description =
+        'Add at least 10 characters so the technician knows what to fix.'
+    } else if (trimmedDescription.length > 600) {
+      nextErrors.description = 'Keep the description under 600 characters.'
+    }
+
+    setErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0 || !selectedBuilding) return
+
+    const selectedCategory =
+      categories.find((option) => option.value === category) ?? categories[0]!
+    const photo = attachments.find((item) => item.kind === 'image')?.file
+
+    try {
+      setSubmitting(true)
+      const issue = await api.createIssue(
+        {
+          title: trimmedTitle,
+          description: trimmedDescription,
+          category: selectedCategory.apiCategory,
+          priority,
+          building: selectedBuilding,
+          roomNumber: roomNumber.trim() || undefined,
+        },
+        photo,
+      )
+
+      setSubmittedIssue(issue)
+      setTitle('')
+      setDescription('')
+      setRoomNumber('')
+      setPriority('Medium')
+      attachments.forEach((attachment) =>
+        URL.revokeObjectURL(attachment.previewUrl),
+      )
+      setAttachments([])
+      setErrors({})
+    } catch (error) {
+      setApiError(
+        error instanceof ApiError
+          ? error.message
+          : 'Unable to submit your report right now. Please try again.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -144,12 +273,12 @@ export default function ReportIssue() {
             variant="outline"
             className="border-dashed text-[0.65rem] font-medium text-muted-foreground"
           >
-            UI-only form
+            Live submission
           </Badge>
         }
       />
 
-      {submitted ? (
+      {submittedIssue ? (
         <div
           role="status"
           className="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-3.5 text-sm dark:border-emerald-500/25 dark:bg-emerald-500/10"
@@ -157,14 +286,31 @@ export default function ReportIssue() {
           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <div>
             <p className="font-medium text-emerald-800 dark:text-emerald-300">
-              Report captured in the demo
+              Report submitted
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-emerald-700/80 dark:text-emerald-300/80">
-              Nothing was sent to a server. In the finished product a ticket
-              such as <span className="font-mono">CF-1055</span> would appear in
-              your student dashboard.
+              Your ticket{' '}
+              <span className="font-mono font-medium">{submittedIssue.id}</span>{' '}
+              is now in the maintenance queue.{' '}
+              <Link
+                to={`/track?code=${submittedIssue.id}`}
+                className="font-medium underline underline-offset-2"
+              >
+                Track this ticket
+              </Link>
+              .
             </p>
           </div>
+        </div>
+      ) : null}
+
+      {apiError ? (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-sm text-destructive"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <p className="text-xs leading-relaxed">{apiError}</p>
         </div>
       ) : null}
 
@@ -182,12 +328,12 @@ export default function ReportIssue() {
           </CardHeader>
 
           <CardContent>
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-6" onSubmit={handleSubmit} noValidate>
               <fieldset className="space-y-2.5">
                 <legend className="text-sm font-medium">
                   Category <span className="text-destructive">*</span>
                 </legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {categories.map((option) => {
                     const Icon = option.icon
                     const selected = category === option.value
@@ -195,10 +341,10 @@ export default function ReportIssue() {
                       <button
                         key={option.value}
                         type="button"
-                        onClick={() => setCategory(option.value)}
+                        onClick={() => selectCategory(option.value)}
                         aria-pressed={selected}
                         className={cn(
-                          'flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-all',
+                          'flex flex-col items-start gap-2 rounded-lg border px-2.5 py-2.5 text-left text-xs font-medium transition-all',
                           selected
                             ? 'border-primary bg-primary/5 text-foreground ring-2 ring-primary/20'
                             : 'border-border text-muted-foreground hover:border-primary/40 hover:bg-muted/40 hover:text-foreground',
@@ -210,7 +356,7 @@ export default function ReportIssue() {
                             selected ? 'text-primary' : 'text-muted-foreground',
                           )}
                         />
-                        <span className="truncate">{option.label}</span>
+                        <span className="leading-snug">{option.label}</span>
                       </button>
                     )
                   })}
@@ -226,8 +372,28 @@ export default function ReportIssue() {
                   name="title"
                   placeholder="Flickering light in Lecture Hall B"
                   className="h-9"
+                  value={title}
+                  onChange={(event) => {
+                    setTitle(event.target.value)
+                    setErrors((current) => ({
+                      ...current,
+                      title: undefined,
+                    }))
+                    resetFeedback()
+                  }}
+                  aria-invalid={Boolean(errors.title)}
+                  aria-describedby={errors.title ? 'title-error' : undefined}
                   required
                 />
+                {errors.title ? (
+                  <p
+                    id="title-error"
+                    role="alert"
+                    className="text-xs text-destructive"
+                  >
+                    {errors.title}
+                  </p>
+                ) : null}
                 <p className="text-xs text-muted-foreground">
                   One short sentence — what is broken and where.
                 </p>
@@ -249,17 +415,41 @@ export default function ReportIssue() {
                       <select
                         id="building"
                         name="building"
-                        defaultValue="Main Building"
+                        value={building}
+                        onChange={(event) => {
+                          setBuilding(event.target.value as Building)
+                          setErrors((current) => ({
+                            ...current,
+                            building: undefined,
+                          }))
+                          resetFeedback()
+                        }}
                         className={cn(selectClassName, 'pl-8')}
+                        aria-invalid={Boolean(errors.building)}
+                        aria-describedby={
+                          errors.building ? 'building-error' : undefined
+                        }
                         required
                       >
-                        {buildings.map((building) => (
-                          <option key={building} value={building}>
-                            {building}
+                        <option value="" disabled>
+                          Select a building
+                        </option>
+                        {buildings.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
                           </option>
                         ))}
                       </select>
                     </div>
+                    {errors.building ? (
+                      <p
+                        id="building-error"
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {errors.building}
+                      </p>
+                    ) : null}
                   </div>
 
                   <div className="space-y-2">
@@ -271,20 +461,27 @@ export default function ReportIssue() {
                       name="room"
                       placeholder="2nd floor, Room 204"
                       className="h-9"
+                      value={roomNumber}
+                      maxLength={120}
+                      onChange={(event) => {
+                        setRoomNumber(event.target.value)
+                        resetFeedback()
+                      }}
                     />
                   </div>
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Be specific: “Library, 2nd floor, Study Room 3” is more useful
-                  than “library”.
+                  Be specific: “Main Building, 2nd floor, Room 204” is more
+                  useful than “Main Building”.
                 </p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor="description" className="text-sm font-medium">
-                    Description <span className="text-destructive">*</span>
+                    {isOther ? 'Describe your problem' : 'Describe the problem'}{' '}
+                    <span className="text-destructive">*</span>
                   </label>
                   <span className="text-[0.7rem] text-muted-foreground tabular-nums">
                     {description.length}/600
@@ -296,74 +493,119 @@ export default function ReportIssue() {
                   rows={5}
                   maxLength={600}
                   value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Describe what is wrong, when it started, and anything the technician should know before arriving."
-                  className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                  onChange={(event) => {
+                    setDescription(event.target.value)
+                    setErrors((current) => ({
+                      ...current,
+                      description: undefined,
+                    }))
+                    resetFeedback()
+                  }}
+                  placeholder={
+                    isOther
+                      ? 'Describe your problem here...'
+                      : 'Describe what is wrong, when it started, and anything the technician should know before arriving.'
+                  }
+                  className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30"
+                  aria-invalid={Boolean(errors.description)}
+                  aria-describedby={
+                    errors.description ? 'description-error' : undefined
+                  }
                   required
                 />
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Photo (optional)</p>
-
-                {preview ? (
-                  <div className="relative overflow-hidden rounded-xl border bg-muted/20">
-                    <img
-                      src={preview}
-                      alt="Selected issue preview"
-                      className="h-44 w-full object-cover"
-                    />
-                    <div className="flex items-center justify-between gap-3 border-t bg-background/90 px-3 py-2">
-                      <p className="min-w-0 truncate text-xs text-muted-foreground">
-                        {fileName}
-                      </p>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        onClick={removePhoto}
-                      >
-                        <Trash2 />
-                        Remove
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <label
-                    htmlFor="photo"
-                    className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed bg-muted/20 px-4 py-7 text-center transition-colors hover:border-primary/50 hover:bg-primary/5"
+                {errors.description ? (
+                  <p
+                    id="description-error"
+                    role="alert"
+                    className="text-xs text-destructive"
                   >
-                    <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      <ImagePlus className="size-5" />
-                    </span>
-                    <span className="mt-1 text-sm font-medium">
-                      Upload a photo
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      PNG or JPG, up to 5 MB
-                    </span>
-                  </label>
-                )}
-
-                <input
-                  ref={fileInputRef}
-                  id="photo"
-                  name="photo"
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={handleFileChange}
-                />
-                <p className="text-xs text-muted-foreground">
-                  The preview stays in your browser. No file is uploaded in this
-                  demo.
-                </p>
+                    {errors.description}
+                  </p>
+                ) : null}
               </div>
+
+              <MediaUpload
+                attachments={attachments}
+                maxFiles={1}
+                allowedKinds={['image']}
+                onChange={(next) => {
+                  setAttachments(next)
+                  resetFeedback()
+                }}
+              />
 
               <fieldset className="space-y-2.5">
                 <legend className="text-sm font-medium">
                   Priority <span className="text-destructive">*</span>
                 </legend>
+
+                {suggestion && !suggestionDismissed ? (
+                  <div
+                    className={cn(
+                      'rounded-xl border p-3 text-sm',
+                      suggestion.safetyFlag
+                        ? 'border-rose-200 bg-rose-50/70 dark:border-rose-900/50 dark:bg-rose-950/20'
+                        : 'border-primary/20 bg-primary/5',
+                    )}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        <WandSparkles
+                          className={cn(
+                            'mt-0.5 size-4 shrink-0',
+                            suggestion.safetyFlag ? 'text-rose-600' : 'text-primary',
+                          )}
+                        />
+                        <div>
+                          <p className="text-xs font-semibold">
+                            Smart suggestion (review before submitting)
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            Suggested category:{' '}
+                            <span className="font-medium text-foreground">
+                              {suggestion.reportCategory}
+                            </span>
+                            {' · '}
+                            Suggested priority:{' '}
+                            <span className="font-medium text-foreground">
+                              {suggestion.priority}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <Button type="button" size="sm" variant="outline" onClick={applySuggestion}>
+                          <Sparkles /> Apply
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setSuggestionDismissed(true)}
+                        >
+                          Dismiss
+                        </Button>
+                      </div>
+                    </div>
+                    <ul className="mt-2 space-y-1 text-xs leading-relaxed text-muted-foreground">
+                      {suggestion.reasons.map((reason) => (
+                        <li key={reason}>• {reason}</li>
+                      ))}
+                    </ul>
+                    {suggestion.safetyFlag ? (
+                      <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+                        <ShieldAlert className="size-3.5" />
+                        High-risk safety concern — flagged for prompt admin attention.
+                      </p>
+                    ) : null}
+                    <p className="mt-2 text-[0.7rem] text-muted-foreground">
+                      Rule-based assistance only. It never overrides your choice,
+                      and the backend remains authoritative for status and
+                      permissions.
+                    </p>
+                  </div>
+                ) : null}
+
                 <div className="grid gap-2 sm:grid-cols-2">
                   {priorities.map((option) => {
                     const selected = priority === option.value
@@ -371,7 +613,10 @@ export default function ReportIssue() {
                       <button
                         key={option.value}
                         type="button"
-                        onClick={() => setPriority(option.value)}
+                        onClick={() => {
+                          setPriority(option.value)
+                          resetFeedback()
+                        }}
                         aria-pressed={selected}
                         className={cn(
                           'flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all',
@@ -402,11 +647,21 @@ export default function ReportIssue() {
 
               <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-muted-foreground">
-                  Submitting is UI-only in this demo — no data leaves the page.
+                  Your report is sent securely to the campus maintenance team.
                 </p>
-                <Button type="submit" className="h-9">
-                  {submitted ? <CheckCircle2 /> : <Send />}
-                  {submitted ? 'Report captured' : 'Submit report'}
+                <Button type="submit" className="h-9" disabled={submitting}>
+                  {submitting ? (
+                    <Loader2 className="animate-spin" />
+                  ) : submittedIssue ? (
+                    <CheckCircle2 />
+                  ) : (
+                    <Send />
+                  )}
+                  {submitting
+                    ? 'Submitting…'
+                    : submittedIssue
+                      ? 'Submitted'
+                      : 'Submit report'}
                 </Button>
               </div>
             </form>
@@ -414,6 +669,54 @@ export default function ReportIssue() {
         </Card>
 
         <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Report summary</CardTitle>
+              <CardDescription>Updates as you fill in the form.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <SelectedCategoryIcon className="size-3.5" />
+                  Category
+                </span>
+                <span className="min-w-0 truncate text-right font-medium">
+                  {category}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Building2 className="size-3.5" />
+                  Building
+                </span>
+                <span
+                  className={cn(
+                    'min-w-0 truncate text-right font-medium',
+                    !building && 'text-muted-foreground',
+                  )}
+                >
+                  {building || 'Not selected'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <MapPin className="size-3.5" />
+                  Photo
+                </span>
+                <span className="font-medium tabular-nums">
+                  {attachments.length === 1 ? 'Attached' : 'Not attached'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <ShieldAlert className="size-3.5" />
+                  Priority
+                </span>
+                <span className="font-medium">{priority}</span>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -427,12 +730,12 @@ export default function ReportIssue() {
                 first — then file the report.
               </p>
               <p>
-                One report per issue keeps tracking clear. Duplicate reports are
-                merged by administrators.
+                Smart suggestions can help you choose a category and priority,
+                but you should always review them before submitting.
               </p>
               <p>
-                Add a photo when it helps: a picture of the exact fixture saves
-                a return trip.
+                One report per issue keeps tracking clear. Add a photo when it
+                helps the maintenance team locate the problem faster.
               </p>
             </CardContent>
           </Card>
@@ -466,7 +769,7 @@ export default function ReportIssue() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Response targets</CardTitle>
-              <CardDescription>Demo service-level guidance.</CardDescription>
+              <CardDescription>Typical service-level guidance.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2.5">
               {responseTargets.map((target) => (
