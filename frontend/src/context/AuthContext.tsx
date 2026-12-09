@@ -7,6 +7,7 @@ import {
 } from 'react'
 import type { ReactNode } from 'react'
 import type { ApiUser } from '@/lib/api-types'
+import { signOutFirebase } from '@/lib/firebase'
 import {
   ApiError,
   SESSION_EXPIRED_EVENT,
@@ -23,6 +24,11 @@ type AuthContextValue = {
   isAuthenticated: boolean
   initializing: boolean
   login: (input: LoginInput, remember: boolean) => Promise<ApiUser>
+  firebaseLogin: (
+    idToken: string,
+    portal: 'staff' | 'admin',
+    remember?: boolean,
+  ) => Promise<ApiUser>
   register: (input: RegisterInput) => Promise<ApiUser>
   logout: () => void
 }
@@ -101,7 +107,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  const firebaseLogin = useCallback(
+    async (
+      idToken: string,
+      portal: 'staff' | 'admin',
+      remember = true,
+    ): Promise<ApiUser> => {
+      const result = await api.firebaseLogin({ idToken, portal })
+      saveSession(result, remember)
+      setSession(result)
+      return result.user
+    },
+    [],
+  )
+
   const logout = useCallback(() => {
+    // End both sessions: the CampusFix JWT and the Firebase web session. The
+    // Firebase call is best-effort so logout always works offline.
+    void signOutFirebase()
     clearStoredSession()
     setSession(null)
   }, [])
@@ -113,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(session),
         initializing,
         login,
+        firebaseLogin,
         register,
         logout,
       }}

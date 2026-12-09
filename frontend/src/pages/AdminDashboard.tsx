@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Trash2,
   UserPlus,
   Users,
   Wrench,
@@ -228,6 +229,12 @@ export default function AdminDashboard() {
     isActive: true,
   })
 
+  const [deleteStaffTarget, setDeleteStaffTarget] = useState<UserDto | null>(null)
+  const [deleteStaffSubmitting, setDeleteStaffSubmitting] = useState(false)
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(
+    null,
+  )
+
   const [createTeamOpen, setCreateTeamOpen] = useState(false)
   const [createTeamSubmitting, setCreateTeamSubmitting] = useState(false)
   const [createTeamError, setCreateTeamError] = useState<string | null>(null)
@@ -376,6 +383,15 @@ export default function AdminDashboard() {
     }
     void loadDetail(selectedId)
   }, [selectedId, loadDetail])
+
+  useEffect(() => {
+    if (!toast) return
+    const timeout = window.setTimeout(
+      () => setToast(null),
+      toast.type === 'error' ? 5000 : 3500,
+    )
+    return () => window.clearTimeout(timeout)
+  }, [toast])
 
   const buildings = useMemo(() => {
     const values = new Set(issues.map((issue) => issue.location.split(' · ')[0]).filter(Boolean))
@@ -610,6 +626,31 @@ export default function AdminDashboard() {
       )
     } finally {
       setEditStaffSubmitting(false)
+    }
+  }
+
+  const handleDeleteStaff = async () => {
+    if (!deleteStaffTarget) return
+
+    setDeleteStaffSubmitting(true)
+    try {
+      await api.deleteUser(deleteStaffTarget.id)
+      setToast({
+        type: 'success',
+        message: `Staff account "${deleteStaffTarget.displayName}" deleted.`,
+      })
+      setDeleteStaffTarget(null)
+      await Promise.all([loadStaff(), loadTeams()])
+    } catch (cause) {
+      setToast({
+        type: 'error',
+        message:
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to delete staff account.',
+      })
+    } finally {
+      setDeleteStaffSubmitting(false)
     }
   }
 
@@ -904,7 +945,24 @@ export default function AdminDashboard() {
                         <TableCell className="text-xs text-muted-foreground">{getAccountIdentifier(user)}</TableCell>
                         <TableCell className="text-xs">{user.team?.name ?? '—'}</TableCell>
                         <TableCell><Badge variant={user.isActive ? 'secondary' : 'outline'}>{user.isActive ? 'Active' : 'Inactive'}</Badge></TableCell>
-                        <TableCell><Button size="sm" variant="outline" onClick={() => openEditStaff(user)}>Edit</Button></TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Button size="sm" variant="outline" onClick={() => openEditStaff(user)}>
+                              Edit
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+                              onClick={() => setDeleteStaffTarget(user)}
+                              aria-label="Delete staff account"
+                              title="Delete staff account"
+                            >
+                              <Trash2 className="size-4" />
+                              <span className="sr-only">Delete staff account</span>
+                            </Button>
+                          </div>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -1244,6 +1302,84 @@ export default function AdminDashboard() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={deleteStaffTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleteStaffSubmitting) setDeleteStaffTarget(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete staff account</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this staff account?
+            </DialogDescription>
+          </DialogHeader>
+          {deleteStaffTarget ? (
+            <div className="space-y-2 rounded-lg border bg-muted/20 p-3 text-sm">
+              <p>
+                <span className="text-muted-foreground">Name: </span>
+                <span className="font-medium">{deleteStaffTarget.displayName}</span>
+              </p>
+              <p>
+                <span className="text-muted-foreground">Email: </span>
+                <span className="font-medium break-all">
+                  {deleteStaffTarget.email ?? getAccountIdentifier(deleteStaffTarget)}
+                </span>
+              </p>
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteStaffTarget(null)}
+              disabled={deleteStaffSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => void handleDeleteStaff()}
+              disabled={deleteStaffSubmitting}
+            >
+              {deleteStaffSubmitting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {toast ? (
+        <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-sm flex-col gap-2">
+          <div
+            role={toast.type === 'error' ? 'alert' : 'status'}
+            className={cn(
+              'pointer-events-auto flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm shadow-lg',
+              toast.type === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/90 dark:text-emerald-100'
+                : 'border-destructive/30 bg-destructive/10 text-destructive dark:bg-destructive/20',
+            )}
+          >
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+            ) : (
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            )}
+            <p className="flex-1 text-xs leading-relaxed">{toast.message}</p>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="text-xs font-medium opacity-70 hover:opacity-100"
+              aria-label="Dismiss notification"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

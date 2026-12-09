@@ -566,6 +566,22 @@ export default function Home() {
             </p>
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
               <li>
+                <Link
+                  className="transition-colors hover:text-foreground"
+                  to="/staff/login"
+                >
+                  Staff portal
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="transition-colors hover:text-foreground"
+                  to="/admin/login"
+                >
+                  Administrator portal
+                </Link>
+              </li>
+              <li>
                 <Link className="transition-colors hover:text-foreground" to="/staff">
                   Staff dashboard
                 </Link>
@@ -588,7 +604,7 @@ export default function Home() {
               <li>Mon–Fri · 8:00–18:00</li>
               <li>Emergency: campus security</li>
               <li>
-                <Link className="transition-colors hover:text-foreground" to="/login">
+                <Link className="transition-colors hover:text-foreground" to="/student/login">
                   Sign in
                 </Link>
               </li>

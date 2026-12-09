@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Loader2 } from 'lucide-react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '@/components/AuthLayout'
 import PasswordInput from '@/components/PasswordInput'
 import { Button } from '@/components/ui/button'
@@ -16,9 +16,7 @@ type LoginErrors = {
   password?: string
 }
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-export default function Login() {
+export default function StudentLogin() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -39,11 +37,7 @@ export default function Login() {
     const trimmedIdentifier = identifier.trim()
 
     if (!trimmedIdentifier) {
-      nextErrors.identifier = 'Enter your Student USN or staff email.'
-    } else if (trimmedIdentifier.includes('@')) {
-      if (!emailPattern.test(trimmedIdentifier)) {
-        nextErrors.identifier = 'Enter a valid email address.'
-      }
+      nextErrors.identifier = 'Enter your Student USN.'
     } else if (!isValidUsn(trimmedIdentifier)) {
       nextErrors.identifier =
         'Enter a valid Student USN, for example 4AL23CS000.'
@@ -54,9 +48,7 @@ export default function Login() {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    const normalizedIdentifier = trimmedIdentifier.includes('@')
-      ? trimmedIdentifier.toLowerCase()
-      : normalizeUsn(trimmedIdentifier)
+    const normalizedIdentifier = normalizeUsn(trimmedIdentifier)
 
     try {
       setSubmitting(true)
@@ -67,10 +59,13 @@ export default function Login() {
 
       const state = location.state as { from?: { pathname?: string } } | null
       const requestedPath = state?.from?.pathname
+      const studentLoginPaths = new Set([
+        '/login',
+        '/student/login',
+        '/register',
+      ])
       const target =
-        requestedPath &&
-        requestedPath !== '/login' &&
-        requestedPath !== '/register'
+        requestedPath && !studentLoginPaths.has(requestedPath)
           ? requestedPath
           : homeForRole(user.role)
 
@@ -88,38 +83,29 @@ export default function Login() {
 
   return (
     <AuthLayout
-      eyebrow="Sign in"
-      title="Welcome back"
-      description="Students sign in with their Student USN. Staff and administrators continue to use their campus email."
-      footer={
-        <p>
-          New to CampusFix?{' '}
-          <Link
-            to="/register"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Create an account
-          </Link>
-        </p>
-      }
+      eyebrow="Student portal"
+      title="Student sign in"
+      description="Use the Student USN you registered with to report issues and track every ticket."
     >
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         <div className="space-y-2">
           <label htmlFor="identifier" className="text-sm font-medium">
-            Student USN or staff email
+            Student USN
           </label>
           <Input
             id="identifier"
             name="identifier"
             type="text"
             autoComplete="username"
-            placeholder="4AL23CS000 or you@campus.edu"
-            className="h-10"
+            placeholder="4AL23CS000"
+            className="cf-input h-10 font-mono uppercase"
             value={identifier}
             spellCheck={false}
-            maxLength={254}
+            maxLength={20}
             onChange={(event) => {
-              setIdentifier(event.target.value)
+              setIdentifier(
+                event.target.value.replace(/\s+/g, '').toUpperCase(),
+              )
               if (errors.identifier) {
                 setErrors((current) => ({
                   ...current,
@@ -139,7 +125,7 @@ export default function Login() {
             </p>
           ) : (
             <p id="identifier-hint" className="text-xs text-muted-foreground">
-              Use the USN you registered with, or your staff email address.
+              Use the USN you registered with, for example 4AL23CS000.
             </p>
           )}
         </div>
@@ -153,7 +139,7 @@ export default function Login() {
             name="password"
             autoComplete="current-password"
             placeholder="Enter your password"
-            className="h-10"
+            className="cf-input h-10"
             value={password}
             onChange={(event) => {
               setPassword(event.target.value)
@@ -197,8 +183,8 @@ export default function Login() {
             role="status"
             className="rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs leading-relaxed text-slate-600"
           >
-            Password reset is not available yet. Contact the campus IT desk for
-            help restoring access.
+            Student password recovery is handled by the campus IT desk.
+            Contact them for help restoring access.
           </p>
         ) : null}
 
@@ -213,17 +199,12 @@ export default function Login() {
 
         <Button
           type="submit"
-          className="h-11 w-full rounded-xl font-semibold shadow-sm shadow-primary/20"
+          className="cf-btn-primary h-11 w-full rounded-xl font-semibold"
           disabled={submitting}
         >
           {submitting ? <Loader2 className="animate-spin" /> : null}
           {submitting ? 'Signing in…' : 'Sign in'}
         </Button>
-
-        <p className="rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs leading-relaxed text-slate-600">
-          Sessions are secured with a JSON Web Token. Leave “Remember me”
-          unchecked to keep your session limited to this browser tab.
-        </p>
       </form>
     </AuthLayout>
   )

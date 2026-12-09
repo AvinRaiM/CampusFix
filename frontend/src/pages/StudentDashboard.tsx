@@ -190,7 +190,7 @@ export default function StudentDashboard() {
         />
       </div>
 
-      <Card>
+      <Card className="cf-card-3d">
         <CardHeader className="gap-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
@@ -371,7 +371,7 @@ export default function StudentDashboard() {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="cf-card-3d lg:col-span-2">
           <CardHeader>
             <CardTitle>Quick actions</CardTitle>
             <CardDescription>
@@ -418,7 +418,7 @@ export default function StudentDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="cf-card-3d">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Activity className="size-4 text-primary" />

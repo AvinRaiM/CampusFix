@@ -60,7 +60,14 @@ export type LoginInput = {
 
 export type RegisterInput = {
   usn: string
+  /** Optional student email used for complaint confirmations. */
+  email?: string
   password: string
+}
+
+export type FirebaseLoginInput = {
+  idToken: string
+  portal: 'staff' | 'admin'
 }
 
 export type CreateIssueInput = {
@@ -408,6 +415,20 @@ export const api = {
     return response.data
   },
 
+  /**
+   * Exchanges a Firebase ID token for the normal CampusFix JWT. The backend
+   * verifies the token, maps the email to a database account and enforces the
+   * portal role; no role is accepted from the browser.
+   */
+  async firebaseLogin(input: FirebaseLoginInput): Promise<AuthResult> {
+    const response = await request<AuthResult>('/auth/firebase', {
+      method: 'POST',
+      body: input,
+      auth: false,
+    })
+    return response.data
+  },
+
   async getMe(): Promise<ApiUser> {
     const response = await request<ApiUser>('/auth/me')
     return response.data
@@ -585,6 +606,12 @@ export const api = {
       body: input,
     })
     return response.data
+  },
+
+  async deleteUser(id: string): Promise<void> {
+    await request<{ id: string }>(`/users/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
   },
 
   async listTeams(): Promise<TeamDto[]> {

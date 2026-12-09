@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import {
   createUser,
+  deleteUser,
   listUsers,
   updateUser,
 } from '../controllers/userController'
@@ -35,6 +36,12 @@ router.patch(
   validateParams(userIdParamSchema),
   validateBody(updateUserSchema),
   updateUser,
+)
+router.delete(
+  '/:id',
+  requireRole('ADMIN'),
+  validateParams(userIdParamSchema),
+  deleteUser,
 )
 
 export default router

@@ -34,6 +34,13 @@ export async function updateUser(req: Request, res: Response): Promise<void> {
   res.json({ data: user })
 }
 
+/** DELETE /api/users/:id — admin deletes a staff account. */
+export async function deleteUser(req: Request, res: Response): Promise<void> {
+  const { id } = req.validatedParams as { id: string }
+  await userService.deleteUser(id, req.user!.id)
+  res.json({ data: { id } })
+}
+
 /** GET /api/teams — any authenticated user (needed by assignment pickers). */
 export async function listTeams(_req: Request, res: Response): Promise<void> {
   const teams = await userService.listTeams()

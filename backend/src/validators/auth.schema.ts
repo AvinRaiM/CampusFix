@@ -1,8 +1,14 @@
 import { z } from 'zod'
-import { passwordField, usnField } from './common.schema'
+import { emailField, passwordField, usnField } from './common.schema'
 
 export const registerSchema = z.object({
   usn: usnField,
+  /**
+   * Optional student email. Students can always register with only a USN; if
+   * an email is supplied it is used for complaint confirmations and status
+   * updates.
+   */
+  email: emailField.optional(),
   password: passwordField,
 })
 
@@ -16,5 +22,18 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required').max(72),
 })
 
+/** A Firebase ID token plus the portal the user is attempting to enter. */
+export const firebaseLoginSchema = z.object({
+  idToken: z
+    .string()
+    .trim()
+    .min(20, 'A Firebase ID token is required')
+    .max(4096, 'Firebase ID token is too long'),
+  portal: z.enum(['staff', 'admin'], {
+    message: 'Choose the staff or admin portal',
+  }),
+})
+
 export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>
+export type FirebaseLoginInput = z.infer<typeof firebaseLoginSchema>

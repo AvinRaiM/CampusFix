@@ -13,11 +13,14 @@ import { ApiError } from '@/services/api'
 
 type RegisterForm = {
   usn: string
+  email: string
   password: string
   confirmPassword: string
 }
 
 type RegisterErrors = Partial<Record<keyof RegisterForm, string>>
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Register() {
   const { register } = useAuth()
@@ -25,6 +28,7 @@ export default function Register() {
 
   const [form, setForm] = useState<RegisterForm>({
     usn: '',
+    email: '',
     password: '',
     confirmPassword: '',
   })
@@ -56,6 +60,11 @@ export default function Register() {
         'Use 6–20 letters and numbers, for example 4AL23CS000.'
     }
 
+    const email = form.email.trim().toLowerCase()
+    if (email && !emailPattern.test(email)) {
+      nextErrors.email = 'Enter a valid email address, or leave this blank.'
+    }
+
     if (!form.password) {
       nextErrors.password = 'Create a password.'
     } else if (form.password.length < 8) {
@@ -78,6 +87,7 @@ export default function Register() {
       const user = await register({
         usn,
         password: form.password,
+        ...(email ? { email } : {}),
       })
       navigate(homeForRole(user.role), { replace: true })
     } catch (error) {
@@ -100,7 +110,7 @@ export default function Register() {
         <p>
           Already registered?{' '}
           <Link
-            to="/login"
+            to="/student/login"
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
             Sign in
@@ -119,7 +129,7 @@ export default function Register() {
             type="text"
             autoComplete="username"
             placeholder="4AL23CS000"
-            className="h-10 font-mono uppercase"
+            className="cf-input h-10 font-mono uppercase"
             value={form.usn}
             spellCheck={false}
             maxLength={20}
@@ -141,6 +151,37 @@ export default function Register() {
             <p id="usn-hint" className="text-xs text-muted-foreground">
               Use the USN issued by your college, for example 4AL23CS000. This
               becomes your sign-in ID.
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="register-email" className="text-sm font-medium">
+            Email address <span className="text-muted-foreground">(optional)</span>
+          </label>
+          <Input
+            id="register-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            placeholder="you@example.com"
+            className="cf-input h-10"
+            value={form.email}
+            maxLength={254}
+            spellCheck={false}
+            onChange={(event) => updateField('email', event.target.value)}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? 'register-email-error' : 'email-hint'}
+          />
+          {errors.email ? (
+            <p id="register-email-error" className="text-xs text-destructive">
+              {errors.email}
+            </p>
+          ) : (
+            <p id="email-hint" className="text-xs text-muted-foreground">
+              Add an email to receive a complaint confirmation and status
+              updates. You can still register with only your USN.
             </p>
           )}
         </div>
@@ -225,17 +266,12 @@ export default function Register() {
 
         <Button
           type="submit"
-          className="h-11 w-full rounded-xl font-semibold shadow-sm shadow-primary/20"
+          className="cf-btn-primary h-11 w-full rounded-xl font-semibold"
           disabled={submitting}
         >
           {submitting ? <Loader2 className="animate-spin" /> : <UserPlus />}
           {submitting ? 'Creating account…' : 'Register'}
         </Button>
-
-        <p className="rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs leading-relaxed text-slate-600">
-          Registration creates a student account and signs you in immediately.
-          Staff and administrator accounts are issued by campus IT.
-        </p>
       </form>
     </AuthLayout>
   )

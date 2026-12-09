@@ -28,9 +28,51 @@ app.use(
   }),
 )
 
-const allowedOrigins = env.CLIENT_ORIGIN.split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean)
+function expandLocalDevOrigins(origins: string[]): string[] {
+  const expanded = new Set<string>()
+  const localDevPorts = new Set<string>()
+
+  for (const origin of origins) {
+    expanded.add(origin)
+
+    try {
+      const url = new URL(origin)
+      const isLocalHost = url.hostname === 'localhost'
+      const isLoopbackIp =
+        url.hostname === '127.0.0.1' || url.hostname === '[::1]'
+
+      if (isLocalHost || isLoopbackIp) {
+        if (url.port) localDevPorts.add(url.port)
+
+        for (const hostname of ['localhost', '127.0.0.1', '[::1]']) {
+          const variant = new URL(origin)
+          variant.hostname = hostname
+          expanded.add(variant.origin)
+        }
+      }
+    } catch {
+      // Keep the configured origin as-is if it cannot be parsed.
+    }
+  }
+
+  // Support common local Vite dev ports explicitly while keeping CORS restricted
+  // to known local loopback origins.
+  if (localDevPorts.has('5173') || localDevPorts.size > 0) {
+    for (const port of ['5173', '5174', '5175', '5176']) {
+      for (const hostname of ['localhost', '127.0.0.1', '[::1]']) {
+        expanded.add(`http://${hostname}:${port}`)
+      }
+    }
+  }
+
+  return [...expanded]
+}
+
+const allowedOrigins = expandLocalDevOrigins(
+  env.CLIENT_ORIGIN.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+)
 
 app.use(
   cors({

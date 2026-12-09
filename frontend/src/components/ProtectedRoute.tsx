@@ -27,7 +27,15 @@ export default function ProtectedRoute({
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace state={{ from: location }} />
+    // Send staff/admin visitors back to their own portal rather than the
+    // student form, so an expired session is never confusing.
+    const loginPath = location.pathname.startsWith('/staff')
+      ? '/staff/login'
+      : location.pathname.startsWith('/admin')
+        ? '/admin/login'
+        : '/student/login'
+
+    return <Navigate to={loginPath} replace state={{ from: location }} />
   }
 
   if (roles && !roles.includes(user.role)) {

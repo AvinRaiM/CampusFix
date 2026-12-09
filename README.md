@@ -165,9 +165,14 @@ If unset, the frontend falls back to `http://localhost:4000/api` (per existing c
 - `MAX_UPLOAD_MB`
 - `BCRYPT_ROUNDS`
 - `SEED_PASSWORD` *(development seed only; not required for normal runtime/provisioning flows)*
+- **Firebase (optional):** `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `FIREBASE_MAIL_COLLECTION`, `FIREBASE_REQUIRE_VERIFIED_EMAIL`
+- **Email (optional):** `EMAIL_FROM`, `EMAIL_REPLY_TO`, `APP_URL`
 
 ### Frontend (`frontend/.env.example`)
 - `VITE_API_URL`
+- `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MEASUREMENT_ID`
+
+> Firebase web config values are public identifiers. Never put the Admin SDK service-account JSON or private key in the frontend.
 
 ## 12. Database migration instructions
 From `backend/`:
@@ -213,7 +218,7 @@ Base URL: `http://localhost:4000/api`
 
 **Main endpoint groups** (see `backend/src/routes/*`)
 - **Health:** `GET /api/health`
-- **Auth:** `POST /api/auth/register` (student/USN), `POST /api/auth/login` (USN for students, email for staff/admin), `GET /api/auth/me`
+- **Auth:** `POST /api/auth/register` (student/USN), `POST /api/auth/login` (USN for students, legacy email for staff/admin), `POST /api/auth/firebase` (staff/admin portal; verifies a Firebase ID token server-side), `GET /api/auth/me`
 - **Users (admin):** `GET /api/users`, `POST /api/users`, `PATCH /api/users/:id`
 - **Teams:** `GET /api/teams` (authenticated), `POST /api/teams` (admin)
 - **Issues:** list/create/get/track/update/assign/comments/history/attachment endpoints (role/visibility enforced)
@@ -224,14 +229,17 @@ Base URL: `http://localhost:4000/api`
 - Issue visibility and actions are enforced in backend services/controllers (e.g. inaccessible issues protected, admin-only assignment/team/user management, staff/admin update permissions, internal comments hidden from students).
 
 ## 16. Student registration and login
-- **Registration:** `POST /api/auth/register` with `usn` and `password`.
+- **Registration:** `POST /api/auth/register` with `usn` and `password`, plus an optional `email` used only for complaint confirmation/status emails.
   - USN is trimmed and uppercased (normalized) and must be unique.
   - Password validation/confirmation rules are enforced by frontend and backend validation as implemented.
   - Successful registration creates a **STUDENT** account and signs in (token/session flow).
 - **Login:** `POST /api/auth/login` with `identifier` and `password`.
-  - If identifier contains `@` → treated as staff/admin email login.
-  - Otherwise → treated as student USN login.
+  - The student portal sends the USN; the endpoint still accepts legacy staff/admin email sign-in for compatibility.
+  - Firebase staff/admin portals use `POST /api/auth/firebase` instead.
 - **Session:** frontend persists auth session and restores it; protected routes require authentication and role checks.
+
+## 16.1 Firebase staff/admin authentication and email notifications
+Staff and admin portals use Firebase Authentication (Google and email/password) while CampusFix still issues its own JWT and enforces database roles. See **[docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md)** for Firebase Console setup, required environment variables, the Trigger Email extension, account provisioning, and the full testing checklist.
 
 ## 17. Admin provisioning instructions
 Initial admin account creation is handled by a **secure one-time local CLI** (no public API).
@@ -247,6 +255,11 @@ Behavior (as implemented):
 - Does **not** expose secrets and does **not** reset/modify unrelated DB data.
 
 > Do not hardcode credentials, commit secrets, or share provisioned passwords.
+>
+> If Firebase staff/admin login is enabled, run
+> `npm run firebase:invite -- <admin-email>` after provisioning so the account
+> also gets a Firebase identity and a secure password-setup email. See
+> `docs/FIREBASE_SETUP.md`.
 
 ## 18. Team Management
 - Admins can view teams, see member/capacity/status info, and create teams from the Admin Dashboard (Teams section) using the backend API.

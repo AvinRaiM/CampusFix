@@ -46,10 +46,10 @@ const dashboardNavByRole: Record<UiRole, NavItem[]> = {
 
 function navItemClass({ isActive }: { isActive: boolean }) {
   return cn(
-    'group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150',
+    'group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200',
     isActive
-      ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/25'
-      : 'text-muted-foreground hover:bg-primary/5 hover:text-foreground',
+      ? 'cf-nav-active text-white'
+      : 'text-slate-300 hover:bg-white/10 hover:text-white',
   )
 }
 
@@ -115,9 +115,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const initials = user ? getInitials(user.displayName) : 'CF'
 
   const handleSignOut = () => {
+    const loginPath =
+      user?.role === 'admin'
+        ? '/admin/login'
+        : user?.role === 'staff'
+          ? '/staff/login'
+          : '/student/login'
+
     logout()
     onNavigate?.()
-    navigate('/login', { replace: true })
+    navigate(loginPath, { replace: true })
   }
 
   return (
@@ -125,9 +132,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       className="flex flex-1 flex-col gap-5 overflow-y-auto p-3.5"
       aria-label="Dashboard navigation"
     >
-      <div className="rounded-xl border bg-card/70 p-3">
+      <div className="rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-indigo-500 text-xs font-semibold text-primary-foreground">
+          <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-xs font-semibold text-white shadow-lg shadow-blue-900/30">
             {initials}
           </span>
           <div className="min-w-0">
@@ -208,7 +215,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
   return (
     <>
-      <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 flex-col border-r border-border/70 bg-sidebar/60 backdrop-blur lg:flex">
+      <aside className="cf-sidebar sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 flex-col border-r border-white/10 backdrop-blur lg:flex">
         <SidebarContent />
       </aside>
 

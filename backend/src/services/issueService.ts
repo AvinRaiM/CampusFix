@@ -27,10 +27,15 @@ import type {
   ListIssuesInput,
   UpdateIssueInput,
 } from '../validators/issue.schema'
+import {
+  notifyComplaintConfirmation,
+  notifyComplaintStatusUpdate,
+  notifyNewComplaint,
+} from './emailService'
 import { notifyIssueEvent } from './notificationService'
 
 const issueInclude = {
-  reportedBy: { select: { id: true, fullName: true, usn: true } },
+  reportedBy: { select: { id: true, fullName: true, usn: true, email: true } },
   assignedTeam: { select: { id: true, name: true, shortName: true } },
   assignedStaff: { select: { id: true, fullName: true } },
 } satisfies Prisma.IssueInclude
@@ -198,6 +203,10 @@ export async function createIssue(
     summary: `New issue reported: ${issue.title}`,
   })
 
+  // Fire-and-forget: email failures are handled and logged by the service.
+  void notifyNewComplaint(issue)
+  void notifyComplaintConfirmation(issue)
+
   return toIssueDetailDto(issue)
 }
 
@@ -309,6 +318,9 @@ export async function updateIssue(
       recipientIds: [updated.reportedById],
       summary: `Status is now ${STATUS_TO_UI[updated.status]}`,
     })
+
+    // Only In progress and Resolved produce an email; reopening stays in-app.
+    void notifyComplaintStatusUpdate(updated, updated.status)
   }
 
   return toIssueDetailDto(updated)

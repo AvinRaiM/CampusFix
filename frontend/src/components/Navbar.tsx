@@ -20,6 +20,11 @@ const publicLinks = [
   { label: 'Track issue', to: '/track' },
 ]
 
+const portalLinks = [
+  { label: 'Staff Portal', to: '/staff/login' },
+  { label: 'Admin Portal', to: '/admin/login' },
+]
+
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
     'rounded-lg px-3 py-2 text-sm font-medium transition-colors',
@@ -48,14 +53,21 @@ export default function Navbar({
   }
 
   const handleSignOut = () => {
+    const loginPath =
+      user?.role === 'admin'
+        ? '/admin/login'
+        : user?.role === 'staff'
+          ? '/staff/login'
+          : '/student/login'
+
     logout()
     setMobileOpen(false)
-    navigate('/login', { replace: true })
+    navigate(loginPath, { replace: true })
   }
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4 md:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-4 md:px-6">
         <Brand subtitle={isDashboard ? 'Operations console' : undefined} />
 
         {!isDashboard ? (
@@ -73,6 +85,23 @@ export default function Navbar({
                 {link.label}
               </NavLink>
             ))}
+
+            <span
+              className="mx-1 hidden h-5 w-px bg-border lg:block"
+              aria-hidden="true"
+            />
+
+            {portalLinks.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                className={(props) =>
+                  cn(navLinkClass(props), 'hidden lg:inline-flex')
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
           </nav>
         ) : (
           <Badge
@@ -83,7 +112,7 @@ export default function Navbar({
           </Badge>
         )}
 
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {isDashboard ? (
             <>
               <Button
@@ -165,12 +194,21 @@ export default function Navbar({
             </>
           ) : (
             <>
-              {/* Shown at every breakpoint so signing in never depends on the
-                  hamburger menu. */}
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/login">Sign in</Link>
+              {/* Authentication actions stay visible at every breakpoint and
+                  never depend on the hamburger menu. */}
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="whitespace-nowrap px-2 text-[0.7rem] sm:px-3 sm:text-sm"
+              >
+                <Link to="/student/login">Sign in</Link>
               </Button>
-              <Button asChild size="sm" className="hidden sm:inline-flex">
+              <Button
+                asChild
+                size="sm"
+                className="whitespace-nowrap px-2 text-[0.7rem] sm:px-3 sm:text-sm"
+              >
                 <Link to="/register">Create account</Link>
               </Button>
             </>
@@ -214,40 +252,40 @@ export default function Navbar({
               </NavLink>
             ))}
 
-            <div className="mt-2 flex items-center justify-between gap-3 border-t pt-3">
-              {user ? (
-                <>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-medium">
-                      {user.displayName}
-                    </p>
-                    <p className="truncate text-[0.7rem] text-muted-foreground">
-                      {roleLabel(user.role)} · {getAccountIdentifier(user)}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleSignOut}
-                  >
-                    <LogOut />
-                    Sign out
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <p className="text-xs text-muted-foreground">
-                    Sign in to report and track issues.
+            <span className="mt-1 border-t pt-1" aria-hidden="true" />
+
+            {portalLinks.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                className={navLinkClass}
+                onClick={() => setMobileOpen(false)}
+              >
+                {link.label}
+              </NavLink>
+            ))}
+
+            {user ? (
+              <div className="mt-2 flex items-center justify-between gap-3 border-t pt-3">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium">
+                    {user.displayName}
                   </p>
-                  <Button asChild variant="outline" size="sm">
-                    <Link to="/login" onClick={() => setMobileOpen(false)}>
-                      Sign in
-                    </Link>
-                  </Button>
-                </>
-              )}
-            </div>
+                  <p className="truncate text-[0.7rem] text-muted-foreground">
+                    {roleLabel(user.role)} · {getAccountIdentifier(user)}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleSignOut}
+                >
+                  <LogOut />
+                  Sign out
+                </Button>
+              </div>
+            ) : null}
           </nav>
         </div>
       ) : null}

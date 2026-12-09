@@ -3,12 +3,14 @@ import ProtectedRoute from '@/components/ProtectedRoute'
 import { AuthProvider } from '@/context/AuthContext'
 import DashboardLayout from '@/layouts/DashboardLayout'
 import AdminDashboard from '@/pages/AdminDashboard'
+import AdminLogin from '@/pages/AdminLogin'
 import Home from '@/pages/Home'
-import Login from '@/pages/Login'
 import Register from '@/pages/Register'
 import ReportIssue from '@/pages/ReportIssue'
 import StaffDashboard from '@/pages/StaffDashboard'
+import StaffLogin from '@/pages/StaffLogin'
 import StudentDashboard from '@/pages/StudentDashboard'
+import StudentLogin from '@/pages/StudentLogin'
 import TrackIssue from '@/pages/TrackIssue'
 
 function App() {
@@ -17,7 +19,10 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
+          <Route path="/login" element={<Navigate to="/student/login" replace />} />
+          <Route path="/student/login" element={<StudentLogin />} />
+          <Route path="/staff/login" element={<StaffLogin />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/register" element={<Register />} />
 
           <Route element={<ProtectedRoute />}>

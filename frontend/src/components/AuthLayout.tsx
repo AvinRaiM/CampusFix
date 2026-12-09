@@ -39,8 +39,8 @@ export default function AuthLayout({
   footer,
 }: AuthLayoutProps) {
   return (
-    <div className="grid min-h-dvh overflow-hidden bg-slate-50 lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-blue-700 p-10 text-white lg:flex lg:flex-col">
+    <div className="cf-ambient-bg grid min-h-dvh overflow-hidden lg:grid-cols-[1.05fr_1fr]">
+      <aside className="cf-sidebar relative hidden overflow-hidden p-10 text-white lg:flex lg:flex-col">
         {/* Calm blue gradient with soft light shapes, kept low-contrast. */}
         <div
           className="absolute inset-0 bg-gradient-to-br from-sky-600 via-blue-700 to-indigo-900"
@@ -133,7 +133,7 @@ export default function AuthLayout({
 
         <div className="relative flex flex-1 items-center justify-center px-4 pt-2 pb-10 sm:px-6 sm:pb-14">
           <div className="w-full max-w-md">
-            <Card className="gap-6 rounded-3xl border border-white/80 bg-white/95 py-0 shadow-[0_24px_70px_-28px_rgba(30,64,175,0.35)] ring-1 ring-sky-100/80 backdrop-blur-sm">
+            <Card className="cf-card-3d gap-6 rounded-3xl border-white/60 bg-white/90 py-0 shadow-[0_32px_80px_-24px_rgba(30,64,175,0.35)] ring-1 ring-sky-100/60 backdrop-blur-md">
               <CardHeader className="px-6 pt-7 sm:px-8">
                 {eyebrow ? (
                   <Badge

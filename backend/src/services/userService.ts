@@ -2,9 +2,15 @@ import { prisma } from '../config/database'
 import { ApiError } from '../lib/api-error'
 import { toTeamDto, toUserDto } from '../lib/dto'
 import type { TeamDto, UserDto } from '../lib/dto'
+import {
+  isFirebaseConfigured,
+  provisionFirebasePasswordUser,
+} from '../lib/firebaseAdmin'
+import { ROLE_TO_UI } from '../lib/enums'
 import { hashPassword } from '../lib/password'
 import { buildPaginationMeta, toSkipTake } from '../utils/pagination'
 import type { PaginationMeta } from '../utils/pagination'
+import { notifyStaffInvitation } from './emailService'
 import type {
   CreateTeamInput,
   CreateUserInput,
@@ -92,6 +98,33 @@ export async function createUser(
     include: { team: true },
   })
 
+  // Staff and admin accounts also need a Firebase Authentication identity so
+  // they can use the email/password portal. Provisioning is best-effort: a
+  // Firebase outage must not lose the account the administrator just created.
+  if (user.role === 'STAFF' || user.role === 'ADMIN') {
+    if (isFirebaseConfigured()) {
+      try {
+        await provisionFirebasePasswordUser({
+          email: input.email,
+          password: input.password,
+          displayName: input.fullName,
+        })
+      } catch (error) {
+        console.warn(
+          '[firebase] Could not provision the Firebase account for the new user:',
+          (error as { code?: string }).code ?? 'unknown error',
+        )
+      }
+    }
+
+    void notifyStaffInvitation({
+      email: input.email,
+      fullName: user.fullName,
+      role: ROLE_TO_UI[user.role],
+      teamName: user.team?.name ?? null,
+    })
+  }
+
   return toUserDto(user)
 }
 
@@ -170,4 +203,52 @@ export async function createTeam(input: CreateTeamInput): Promise<TeamDto> {
   })
 
   return toTeamDto(team)
+}
+
+export async function deleteUser(userId: string, actorId: string): Promise<void> {
+  if (actorId === userId) {
+    throw ApiError.unprocessable('You cannot delete your own account')
+  }
+
+  const existing = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true },
+  })
+
+  if (!existing) throw ApiError.notFound('User not found')
+
+  if (existing.role !== 'STAFF') {
+    throw ApiError.forbidden('Only staff accounts can be deleted')
+  }
+
+  const [
+    reportedIssues,
+    assignedIssues,
+    comments,
+    events,
+    assignmentsCreated,
+    assignmentsReceived,
+  ] = await Promise.all([
+    prisma.issue.count({ where: { reportedById: userId } }),
+    prisma.issue.count({ where: { assignedStaffId: userId } }),
+    prisma.comment.count({ where: { authorId: userId } }),
+    prisma.issueEvent.count({ where: { actorId: userId } }),
+    prisma.assignment.count({ where: { assignedById: userId } }),
+    prisma.assignment.count({ where: { staffId: userId } }),
+  ])
+
+  if (
+    reportedIssues > 0 ||
+    assignedIssues > 0 ||
+    comments > 0 ||
+    events > 0 ||
+    assignmentsCreated > 0 ||
+    assignmentsReceived > 0
+  ) {
+    throw ApiError.conflict(
+      'This staff account cannot be deleted because it has assigned complaints or recorded activity. Deactivate the account instead to preserve complaint history.',
+    )
+  }
+
+  await prisma.user.delete({ where: { id: userId } })
 }

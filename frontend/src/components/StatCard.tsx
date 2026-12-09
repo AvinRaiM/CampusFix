@@ -53,7 +53,7 @@ export default function StatCard({
   return (
     <Card
       className={cn(
-        'group/card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5',
+        'cf-card-3d group/card',
         className,
       )}
     >
