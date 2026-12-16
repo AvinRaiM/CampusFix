@@ -13,6 +13,10 @@ import {
   Wrench,
 } from 'lucide-react'
 import EmptyState from '@/components/EmptyState'
+import {
+  IssueCardsSkeleton,
+  IssueListSkeleton,
+} from '@/components/DashboardSkeletons'
 import IssueCard from '@/components/IssueCard'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
@@ -398,7 +402,7 @@ export default function StaffDashboard() {
             ) : null}
 
             {issuesLoading ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading assigned complaints…</div>
+              <IssueCardsSkeleton count={4} />
             ) : visibleIssues.length === 0 ? (
               <EmptyState
                 icon={ClipboardList}
@@ -478,7 +482,7 @@ export default function StaffDashboard() {
             </CardHeader>
             <CardContent className="space-y-2">
               {issuesLoading ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading…</div>
+                <IssueListSkeleton rows={3} />
               ) : recentAssigned.length === 0 ? (
                 <p className="text-xs text-muted-foreground">No accessible complaints yet.</p>
               ) : (

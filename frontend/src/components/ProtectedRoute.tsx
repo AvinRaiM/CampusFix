@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Loader2 } from 'lucide-react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import type { UiRole } from '@/lib/api-types'
@@ -17,13 +16,10 @@ export default function ProtectedRoute({
   const { user, isAuthenticated, initializing } = useAuth()
   const location = useLocation()
 
+  // The root Preloader covers the viewport during initial startup, so defer
+  // protected-route redirects until auth initialization settles.
   if (initializing) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
-        <Loader2 className="size-6 animate-spin text-primary" />
-        <p className="text-sm">Restoring your CampusFix session…</p>
-      </div>
-    )
+    return null
   }
 
   if (!isAuthenticated || !user) {

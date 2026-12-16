@@ -112,6 +112,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate()
 
   const dashboardItems = user ? dashboardNavByRole[user.role] : []
+  const workspaceItems =
+    user?.role === 'student'
+      ? workspaceNav
+      : workspaceNav.filter((item) => item.to !== '/report')
   const initials = user ? getInitials(user.displayName) : 'CF'
 
   const handleSignOut = () => {
@@ -148,7 +152,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <NavGroup title="Workspace" items={workspaceNav} onNavigate={onNavigate} />
+      <NavGroup title="Workspace" items={workspaceItems} onNavigate={onNavigate} />
 
       {dashboardItems.length > 0 ? (
         <NavGroup
@@ -159,15 +163,17 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       ) : null}
 
       <div className="mt-auto space-y-2">
-        <Button asChild className="w-full justify-between">
-          <Link to="/report" onClick={onNavigate}>
-            <span className="flex items-center gap-2">
-              <PlusCircle className="size-4" />
-              New report
-            </span>
-            <ArrowUpRight className="size-3.5 opacity-80" />
-          </Link>
-        </Button>
+        {user?.role === 'student' ? (
+          <Button asChild className="w-full justify-between">
+            <Link to="/report" onClick={onNavigate}>
+              <span className="flex items-center gap-2">
+                <PlusCircle className="size-4" />
+                New report
+              </span>
+              <ArrowUpRight className="size-3.5 opacity-80" />
+            </Link>
+          </Button>
+        ) : null}
 
         <div className="rounded-xl border border-dashed bg-card/60 p-3">
           <p className="flex items-center gap-1.5 text-xs font-medium">

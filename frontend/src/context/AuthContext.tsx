@@ -7,7 +7,7 @@ import {
 } from 'react'
 import type { ReactNode } from 'react'
 import type { ApiUser } from '@/lib/api-types'
-import { signOutFirebase } from '@/lib/firebase'
+import { initializeFirebaseAuth, signOutFirebase } from '@/lib/firebase'
 import {
   ApiError,
   SESSION_EXPIRED_EVENT,
@@ -23,6 +23,10 @@ type AuthContextValue = {
   user: ApiUser | null
   isAuthenticated: boolean
   initializing: boolean
+  initProgress: number
+  initError: string | null
+  retryInitialization: () => void
+  dismissInitError: () => void
   login: (input: LoginInput, remember: boolean) => Promise<ApiUser>
   firebaseLogin: (
     idToken: string,
@@ -35,47 +39,120 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+const MIN_PRELOADER_MS = 3_000
+
+function isStaffOrAdminPath(): boolean {
+  if (typeof window === 'undefined') return false
+  const path = window.location.pathname
+  return path.startsWith('/admin') || path.startsWith('/staff')
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState(() => getStoredSession())
-  const [initializing, setInitializing] = useState(
-    () => getStoredSession()?.token != null,
-  )
+  const [firebaseDone, setFirebaseDone] = useState(false)
+  const [healthDone, setHealthDone] = useState(false)
+  const [sessionDone, setSessionDone] = useState(false)
+  const [minSplashDone, setMinSplashDone] = useState(() => isStaffOrAdminPath())
+  const [initError, setInitError] = useState<string | null>(null)
+  const [initAttempt, setInitAttempt] = useState(0)
 
-  // Re-validate a stored token on load. The backend re-reads the user from the
-  // database on every request, so a deactivated account loses access even if
-  // its old token is still in storage.
+  const backendReady = firebaseDone && healthDone && sessionDone
+  const initializing = !initError && (!backendReady || !minSplashDone)
+  const initProgress =
+    (firebaseDone ? 25 : 0) +
+    (healthDone ? 45 : 0) +
+    (sessionDone ? 20 : 0) +
+    (backendReady && minSplashDone ? 10 : 0)
+
+  // Keep the initial startup preloader visible for at least 3 seconds when
+  // opening the website (skipped for admin/staff login routes).
   useEffect(() => {
-    const stored = getStoredSession()
+    if (isStaffOrAdminPath()) return
 
-    if (!stored) {
-      return
+    const timer = window.setTimeout(() => {
+      setMinSplashDone(true)
+    }, MIN_PRELOADER_MS)
+
+    return () => {
+      window.clearTimeout(timer)
     }
+  }, [])
 
+  // Run genuine startup initialization once on app load (and on explicit retry):
+  // 1) Resolve Firebase Auth initial state (if configured)
+  // 2) Verify backend API + database readiness via /api/health
+  // 3) Re-validate any stored CampusFix JWT against /api/auth/me
+  useEffect(() => {
     let cancelled = false
 
-    api
-      .getMe()
-      .then((user) => {
+    const stored = getStoredSession()
+
+    const firebaseTask = initializeFirebaseAuth().then(() => {
+      if (!cancelled) setFirebaseDone(true)
+    })
+
+    const healthTask = api.checkHealth().then(() => {
+      if (!cancelled) setHealthDone(true)
+    })
+
+    const sessionTask = (
+      stored
+        ? api
+            .getMe()
+            .then((user) => {
+              if (cancelled) return
+              updateStoredUser(user)
+              setSession({ token: stored.token, user })
+            })
+            .catch((error: unknown) => {
+              if (cancelled) return
+              if (error instanceof ApiError && error.status === 401) {
+                clearStoredSession()
+                setSession(null)
+                return
+              }
+              throw error
+            })
+        : Promise.resolve()
+    ).then(() => {
+      if (!cancelled) setSessionDone(true)
+    })
+
+    Promise.all([firebaseTask, healthTask, sessionTask])
+      .then(() => {
         if (cancelled) return
-        updateStoredUser(user)
-        setSession({ token: stored.token, user })
+        setInitError(null)
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        if (error instanceof ApiError && error.status === 401) {
-          clearStoredSession()
-          setSession(null)
-        }
-        // Network failures keep the cached session so a temporary backend
-        // outage does not sign the user out.
-      })
-      .finally(() => {
-        if (!cancelled) setInitializing(false)
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : error instanceof Error && error.message.trim().length > 0
+              ? error.message
+              : 'Unable to connect to CampusFix services. Check your connection and try again.'
+        setInitError(message)
       })
 
     return () => {
       cancelled = true
     }
+  }, [initAttempt])
+
+  const retryInitialization = useCallback(() => {
+    setFirebaseDone(false)
+    setHealthDone(false)
+    setSessionDone(false)
+    setInitError(null)
+    setInitAttempt((attempt) => attempt + 1)
+  }, [])
+
+  const dismissInitError = useCallback(() => {
+    setInitError(null)
+    setFirebaseDone(true)
+    setHealthDone(true)
+    setSessionDone(true)
+    setMinSplashDone(true)
   }, [])
 
   // The API client clears storage and emits this event whenever an
@@ -135,6 +212,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: session?.user ?? null,
         isAuthenticated: Boolean(session),
         initializing,
+        initProgress,
+        initError,
+        retryInitialization,
+        dismissInitError,
         login,
         firebaseLogin,
         register,

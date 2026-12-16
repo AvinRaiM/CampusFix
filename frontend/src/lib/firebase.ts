@@ -66,6 +66,19 @@ export function getFirebaseAuth(): Auth {
   return firebaseAuth
 }
 
+/**
+ * Waits for Firebase Auth to finish resolving its persisted session on startup.
+ * No-ops cleanly when Firebase web env vars are not configured.
+ */
+export async function initializeFirebaseAuth(): Promise<void> {
+  if (!isFirebaseConfigured) return
+
+  const auth = getFirebaseAuth()
+  if (typeof auth.authStateReady === 'function') {
+    await auth.authStateReady()
+  }
+}
+
 const googleProvider = new GoogleAuthProvider()
 googleProvider.setCustomParameters({ prompt: 'select_account' })
 

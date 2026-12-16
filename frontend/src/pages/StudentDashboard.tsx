@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import EmptyState from '@/components/EmptyState'
+import { IssueCardsSkeleton } from '@/components/DashboardSkeletons'
 import IssueCard from '@/components/IssueCard'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
@@ -239,13 +240,7 @@ export default function StudentDashboard() {
 
         <CardContent>
           {loading ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/20 px-6 py-10 text-center">
-              <Loader2 className="size-5 animate-spin text-primary" />
-              <p className="text-sm font-medium">Loading your reports…</p>
-              <p className="text-xs text-muted-foreground">
-                Fetching the latest tickets from CampusFix.
-              </p>
-            </div>
+            <IssueCardsSkeleton count={4} />
           ) : error ? (
             <div
               role="alert"

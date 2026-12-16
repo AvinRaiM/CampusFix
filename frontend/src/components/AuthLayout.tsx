@@ -40,7 +40,7 @@ export default function AuthLayout({
 }: AuthLayoutProps) {
   return (
     <div className="cf-ambient-bg grid min-h-dvh overflow-hidden lg:grid-cols-[1.05fr_1fr]">
-      <aside className="cf-sidebar relative hidden overflow-hidden p-10 text-white lg:flex lg:flex-col">
+      <aside className="cf-sidebar relative hidden overflow-x-hidden overflow-y-auto p-8 text-white lg:flex lg:h-dvh lg:flex-col xl:p-10">
         {/* Calm blue gradient with soft light shapes, kept low-contrast. */}
         <div
           className="absolute inset-0 bg-gradient-to-br from-sky-600 via-blue-700 to-indigo-900"
@@ -70,13 +70,13 @@ export default function AuthLayout({
           </div>
         </div>
 
-        <div className="relative mt-auto max-w-md space-y-6 pt-16">
+        <div className="relative my-auto max-w-md space-y-5 py-8">
           <Badge className="border-white/25 bg-white/15 text-white backdrop-blur-sm">
             <ShieldCheck className="size-3.5" />
             Smart campus maintenance
           </Badge>
 
-          <h2 className="text-3xl font-semibold tracking-tight text-balance">
+          <h2 className="text-2xl font-semibold tracking-tight text-balance xl:text-3xl">
             Every campus issue, tracked to the fix.
           </h2>
           <p className="text-sm leading-relaxed text-sky-50/85">
@@ -84,7 +84,7 @@ export default function AuthLayout({
             shared workflow — so nothing gets lost between departments.
           </p>
 
-          <ul className="space-y-3 text-sm">
+          <ul className="space-y-2.5 text-sm">
             {highlights.map((item) => (
               <li key={item} className="flex items-start gap-2.5">
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15">
@@ -96,7 +96,7 @@ export default function AuthLayout({
           </ul>
         </div>
 
-        <div className="relative mt-10 grid grid-cols-3 gap-3 border-t border-white/15 pt-6">
+        <div className="relative mt-4 grid grid-cols-3 gap-3 border-t border-white/15 pt-5">
           {brandStats.map((stat) => (
             <div key={stat.label}>
               <p className="text-xl font-semibold tabular-nums">{stat.value}</p>

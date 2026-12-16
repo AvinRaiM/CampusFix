@@ -129,17 +129,19 @@ export default function Navbar({
                 />
               </Button>
 
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="hidden sm:inline-flex"
-              >
-                <Link to="/report">
-                  <PlusCircle />
-                  Report issue
-                </Link>
-              </Button>
+              {user?.role === 'student' ? (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="hidden sm:inline-flex"
+                >
+                  <Link to="/report">
+                    <PlusCircle />
+                    Report issue
+                  </Link>
+                </Button>
+              ) : null}
 
               {user ? (
                 <div className="hidden items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 lg:flex">

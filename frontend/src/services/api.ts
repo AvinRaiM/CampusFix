@@ -152,6 +152,7 @@ type RequestOptions = {
   body?: unknown
   formData?: FormData
   auth?: boolean
+  signal?: AbortSignal
 }
 
 type ApiEnvelope<T> = {
@@ -299,7 +300,7 @@ async function request<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<ApiEnvelope<T>> {
-  const { method = 'GET', body, formData, auth = true } = options
+  const { method = 'GET', body, formData, auth = true, signal } = options
   const headers = new Headers({ Accept: 'application/json' })
   const token = auth ? getStoredToken() : null
 
@@ -321,8 +322,16 @@ async function request<T>(
       method,
       headers,
       body: payload,
+      signal,
     })
-  } catch {
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'AbortError') {
+      throw new ApiError(
+        0,
+        'TIMEOUT',
+        'Connecting to the CampusFix API timed out. Please try again.',
+      )
+    }
     throw new ApiError(
       0,
       'NETWORK_ERROR',
@@ -397,6 +406,31 @@ function buildQuery(params: Record<string, string | number | undefined>): string
 }
 
 export const api = {
+  async checkHealth(): Promise<{
+    status: string
+    service: string
+    time: string
+    uptimeSeconds: number
+  }> {
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 10000)
+
+    try {
+      const response = await request<{
+        status: string
+        service: string
+        time: string
+        uptimeSeconds: number
+      }>('/health', {
+        auth: false,
+        signal: controller.signal,
+      })
+      return response.data
+    } finally {
+      window.clearTimeout(timeout)
+    }
+  },
+
   async login(input: LoginInput): Promise<AuthResult> {
     const response = await request<AuthResult>('/auth/login', {
       method: 'POST',
