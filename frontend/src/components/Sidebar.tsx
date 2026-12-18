@@ -162,9 +162,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         />
       ) : null}
 
+<<<<<<< HEAD
       <div className="space-y-2.5 border-t border-slate-200/80 pt-4">
         {user?.role === 'student' ? (
           <Button asChild className="cf-btn-primary w-full justify-between">
+=======
+      <div className="mt-auto space-y-2">
+        {user?.role === 'student' ? (
+          <Button asChild className="w-full justify-between">
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
             <Link to="/report" onClick={onNavigate}>
               <span className="flex items-center gap-2">
                 <PlusCircle className="size-4" />

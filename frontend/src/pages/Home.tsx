@@ -841,6 +841,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
         </TimelineSection>
       </ScrollTimelineStage>
 
+<<<<<<< HEAD
       <footer className="relative z-10 overflow-x-clip border-t border-slate-200/80 bg-[#F1F7FF]/75">
         <RevealGroup threshold={0.05}>
           <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-12 md:grid-cols-[1.5fr_1fr_1fr_1fr] md:px-6">
@@ -954,6 +955,180 @@ export default function Home({ ready = true }: { ready?: boolean }) {
             </div>
           </ScrollReveal>
         </RevealGroup>
+=======
+      <footer className="relative overflow-hidden border-t border-[#16D9FF]/20 bg-[#050B2E] text-white">
+        {/* Ambient navy, electric-blue, cyan, and purple glow backdrop */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 12% 18%, rgba(7, 91, 255, 0.24) 0%, transparent 45%), radial-gradient(circle at 88% 82%, rgba(138, 53, 255, 0.26) 0%, transparent 48%), radial-gradient(circle at 50% 0%, rgba(22, 217, 255, 0.12) 0%, transparent 50%), linear-gradient(160deg, #050B2E 0%, #07164A 52%, #050B2E 100%)',
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="cf-preloader-grid pointer-events-none absolute inset-0 opacity-60"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#16D9FF]/70 to-transparent"
+          aria-hidden="true"
+        />
+
+        <div className="relative mx-auto w-full max-w-7xl px-4 py-12 md:px-6 md:py-14">
+          {/* Frosted glassmorphism container */}
+          <div className="rounded-3xl border border-white/12 bg-[#07164A]/45 p-6 shadow-[0_24px_64px_rgba(5,11,46,0.65)] ring-1 ring-[#16D9FF]/15 backdrop-blur-xl sm:p-8 lg:p-10">
+            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+              <div className="space-y-4 sm:col-span-2 lg:col-span-1">
+                <Link
+                  to="/"
+                  className="inline-block w-fit transition-transform duration-200 hover:scale-[1.02]"
+                >
+                  <img
+                    src="/campusfix-logo.png"
+                    alt="CampusFix official logo"
+                    width={1536}
+                    height={1024}
+                    style={{
+                      maskImage:
+                        'radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, rgba(0, 0, 0, 0.55) 86%, transparent 99%)',
+                      WebkitMaskImage:
+                        'radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, rgba(0, 0, 0, 0.55) 86%, transparent 99%)',
+                    }}
+                    className="aspect-[3/2] h-20 w-auto object-contain drop-shadow-[0_8px_24px_rgba(7,91,255,0.28)] sm:h-24"
+                  />
+                </Link>
+
+                <div className="space-y-1.5">
+                  <p className="text-sm font-semibold tracking-tight text-white sm:text-base">
+                    CampusFix –{' '}
+                    <span className="bg-gradient-to-r from-[#16D9FF] to-[#B66BFF] bg-clip-text text-transparent">
+                      Smart Campus Maintenance System
+                    </span>
+                  </p>
+                  <p className="text-xs font-medium tracking-wide text-slate-300 sm:text-sm">
+                    Making every{' '}
+                    <span className="text-[#16D9FF]">classroom</span> better.
+                  </p>
+                </div>
+
+                <Badge
+                  variant="outline"
+                  className="border-[#16D9FF]/30 bg-[#050B2E]/60 text-[0.65rem] font-medium text-[#16D9FF]"
+                >
+                  Connected to the CampusFix API
+                </Badge>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold tracking-[0.16em] text-[#16D9FF] uppercase">
+                  Product
+                </p>
+                <ul className="mt-3.5 space-y-2.5 text-xs text-slate-300">
+                  <li>
+                    <Link
+                      className="transition-colors hover:text-[#16D9FF]"
+                      to="/report"
+                    >
+                      Report an issue
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      className="transition-colors hover:text-[#16D9FF]"
+                      to="/track"
+                    >
+                      Track a ticket
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      className="transition-colors hover:text-[#16D9FF]"
+                      to="/student"
+                    >
+                      Student dashboard
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      className="transition-colors hover:text-[#16D9FF]"
+                      to="/admin"
+                    >
+                      Admin dashboard
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold tracking-[0.16em] text-[#16D9FF] uppercase">
+                  Operations
+                </p>
+                <ul className="mt-3.5 space-y-2.5 text-xs text-slate-300">
+                  <li>
+                    <Link
+                      className="transition-colors hover:text-[#B66BFF]"
+                      to="/staff/login"
+                    >
+                      Staff portal
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      className="transition-colors hover:text-[#B66BFF]"
+                      to="/admin/login"
+                    >
+                      Administrator portal
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      className="transition-colors hover:text-[#B66BFF]"
+                      to="/staff"
+                    >
+                      Staff dashboard
+                    </Link>
+                  </li>
+                  <li className="text-slate-400">Maintenance teams</li>
+                  <li className="text-slate-400">Facilities planning</li>
+                  <li className="text-slate-400">Campus security</li>
+                </ul>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold tracking-[0.16em] text-[#16D9FF] uppercase">
+                  Contact
+                </p>
+                <ul className="mt-3.5 space-y-2.5 text-xs text-slate-300">
+                  <li className="flex items-center gap-2">
+                    <Mail className="size-3.5 text-[#16D9FF]" />
+                    <span>support@campusfix.demo</span>
+                  </li>
+                  <li className="text-slate-400">Mon–Fri · 8:00–18:00</li>
+                  <li className="text-slate-400">Emergency: campus security</li>
+                  <li>
+                    <Link
+                      className="transition-colors hover:text-[#16D9FF]"
+                      to="/student/login"
+                    >
+                      Sign in
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-slate-300">
+                © 2026 CampusFix. All rights reserved.
+              </p>
+              <p className="text-slate-400">
+                Live reporting · Tracked maintenance
+              </p>
+            </div>
+          </div>
+        </div>
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
       </footer>
     </div>
   )

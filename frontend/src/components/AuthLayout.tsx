@@ -39,9 +39,15 @@ export default function AuthLayout({
   footer,
 }: AuthLayoutProps) {
   return (
+<<<<<<< HEAD
     <div className="cf-ambient-bg grid min-h-dvh overflow-hidden bg-white lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden overflow-x-hidden overflow-y-auto border-r border-slate-200/80 bg-[#F7F8FC] p-8 text-[#0f172a] lg:flex lg:h-dvh lg:flex-col xl:p-10">
         {/* Soft cyan & lavender ambient gradients over subtle light grey surface. */}
+=======
+    <div className="cf-ambient-bg grid min-h-dvh overflow-hidden lg:grid-cols-[1.05fr_1fr]">
+      <aside className="cf-sidebar relative hidden overflow-x-hidden overflow-y-auto p-8 text-white lg:flex lg:h-dvh lg:flex-col xl:p-10">
+        {/* Calm blue gradient with soft light shapes, kept low-contrast. */}
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
         <div
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_12%_8%,rgba(22,217,255,0.12)_0%,transparent_60%),radial-gradient(ellipse_70%_55%_at_90%_90%,rgba(167,139,250,0.14)_0%,transparent_60%)]"
           aria-hidden="true"
@@ -71,12 +77,21 @@ export default function AuthLayout({
         </div>
 
         <div className="relative my-auto max-w-md space-y-5 py-8">
+<<<<<<< HEAD
           <Badge className="border border-cyan-200/80 bg-white/85 text-[#0f172a] shadow-xs backdrop-blur-sm">
             <ShieldCheck className="size-3.5 text-cyan-600" />
             Smart campus maintenance
           </Badge>
 
           <h2 className="text-2xl font-semibold tracking-tight text-balance text-[#0f172a] xl:text-3xl">
+=======
+          <Badge className="border-white/25 bg-white/15 text-white backdrop-blur-sm">
+            <ShieldCheck className="size-3.5" />
+            Smart campus maintenance
+          </Badge>
+
+          <h2 className="text-2xl font-semibold tracking-tight text-balance xl:text-3xl">
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
             Every campus issue, tracked to the fix.
           </h2>
           <p className="text-sm leading-relaxed text-slate-600">
@@ -96,7 +111,11 @@ export default function AuthLayout({
           </ul>
         </div>
 
+<<<<<<< HEAD
         <div className="relative mt-4 grid grid-cols-3 gap-3 border-t border-slate-200/80 pt-5">
+=======
+        <div className="relative mt-4 grid grid-cols-3 gap-3 border-t border-white/15 pt-5">
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
           {brandStats.map((stat) => (
             <div key={stat.label}>
               <p className="text-xl font-semibold tabular-nums text-[#0f172a]">

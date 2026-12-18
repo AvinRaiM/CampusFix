@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 import { useState } from 'react'
+=======
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Preloader from '@/components/Preloader'
 import ProtectedRoute from '@/components/ProtectedRoute'
@@ -7,6 +10,7 @@ import DashboardLayout from '@/layouts/DashboardLayout'
 import AdminDashboard from '@/pages/AdminDashboard'
 import AdminLogin from '@/pages/AdminLogin'
 import Home from '@/pages/Home'
+import PreloaderDemo from '@/pages/PreloaderDemo'
 import Register from '@/pages/Register'
 import ReportIssue from '@/pages/ReportIssue'
 import StaffDashboard from '@/pages/StaffDashboard'
@@ -16,6 +20,7 @@ import StudentLogin from '@/pages/StudentLogin'
 import TrackIssue from '@/pages/TrackIssue'
 
 function AppRoutes() {
+<<<<<<< HEAD
   const { initializing, initError, retryInitialization, dismissInitError } =
     useAuth()
   const location = useLocation()
@@ -31,11 +36,39 @@ function AppRoutes() {
           onRetry={retryInitialization}
           onContinueAnyway={dismissInitError}
           onComplete={() => setHomePreloaderDone(true)}
+=======
+  const location = useLocation()
+  const {
+    initializing,
+    initProgress,
+    initError,
+    retryInitialization,
+    dismissInitError,
+  } = useAuth()
+
+  const skipPreloader =
+    location.pathname.startsWith('/admin') ||
+    location.pathname.startsWith('/staff')
+
+  return (
+    <>
+      {!skipPreloader ? (
+        <Preloader
+          active={initializing || Boolean(initError)}
+          progress={initProgress}
+          error={initError}
+          onRetry={retryInitialization}
+          onContinueAnyway={dismissInitError}
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
         />
       ) : null}
 
       <Routes>
+<<<<<<< HEAD
         <Route path="/" element={<Home ready={!showHomePreloader} />} />
+=======
+        <Route path="/" element={<Home />} />
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
         <Route path="/login" element={<Navigate to="/student/login" replace />} />
         <Route path="/student/login" element={<StudentLogin />} />
         <Route path="/staff/login" element={<StaffLogin />} />
@@ -89,9 +122,23 @@ function AppRoutes() {
 function App() {
   return (
     <BrowserRouter>
+<<<<<<< HEAD
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>
+=======
+      <Routes>
+        <Route path="/preloader-demo" element={<PreloaderDemo />} />
+        <Route
+          path="*"
+          element={
+            <AuthProvider>
+              <AppRoutes />
+            </AuthProvider>
+          }
+        />
+      </Routes>
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
     </BrowserRouter>
   )
 }

@@ -738,7 +738,11 @@ export default function AdminDashboard() {
               {dashboardLoading || issuesLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
               Refresh
             </Button>
+<<<<<<< HEAD
             <Button className="cf-btn-primary" onClick={() => setWorkspaceMenuOpen(true)}>
+=======
+            <Button onClick={() => setWorkspaceMenuOpen(true)}>
+>>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
               <UserPlus /> Add to Workspace
             </Button>
           </>
