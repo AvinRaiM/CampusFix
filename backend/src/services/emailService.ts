@@ -162,7 +162,13 @@ export async function notifyComplaintStatusUpdate(
   issue: IssueEmailSource,
   status: AppIssueStatus,
 ): Promise<void> {
-  if (status !== 'IN_PROGRESS' && status !== 'RESOLVED') return
+  if (
+    status !== 'IN_PROGRESS' &&
+    status !== 'AWAITING_CONFIRMATION' &&
+    status !== 'RESOLVED'
+  ) {
+    return
+  }
 
   const email = issue.reportedBy.email?.trim()
   if (!email) return

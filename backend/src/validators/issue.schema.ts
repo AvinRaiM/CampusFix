@@ -86,8 +86,14 @@ export const addCommentSchema = z.object({
   isInternal: booleanField.default(false),
 })
 
+export const verifyResolutionSchema = z.object({
+  decision: z.enum(['FIXED', 'NOT_FIXED']),
+  reason: z.string().trim().max(1000, 'Reason is too long').optional(),
+})
+
 export type ListIssuesInput = z.infer<typeof listIssuesQuerySchema>
 export type CreateIssueInput = z.infer<typeof createIssueSchema>
 export type UpdateIssueInput = z.infer<typeof updateIssueSchema>
 export type AssignIssueInput = z.infer<typeof assignIssueSchema>
 export type AddCommentInput = z.infer<typeof addCommentSchema>
+export type VerifyResolutionInput = z.infer<typeof verifyResolutionSchema>

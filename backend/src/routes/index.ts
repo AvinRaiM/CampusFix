@@ -2,6 +2,7 @@ import { Router } from 'express'
 import authRoutes from './authRoutes'
 import dashboardRoutes from './dashboardRoutes'
 import issueRoutes from './issueRoutes'
+import notificationRoutes from './notificationRoutes'
 import teamRoutes from './teamRoutes'
 import userRoutes from './userRoutes'
 
@@ -21,6 +22,7 @@ router.use('/auth', authRoutes)
 router.use('/users', userRoutes)
 router.use('/teams', teamRoutes)
 router.use('/issues', issueRoutes)
+router.use('/notifications', notificationRoutes)
 router.use('/dashboard', dashboardRoutes)
 
 export default router

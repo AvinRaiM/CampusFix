@@ -1,18 +1,28 @@
 /**
  * Canonical enum values used throughout the backend, plus the mapping between
- * database values and the display strings the frontend already uses.
- *
- * The database stores SCREAMING_SNAKE_CASE identifiers because Prisma enum
- * members cannot contain spaces or slashes. The API converts them, e.g.
- *   IT_NETWORK  <->  "IT / Network"
- *   IN_PROGRESS <->  "In progress"
+ * database values and the display strings the frontend uses.
  */
 
 export const ROLES = ['STUDENT', 'STAFF', 'ADMIN'] as const
 export type AppRole = (typeof ROLES)[number]
 
-export const ISSUE_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED'] as const
+export const ISSUE_STATUSES = [
+  'OPEN',
+  'IN_PROGRESS',
+  'AWAITING_CONFIRMATION',
+  'REOPENED',
+  'CLOSED',
+  'RESOLVED',
+] as const
 export type AppIssueStatus = (typeof ISSUE_STATUSES)[number]
+
+export const VERIFICATION_STATUSES = [
+  'NONE',
+  'PENDING',
+  'CONFIRMED',
+  'REJECTED',
+] as const
+export type AppVerificationStatus = (typeof VERIFICATION_STATUSES)[number]
 
 export const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const
 export type AppPriority = (typeof PRIORITIES)[number]
@@ -34,6 +44,7 @@ export const EVENT_TYPES = [
   'PRIORITY_CHANGED',
   'COMMENTED',
   'REOPENED',
+  'STUDENT_CONFIRMED',
 ] as const
 export type AppEventType = (typeof EVENT_TYPES)[number]
 
@@ -41,7 +52,15 @@ export type AppEventType = (typeof EVENT_TYPES)[number]
 /* Database value -> frontend display string                                   */
 /* -------------------------------------------------------------------------- */
 
-export type UiIssueStatus = 'Open' | 'In progress' | 'Resolved'
+export type UiIssueStatus =
+  | 'Open'
+  | 'In progress'
+  | 'Awaiting Student Confirmation'
+  | 'Reopened'
+  | 'Closed'
+
+export type UiVerificationStatus = 'None' | 'Pending' | 'Confirmed' | 'Rejected'
+
 export type UiPriority = 'Low' | 'Medium' | 'High' | 'Urgent'
 export type UiCategory =
   | 'Electrical'
@@ -55,7 +74,20 @@ export type UiRole = 'student' | 'staff' | 'admin'
 export const STATUS_TO_UI: Record<AppIssueStatus, UiIssueStatus> = {
   OPEN: 'Open',
   IN_PROGRESS: 'In progress',
-  RESOLVED: 'Resolved',
+  AWAITING_CONFIRMATION: 'Awaiting Student Confirmation',
+  REOPENED: 'Reopened',
+  CLOSED: 'Closed',
+  RESOLVED: 'Closed',
+}
+
+export const VERIFICATION_TO_UI: Record<
+  AppVerificationStatus,
+  UiVerificationStatus
+> = {
+  NONE: 'None',
+  PENDING: 'Pending',
+  CONFIRMED: 'Confirmed',
+  REJECTED: 'Rejected',
 }
 
 export const PRIORITY_TO_UI: Record<AppPriority, UiPriority> = {
@@ -84,11 +116,6 @@ export const ROLE_TO_UI: Record<AppRole, UiRole> = {
 /* Forgiving input normalisation                                               */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Request bodies may arrive as database identifiers ("IN_PROGRESS"), display
- * labels ("In progress") or lowercase variants ("in-progress"). Normalising
- * here keeps the future frontend integration friction-free.
- */
 function normalise(value: string): string {
   return value.trim().toUpperCase().replace(/[\s/-]+/g, '_')
 }
@@ -99,12 +126,21 @@ function lookup<T extends string>(
   input: string,
 ): T | null {
   const key = normalise(input)
+  if (key in aliases) return aliases[key]!
   if ((values as readonly string[]).includes(key)) return key as T
-  return aliases[key] ?? null
+  return null
 }
 
 export function parseIssueStatus(input: string): AppIssueStatus | null {
-  return lookup<AppIssueStatus>(ISSUE_STATUSES, {}, input)
+  return lookup<AppIssueStatus>(
+    ISSUE_STATUSES,
+    {
+      PENDING: 'OPEN',
+      AWAITING_STUDENT_CONFIRMATION: 'AWAITING_CONFIRMATION',
+      RESOLVED: 'AWAITING_CONFIRMATION',
+    },
+    input,
+  )
 }
 
 export function parsePriority(input: string): AppPriority | null {

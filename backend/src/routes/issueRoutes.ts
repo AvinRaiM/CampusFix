@@ -10,6 +10,7 @@ import {
   trackIssue,
   updateIssue,
   uploadAttachment,
+  verifyResolution,
 } from '../controllers/issueController'
 import { authenticate, requireRole } from '../middleware/authMiddleware'
 import { uploadSingleImage } from '../middleware/upload'
@@ -20,6 +21,7 @@ import {
   createIssueSchema,
   listIssuesQuerySchema,
   updateIssueSchema,
+  verifyResolutionSchema,
 } from '../validators/issue.schema'
 import {
   issueIdParamSchema,
@@ -31,7 +33,15 @@ const router = Router()
 router.use(authenticate)
 
 router.get('/', validateQuery(listIssuesQuerySchema), listIssues)
-router.post('/', uploadSingleImage, validateBody(createIssueSchema), createIssue)
+// Only students may submit complaints. Staff triage/update existing issues and
+// admins monitor/assign them, but neither role can create new complaints.
+router.post(
+  '/',
+  requireRole('STUDENT'),
+  uploadSingleImage,
+  validateBody(createIssueSchema),
+  createIssue,
+)
 
 // Static segments must be registered before the "/:id" catch-all.
 router.get('/track/:code', validateParams(trackParamSchema), trackIssue)
@@ -41,6 +51,7 @@ router.patch(
   '/:id',
   requireRole('STAFF', 'ADMIN'),
   validateParams(issueIdParamSchema),
+  uploadSingleImage,
   validateBody(updateIssueSchema),
   updateIssue,
 )
@@ -66,6 +77,13 @@ router.get(
   '/:id/history',
   validateParams(issueIdParamSchema),
   getIssueHistory,
+)
+router.post(
+  '/:id/verify',
+  requireRole('STUDENT'),
+  validateParams(issueIdParamSchema),
+  validateBody(verifyResolutionSchema),
+  verifyResolution,
 )
 router.post(
   '/:id/attachment',

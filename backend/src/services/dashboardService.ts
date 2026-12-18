@@ -9,6 +9,9 @@ export type StatusCountsDto = {
   total: number
   open: number
   inProgress: number
+  awaitingConfirmation: number
+  reopened: number
+  closed: number
   resolved: number
 }
 
@@ -30,16 +33,6 @@ export type DashboardDto = {
   teamWorkload: TeamWorkloadDto[]
 }
 
-/**
- * Dashboard aggregates are computed from real rows using the caller's
- * visibility scope. No synthetic history is added.
- *
- * - counts: all issues visible to the caller, grouped by status
- * - weeklyActivity: the last seven UTC days, reported by createdAt and
- *   resolved by resolvedAt
- * - teamWorkload: active (unresolved) issues per active team; students receive
- *   an empty list because team workload is an operations view
- */
 export async function getDashboard(
   user: AuthenticatedUser,
 ): Promise<DashboardDto> {
@@ -55,15 +48,25 @@ export async function getDashboard(
     total: 0,
     open: 0,
     inProgress: 0,
+    awaitingConfirmation: 0,
+    reopened: 0,
+    closed: 0,
     resolved: 0,
   }
 
   for (const row of grouped) {
     const value = row._count._all
     counts.total += value
-    if (row.status === 'OPEN') counts.open = value
-    if (row.status === 'IN_PROGRESS') counts.inProgress = value
-    if (row.status === 'RESOLVED') counts.resolved = value
+    if (row.status === 'OPEN') counts.open += value
+    if (row.status === 'IN_PROGRESS') counts.inProgress += value
+    if (row.status === 'AWAITING_CONFIRMATION') {
+      counts.awaitingConfirmation += value
+    }
+    if (row.status === 'REOPENED') counts.reopened += value
+    if (row.status === 'CLOSED' || row.status === 'RESOLVED') {
+      counts.closed += value
+      counts.resolved += value
+    }
   }
 
   const today = startOfUtcDay(new Date())
@@ -77,11 +80,12 @@ export async function getDashboard(
           OR: [
             { createdAt: { gte: windowStart } },
             { resolvedAt: { gte: windowStart } },
+            { confirmedAt: { gte: windowStart } },
           ],
         },
       ],
     },
-    select: { createdAt: true, resolvedAt: true },
+    select: { createdAt: true, resolvedAt: true, confirmedAt: true },
   })
 
   const weeklyActivity: WeeklyActivityPointDto[] = Array.from(
@@ -103,8 +107,9 @@ export async function getDashboard(
       weeklyActivity[reportedIndex]!.reported += 1
     }
 
-    if (row.resolvedAt) {
-      const resolvedIndex = dayIndex(row.resolvedAt)
+    const doneAt = row.confirmedAt ?? row.resolvedAt
+    if (doneAt) {
+      const resolvedIndex = dayIndex(doneAt)
       if (resolvedIndex >= 0 && resolvedIndex < weeklyActivity.length) {
         weeklyActivity[resolvedIndex]!.resolved += 1
       }
@@ -136,7 +141,7 @@ export async function getDashboard(
     by: ['assignedTeamId'],
     where: {
       assignedTeamId: { in: teams.map((team) => team.id) },
-      status: { in: ['OPEN', 'IN_PROGRESS'] },
+      status: { in: ['OPEN', 'IN_PROGRESS', 'REOPENED'] },
     },
     _count: { _all: true },
   })

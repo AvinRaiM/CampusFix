@@ -7,7 +7,7 @@ import {
 } from 'react'
 import type { ReactNode } from 'react'
 import type { ApiUser } from '@/lib/api-types'
-import { signOutFirebase } from '@/lib/firebase'
+import { initializeFirebaseAuth, signOutFirebase } from '@/lib/firebase'
 import {
   ApiError,
   SESSION_EXPIRED_EVENT,
@@ -23,6 +23,9 @@ type AuthContextValue = {
   user: ApiUser | null
   isAuthenticated: boolean
   initializing: boolean
+  initError: string | null
+  retryInitialization: () => void
+  dismissInitError: () => void
   login: (input: LoginInput, remember: boolean) => Promise<ApiUser>
   firebaseLogin: (
     idToken: string,
@@ -37,45 +40,69 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState(() => getStoredSession())
-  const [initializing, setInitializing] = useState(
-    () => getStoredSession()?.token != null,
-  )
+  const [initializing, setInitializing] = useState(true)
+  const [initError, setInitError] = useState<string | null>(null)
+  const [initAttempt, setInitAttempt] = useState(0)
 
-  // Re-validate a stored token on load. The backend re-reads the user from the
-  // database on every request, so a deactivated account loses access even if
-  // its old token is still in storage.
+  // Run genuine startup initialization once on app load (and on explicit retry):
+  // 1) Resolve Firebase Auth initial state (if configured)
+  // 2) Verify backend API + database readiness via /api/health
+  // 3) Re-validate any stored CampusFix JWT against /api/auth/me
   useEffect(() => {
-    const stored = getStoredSession()
-
-    if (!stored) {
-      return
-    }
-
     let cancelled = false
 
-    api
-      .getMe()
-      .then((user) => {
+    const stored = getStoredSession()
+
+    const validateSession = stored
+      ? api
+          .getMe()
+          .then((user) => {
+            if (cancelled) return
+            updateStoredUser(user)
+            setSession({ token: stored.token, user })
+          })
+          .catch((error: unknown) => {
+            if (cancelled) return
+            if (error instanceof ApiError && error.status === 401) {
+              clearStoredSession()
+              setSession(null)
+              return
+            }
+            throw error
+          })
+      : Promise.resolve()
+
+    Promise.all([initializeFirebaseAuth(), api.checkHealth(), validateSession])
+      .then(() => {
         if (cancelled) return
-        updateStoredUser(user)
-        setSession({ token: stored.token, user })
+        setInitError(null)
+        setInitializing(false)
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        if (error instanceof ApiError && error.status === 401) {
-          clearStoredSession()
-          setSession(null)
-        }
-        // Network failures keep the cached session so a temporary backend
-        // outage does not sign the user out.
-      })
-      .finally(() => {
-        if (!cancelled) setInitializing(false)
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : error instanceof Error && error.message.trim().length > 0
+              ? error.message
+              : 'Unable to connect to CampusFix services. Check your connection and try again.'
+        setInitError(message)
       })
 
     return () => {
       cancelled = true
     }
+  }, [initAttempt])
+
+  const retryInitialization = useCallback(() => {
+    setInitializing(true)
+    setInitError(null)
+    setInitAttempt((attempt) => attempt + 1)
+  }, [])
+
+  const dismissInitError = useCallback(() => {
+    setInitError(null)
+    setInitializing(false)
   }, [])
 
   // The API client clears storage and emits this event whenever an
@@ -135,6 +162,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: session?.user ?? null,
         isAuthenticated: Boolean(session),
         initializing,
+        initError,
+        retryInitialization,
+        dismissInitError,
         login,
         firebaseLogin,
         register,

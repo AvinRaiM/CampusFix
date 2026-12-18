@@ -39,13 +39,27 @@ enum Role {
   ADMIN
 }
 
-/// Exactly three values on purpose: the frontend's StatusBadge and tracking
-/// stepper are typed against these. "Assigned" is recorded as an IssueEvent
-/// (IssueEventType.ASSIGNED) rather than becoming a fourth status.
 enum IssueStatus {
   OPEN
   IN_PROGRESS
+  AWAITING_CONFIRMATION
+  REOPENED
+  CLOSED
   RESOLVED
+}
+
+enum StudentVerificationStatus {
+  NONE
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+enum NotificationType {
+  COMPLAINT_RESOLVED
+  COMPLAINT_REOPENED_CONFIRMATION
+  COMPLAINT_REOPENED_STAFF
+  COMPLAINT_CONFIRMED_CLOSED
 }
 
 enum Priority {
@@ -71,6 +85,7 @@ enum IssueEventType {
   PRIORITY_CHANGED
   COMMENTED
   REOPENED
+  STUDENT_CONFIRMED
 }
 
 // ---------------------------------------------------------------------------
@@ -97,12 +112,16 @@ model User {
 
   team Team? @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
 
-  reportedIssues      Issue[]      @relation("IssueReporter")
-  assignedIssues      Issue[]      @relation("IssueAssignee")
-  comments            Comment[]
-  events              IssueEvent[]
-  assignmentsCreated  Assignment[] @relation("AssignmentCreatedBy")
-  assignmentsReceived Assignment[] @relation("AssignmentStaff")
+  reportedIssues         Issue[]        @relation("IssueReporter")
+  assignedIssues         Issue[]        @relation("IssueAssignee")
+  resolvedIssues         Issue[]        @relation("IssueResolver")
+  previousResolvedIssues Issue[]        @relation("IssuePreviousResolver")
+  reopenedIssues         Issue[]        @relation("IssueReopener")
+  comments               Comment[]
+  events                 IssueEvent[]
+  assignmentsCreated     Assignment[]   @relation("AssignmentCreatedBy")
+  assignmentsReceived    Assignment[]   @relation("AssignmentStaff")
+  notifications          Notification[]
 
   @@index([role])
   @@index([teamId])
@@ -146,34 +165,51 @@ model Issue {
   priority    Priority      @default(MEDIUM)
   status      IssueStatus   @default(OPEN)
 
-  building   String  @db.VarChar(120)
-  roomNumber String? @map("room_number") @db.VarChar(120)
-  imagePath  String? @map("image_path") @db.VarChar(255)
+  building                    String  @db.VarChar(120)
+  roomNumber                  String? @map("room_number") @db.VarChar(120)
+  imagePath                   String? @map("image_path") @db.VarChar(255)
+  resolutionImagePath         String? @map("resolution_image_path") @db.VarChar(255)
+  previousResolutionImagePath String? @map("previous_resolution_image_path") @db.VarChar(255)
 
-  reportedById    String  @map("reported_by_id") @db.Char(36)
-  assignedTeamId  String? @map("assigned_team_id") @db.Char(36)
-  assignedStaffId String? @map("assigned_staff_id") @db.Char(36)
+  reportedById         String                    @map("reported_by_id") @db.Char(36)
+  assignedTeamId       String?                   @map("assigned_team_id") @db.Char(36)
+  assignedStaffId      String?                   @map("assigned_staff_id") @db.Char(36)
+  resolvedById         String?                   @map("resolved_by_id") @db.Char(36)
+  previousResolvedById String?                   @map("previous_resolved_by_id") @db.Char(36)
+  reopenedById         String?                   @map("reopened_by_id") @db.Char(36)
 
-  dueAt      DateTime? @map("due_at")
-  resolvedAt DateTime? @map("resolved_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime  @updatedAt @map("updated_at")
+  verificationStatus StudentVerificationStatus @default(NONE) @map("verification_status")
+  reopenCount        Int                       @default(0) @map("reopen_count")
 
-  reportedBy    User  @relation("IssueReporter", fields: [reportedById], references: [id], onDelete: Restrict)
-  assignedTeam  Team? @relation(fields: [assignedTeamId], references: [id], onDelete: SetNull)
-  assignedStaff User? @relation("IssueAssignee", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  dueAt              DateTime? @map("due_at")
+  resolvedAt         DateTime? @map("resolved_at")
+  previousResolvedAt DateTime? @map("previous_resolved_at")
+  confirmedAt        DateTime? @map("confirmed_at")
+  reopenedAt         DateTime? @map("reopened_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  events      IssueEvent[]
-  comments    Comment[]
-  assignments Assignment[]
+  reportedBy         User  @relation("IssueReporter", fields: [reportedById], references: [id], onDelete: Restrict)
+  assignedTeam       Team? @relation(fields: [assignedTeamId], references: [id], onDelete: SetNull)
+  assignedStaff      User? @relation("IssueAssignee", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  resolvedBy         User? @relation("IssueResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  previousResolvedBy User? @relation("IssuePreviousResolver", fields: [previousResolvedById], references: [id], onDelete: SetNull)
+  reopenedBy         User? @relation("IssueReopener", fields: [reopenedById], references: [id], onDelete: SetNull)
+
+  events        IssueEvent[]
+  comments      Comment[]
+  assignments   Assignment[]
+  notifications Notification[]
 
   @@index([status])
+  @@index([verificationStatus])
   @@index([priority])
   @@index([category])
   @@index([building])
   @@index([reportedById])
   @@index([assignedTeamId])
   @@index([assignedStaffId])
+  @@index([resolvedById])
   @@index([createdAt(sort: Desc)])
   @@index([status, priority])
   @@index([assignedTeamId, status])
@@ -213,9 +249,9 @@ model IssueEvent {
 // ---------------------------------------------------------------------------
 
 model Comment {
-  id      String @id @default(uuid()) @db.Char(36)
-  issueId String @map("issue_id") @db.Char(36)
-  authorId String @map("author_id") @db.Char(36)
+  id       String  @id @default(uuid()) @db.Char(36)
+  issueId  String  @map("issue_id") @db.Char(36)
+  authorId String? @map("author_id") @db.Char(36)
 
   body String @db.Text
   /// Internal notes are visible to STAFF and ADMIN only.
@@ -225,7 +261,7 @@ model Comment {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   issue  Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  author User  @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([issueId, createdAt])
   @@index([authorId])
@@ -257,4 +293,28 @@ model Assignment {
   @@index([staffId])
   @@index([teamId])
   @@map("staff_assignments")
+}
+
+// ---------------------------------------------------------------------------
+// notifications
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Char(36)
+  userId    String           @map("user_id") @db.Char(36)
+  issueId   String           @map("issue_id") @db.Char(36)
+  type      NotificationType
+  title     String           @db.VarChar(160)
+  message   String           @db.Text
+  dedupeKey String?          @unique @map("dedupe_key") @db.VarChar(160)
+  isRead    Boolean          @default(false) @map("is_read")
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@index([issueId])
+  @@map("notifications")
 }

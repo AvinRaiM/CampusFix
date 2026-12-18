@@ -1,18 +1,29 @@
 import { Badge } from '@/components/ui/badge'
-import type { IssueStatus, Priority } from '@/lib/demo-issues'
+import type { IssueStatus, Priority } from '@/lib/api-types'
 import { cn } from '@/lib/utils'
 
-const statusStyles: Record<IssueStatus, string> = {
-  Open: 'bg-amber-50 text-amber-700 ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25',
+type AnyIssueStatus = IssueStatus | 'Resolved'
+
+const statusStyles: Record<AnyIssueStatus, string> = {
+  Open: 'bg-blue-50 text-blue-700 ring-blue-200/80 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/25',
   'In progress':
     'bg-primary/10 text-primary ring-primary/20 dark:bg-primary/20 dark:text-primary-foreground/90',
+  'Awaiting Student Confirmation':
+    'bg-cyan-50 text-cyan-800 ring-cyan-200/90 dark:bg-cyan-500/15 dark:text-cyan-300 dark:ring-cyan-500/25',
+  Reopened:
+    'bg-orange-50 text-orange-800 ring-orange-200/90 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/25',
+  Closed:
+    'bg-emerald-50 text-emerald-700 ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25',
   Resolved:
     'bg-emerald-50 text-emerald-700 ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25',
 }
 
-const statusDotStyles: Record<IssueStatus, string> = {
-  Open: 'bg-amber-500',
+const statusDotStyles: Record<AnyIssueStatus, string> = {
+  Open: 'bg-blue-500',
   'In progress': 'bg-primary',
+  'Awaiting Student Confirmation': 'bg-cyan-500',
+  Reopened: 'bg-orange-500',
+  Closed: 'bg-emerald-500',
   Resolved: 'bg-emerald-500',
 }
 
@@ -39,7 +50,7 @@ type BadgeProps = {
 export function StatusBadge({
   status,
   className,
-}: { status: IssueStatus } & BadgeProps) {
+}: { status: AnyIssueStatus } & BadgeProps) {
   return (
     <Badge
       variant="ghost"
@@ -77,21 +88,5 @@ export function PriorityBadge({
       />
       {priority}
     </Badge>
-  )
-}
-
-export function PriorityDot({
-  priority,
-  className,
-}: { priority: Priority } & BadgeProps) {
-  return (
-    <span
-      className={cn(
-        'inline-block size-2 shrink-0 rounded-full',
-        priorityDotStyles[priority],
-        className,
-      )}
-      aria-hidden="true"
-    />
   )
 }

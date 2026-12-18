@@ -10,13 +10,18 @@ type ActivityPoint = {
 type AnalyticsChartProps = {
   data: ActivityPoint[]
   className?: string
+  animateBars?: boolean
 }
 
 /**
  * Dependency-free SVG chart. Reported issues render as bars, resolved issues as
  * a trend line with a soft area fill.
  */
-export default function AnalyticsChart({ data, className }: AnalyticsChartProps) {
+export default function AnalyticsChart({
+  data,
+  className,
+  animateBars = false,
+}: AnalyticsChartProps) {
   const rawId = useId()
   const gradientId = `chart-area-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`
 
@@ -117,6 +122,12 @@ export default function AnalyticsChart({ data, className }: AnalyticsChartProps)
               rx="4"
               fill="var(--chart-1)"
               opacity="0.9"
+              className={animateBars ? 'cf-chart-bar-grow' : undefined}
+              style={
+                animateBars
+                  ? { animationDelay: `${220 + index * 55}ms` }
+                  : undefined
+              }
             >
               <title>
                 {point.day}: {point.reported} reported

@@ -182,6 +182,28 @@ export async function provisionFirebasePasswordUser(
   return 'created'
 }
 
+/**
+ * Best-effort removal of a staff member's Firebase Authentication identity
+ * after their CampusFix account is deleted. Failures are non-fatal because
+ * MySQL remains authoritative for portal access.
+ */
+export async function deleteFirebaseAuthUserByEmail(
+  email: string,
+): Promise<void> {
+  try {
+    const auth = getAuth(getFirebaseApp())
+    const record = await auth.getUserByEmail(email)
+    await auth.deleteUser(record.uid)
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code === 'auth/user-not-found') return
+    console.warn(
+      '[firebase] Could not delete Firebase account for removed user:',
+      code ?? 'unknown error',
+    )
+  }
+}
+
 /** Generates a secure Firebase password-reset link for invitation emails. */
 export async function generateFirebasePasswordResetLink(
   email: string,

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
+  Bell,
+  Check,
+  CheckCheck,
   CheckCircle2,
   ClipboardList,
   Clock3,
@@ -8,11 +11,16 @@ import {
   Loader2,
   MessageSquarePlus,
   RefreshCw,
+  RotateCcw,
   Search,
   Timer,
-  Wrench,
 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import EmptyState from '@/components/EmptyState'
+import {
+  IssueCardsSkeleton,
+  IssueListSkeleton,
+} from '@/components/DashboardSkeletons'
 import IssueCard from '@/components/IssueCard'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
@@ -43,23 +51,35 @@ import type {
   IssueDto,
   IssueEventDto,
   IssueStatus,
+  NotificationDto,
   Priority,
 } from '@/lib/api-types'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { ApiError, api, resolveAssetUrl } from '@/services/api'
+import {
+  BeforeAfterPhotos,
+  ResolutionProofPicker,
+} from '@/components/BeforeAfterPhotos'
+import { ApiError, api, NOTIFICATIONS_UPDATED_EVENT } from '@/services/api'
 
 type StatusFilter = IssueStatus | 'All'
 type PriorityFilter = Priority | 'All'
 type SortValue = 'newest' | 'oldest'
 
-const statusFilters: StatusFilter[] = ['All', 'Open', 'In progress', 'Resolved']
+const statusFilters: StatusFilter[] = [
+  'All',
+  'Open',
+  'In progress',
+  'Awaiting Student Confirmation',
+  'Reopened',
+  'Closed',
+]
 const priorityFilters: PriorityFilter[] = ['All', 'Low', 'Medium', 'High', 'Urgent']
 const PAGE_SIZE = 100
 const MAX_PAGES = 10
 
 const selectClassName =
-  'h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+  'h-9 w-full rounded-lg border border-slate-200 bg-white/90 px-3 text-sm text-[#0f172a] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
 
 function isHighPriority(priority: Priority): boolean {
   return priority === 'High' || priority === 'Urgent'
@@ -68,11 +88,14 @@ function isHighPriority(priority: Priority): boolean {
 function allowedNextStatuses(status: IssueStatus): IssueStatus[] {
   switch (status) {
     case 'Open':
-      return ['In progress', 'Resolved']
+      return ['In progress', 'Awaiting Student Confirmation']
     case 'In progress':
-      return ['Resolved', 'Open']
-    case 'Resolved':
-      return ['Open']
+      return ['Awaiting Student Confirmation', 'Open']
+    case 'Reopened':
+      return ['In progress', 'Awaiting Student Confirmation']
+    case 'Awaiting Student Confirmation':
+    case 'Closed':
+      return []
   }
 }
 
@@ -116,6 +139,8 @@ function localUpdated(issue: IssueDto): string {
 
 export default function StaffDashboard() {
   const { user } = useAuth()
+  const [searchParams] = useSearchParams()
+  const issueFromQuery = searchParams.get('issue')
 
   const [dashboard, setDashboard] = useState<DashboardDto | null>(null)
   const [dashboardError, setDashboardError] = useState<string | null>(null)
@@ -125,12 +150,15 @@ export default function StaffDashboard() {
   const [issuesError, setIssuesError] = useState<string | null>(null)
   const [issuesLoading, setIssuesLoading] = useState(true)
 
+  const [notifications, setNotifications] = useState<NotificationDto[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+
   const [status, setStatus] = useState<StatusFilter>('All')
   const [priority, setPriority] = useState<PriorityFilter>('All')
   const [sort, setSort] = useState<SortValue>('newest')
   const [query, setQuery] = useState('')
 
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(issueFromQuery)
   const [selectedIssue, setSelectedIssue] = useState<IssueDetailDto | null>(null)
   const [history, setHistory] = useState<IssueEventDto[]>([])
   const [comments, setComments] = useState<CommentDto[]>([])
@@ -138,6 +166,7 @@ export default function StaffDashboard() {
   const [detailError, setDetailError] = useState<string | null>(null)
 
   const [nextStatus, setNextStatus] = useState<IssueStatus | ''>('')
+  const [resolutionPhoto, setResolutionPhoto] = useState<File | null>(null)
   const [updatingStatus, setUpdatingStatus] = useState(false)
   const [statusError, setStatusError] = useState<string | null>(null)
 
@@ -200,6 +229,7 @@ export default function StaffDashboard() {
       setHistory(issueHistory)
       setComments(issueComments)
       setNextStatus('')
+      setResolutionPhoto(null)
     } catch (cause) {
       setSelectedIssue(null)
       setHistory([])
@@ -235,6 +265,7 @@ export default function StaffDashboard() {
       setStatusError(null)
       setCommentError(null)
       setNextStatus('')
+      setResolutionPhoto(null)
       return
     }
     void loadDetail(selectedId)
@@ -245,19 +276,49 @@ export default function StaffDashboard() {
     [issues, query],
   )
 
-  const counts = dashboard?.counts ?? { total: 0, open: 0, inProgress: 0, resolved: 0 }
-  const highPriorityCount = issues.filter((issue) => isHighPriority(issue.priority)).length
+  const counts = dashboard?.counts ?? {
+    total: 0,
+    open: 0,
+    inProgress: 0,
+    awaitingConfirmation: 0,
+    reopened: 0,
+    closed: 0,
+    resolved: 0,
+  }
+  const reopenedCount =
+    counts.reopened ?? issues.filter((issue) => issue.status === 'Reopened').length
   const pendingAttention = issues.filter(
     (issue) =>
-      (issue.status === 'Open' || issue.status === 'In progress') &&
+      (issue.status === 'Open' ||
+        issue.status === 'In progress' ||
+        issue.status === 'Reopened') &&
       isHighPriority(issue.priority),
   )
+
+  useEffect(() => {
+    let cancelled = false
+    const sync = () => {
+      void api
+        .listNotifications()
+        .then((res) => {
+          if (cancelled) return
+          setNotifications(res.items)
+          setUnreadCount(res.unreadCount)
+        })
+        .catch(() => undefined)
+    }
+    sync()
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
+    return () => {
+      cancelled = true
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
+    }
+  }, [])
   const recentAssigned = [...issues]
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
     .slice(0, 5)
 
   const completion = counts.total ? Math.round((counts.resolved / counts.total) * 100) : 0
-  const selectedPhotoUrl = resolveAssetUrl(selectedIssue?.imageUrl)
   const statusChoices = selectedIssue ? allowedNextStatuses(selectedIssue.status) : []
 
   const resetFilters = () => {
@@ -274,7 +335,12 @@ export default function StaffDashboard() {
     setUpdatingStatus(true)
     setStatusError(null)
     try {
-      await api.updateIssue(selectedIssue.id, { status: nextStatus })
+      await api.updateIssue(
+        selectedIssue.id,
+        { status: nextStatus },
+        nextStatus === 'Awaiting Student Confirmation' ? resolutionPhoto : null,
+      )
+      setResolutionPhoto(null)
       await Promise.all([loadDetail(selectedIssue.id), loadDashboard(), loadIssues()])
     } catch (cause) {
       setStatusError(
@@ -346,9 +412,98 @@ export default function StaffDashboard() {
         <StatCard label="Assigned complaints" value={counts.total} hint="Accessible to you" icon={ClipboardList} tone="primary" />
         <StatCard label="Pending" value={counts.open} hint="Open / not started" icon={Clock3} tone="amber" />
         <StatCard label="In progress" value={counts.inProgress} hint="Being worked on" icon={Timer} tone="violet" />
-        <StatCard label="Resolved" value={counts.resolved} hint="Completed fixes" icon={CheckCircle2} tone="emerald" />
-        <StatCard label="High priority" value={highPriorityCount} hint="High and urgent" icon={Wrench} tone="rose" />
+        <StatCard label="Reopened" value={reopenedCount} hint="Needs another fix" icon={RotateCcw} tone="rose" />
+        <StatCard label="Closed" value={counts.closed ?? counts.resolved} hint="Student verified" icon={CheckCircle2} tone="emerald" />
       </div>
+
+      {notifications.length > 0 ? (
+        <Card className="border-orange-200/85 bg-orange-50/35">
+          <CardHeader className="pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-base text-[#142B50]">
+                  <Bell className="size-4 text-orange-600" />
+                  Team Notifications
+                  {unreadCount > 0 ? (
+                    <Badge className="bg-orange-600 text-white">{unreadCount} unread</Badge>
+                  ) : null}
+                </CardTitle>
+                <CardDescription>
+                  Student reopenings and confirmation updates for your maintenance queue.
+                </CardDescription>
+              </div>
+              {unreadCount > 0 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    await api.markAllNotificationsRead()
+                  }}
+                >
+                  <CheckCheck className="size-3.5" />
+                  Mark all read
+                </Button>
+              ) : null}
+            </div>
+          </CardHeader>
+          <CardContent className="grid gap-2.5 md:grid-cols-2">
+            {notifications.slice(0, 4).map((notif) => (
+              <div
+                key={notif.id}
+                className={cn(
+                  'flex flex-col justify-between rounded-xl border p-3',
+                  !notif.isRead
+                    ? notif.type === 'COMPLAINT_REOPENED_STAFF'
+                      ? 'border-orange-300 bg-white'
+                      : 'border-emerald-200 bg-white'
+                    : 'border-slate-200/80 bg-white/70',
+                )}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant="outline" className="font-mono text-[0.68rem]">
+                        {notif.issue.id}
+                      </Badge>
+                      <StatusBadge status={notif.issue.status} />
+                    </div>
+                    {!notif.isRead ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api.markNotificationRead(notif.id)
+                        }}
+                        className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#2864EF] hover:underline"
+                      >
+                        <Check className="size-3" />
+                        Mark read
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className="mt-1.5 text-xs font-semibold text-[#142B50]">{notif.title}</p>
+                  <p className="mt-0.5 text-xs text-slate-600">{notif.message}</p>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between text-[0.7rem] text-slate-500">
+                  <span>{notif.issue.location}</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!notif.isRead) {
+                        await api.markNotificationRead(notif.id)
+                      }
+                      setSelectedId(notif.issue.id)
+                    }}
+                    className="font-semibold text-[#2864EF] hover:underline"
+                  >
+                    Inspect complaint →
+                  </button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
@@ -398,7 +553,7 @@ export default function StaffDashboard() {
             ) : null}
 
             {issuesLoading ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading assigned complaints…</div>
+              <IssueCardsSkeleton count={4} />
             ) : visibleIssues.length === 0 ? (
               <EmptyState
                 icon={ClipboardList}
@@ -414,7 +569,7 @@ export default function StaffDashboard() {
                     issue={{ ...issue, updated: localUpdated(issue) }}
                     className={cn(
                       isHighPriority(issue.priority) &&
-                        issue.status !== 'Resolved' &&
+                        issue.status !== 'Closed' &&
                         'ring-1 ring-rose-300/60 dark:ring-rose-900/50',
                     )}
                     action={
@@ -451,9 +606,9 @@ export default function StaffDashboard() {
                   { label: 'Active', value: counts.inProgress },
                   { label: 'Done', value: counts.resolved },
                 ].map((item) => (
-                  <div key={item.label} className="rounded-lg border bg-muted/20 p-2">
-                    <p className="text-lg font-semibold tabular-nums">{item.value}</p>
-                    <p className="text-[0.65rem] uppercase text-muted-foreground">{item.label}</p>
+                  <div key={item.label} className="rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2">
+                    <p className="text-lg font-semibold tabular-nums text-[#0f172a]">{item.value}</p>
+                    <p className="text-[0.65rem] uppercase text-slate-500">{item.label}</p>
                   </div>
                 ))}
               </div>
@@ -478,7 +633,7 @@ export default function StaffDashboard() {
             </CardHeader>
             <CardContent className="space-y-2">
               {issuesLoading ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading…</div>
+                <IssueListSkeleton rows={3} />
               ) : recentAssigned.length === 0 ? (
                 <p className="text-xs text-muted-foreground">No accessible complaints yet.</p>
               ) : (
@@ -508,7 +663,20 @@ export default function StaffDashboard() {
               ) : (
                 recentAssigned.slice(0, 4).map((issue) => (
                   <div key={issue.id} className="flex items-start gap-2.5">
-                    <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', issue.status === 'Resolved' ? 'bg-emerald-500' : issue.status === 'In progress' ? 'bg-primary' : 'bg-amber-500')} />
+                    <span
+                      className={cn(
+                        'mt-1.5 size-1.5 shrink-0 rounded-full',
+                        issue.status === 'Closed'
+                          ? 'bg-emerald-500'
+                          : issue.status === 'Awaiting Student Confirmation'
+                            ? 'bg-cyan-500'
+                            : issue.status === 'Reopened'
+                              ? 'bg-orange-500'
+                              : issue.status === 'In progress'
+                                ? 'bg-primary'
+                                : 'bg-blue-500',
+                      )}
+                    />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-medium">{issue.title}</p>
                       <p className="text-[0.7rem] text-muted-foreground">{issue.status} · {localUpdated(issue)}</p>
@@ -543,7 +711,29 @@ export default function StaffDashboard() {
                   <StatusBadge status={selectedIssue.status} />
                   <PriorityBadge priority={selectedIssue.priority} />
                   <Badge variant="outline">{selectedIssue.category}</Badge>
+                  {selectedIssue.status === 'Reopened' || (selectedIssue.reopenCount ?? 0) > 0 ? (
+                    <Badge variant="outline" className="gap-1 border-orange-200 bg-orange-50 text-orange-800">
+                      <RotateCcw className="size-3" />
+                      Reopened by Student
+                    </Badge>
+                  ) : null}
                 </div>
+
+                {selectedIssue.status === 'Reopened' || selectedIssue.previousResolvedAt ? (
+                  <div className="rounded-xl border border-orange-200 bg-orange-50/75 p-3 text-xs text-orange-950">
+                    <p className="font-semibold">
+                      Reopened by Student{selectedIssue.reopenCount ? ` (${selectedIssue.reopenCount}×)` : ''}
+                    </p>
+                    <p className="mt-1 text-orange-900/90">
+                      {selectedIssue.reopenedAt
+                        ? `Reopened on ${formatDateTime(selectedIssue.reopenedAt)}. `
+                        : ''}
+                      {selectedIssue.previousResolvedAt
+                        ? `Previous resolution attempt${selectedIssue.previousResolvedByName ? ` by ${selectedIssue.previousResolvedByName}` : ''} on ${formatDateTime(selectedIssue.previousResolvedAt)}.`
+                        : ''}
+                    </p>
+                  </div>
+                ) : null}
 
                 <div>
                   <h3 className="text-base font-semibold">{selectedIssue.title}</h3>
@@ -562,13 +752,12 @@ export default function StaffDashboard() {
                   <div className="rounded-lg border p-2.5 sm:col-span-2"><p className="text-muted-foreground">Due</p><p className="font-medium">{selectedIssue.dueAt ? formatDate(selectedIssue.dueAt) : (selectedIssue.due ?? 'No due date')}</p></div>
                 </div>
 
-                {selectedPhotoUrl ? (
-                  <a href={selectedPhotoUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border">
-                    <img src={selectedPhotoUrl} alt={`Complaint ${selectedIssue.id} photo`} className="max-h-72 w-full object-cover" loading="lazy" />
-                  </a>
-                ) : (
-                  <div className="rounded-lg border border-dashed p-4 text-xs text-muted-foreground">No photograph uploaded for this complaint.</div>
-                )}
+                <BeforeAfterPhotos
+                  issueId={selectedIssue.id}
+                  imageUrl={selectedIssue.imageUrl}
+                  resolutionImageUrl={selectedIssue.resolutionImageUrl}
+                  previousResolutionImageUrl={selectedIssue.previousResolutionImageUrl}
+                />
 
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold">Status history</h4>
@@ -619,14 +808,38 @@ export default function StaffDashboard() {
                     <p className="text-xs text-muted-foreground">Current: <span className="font-medium text-foreground">{selectedIssue.status}</span></p>
                     <select
                       value={nextStatus}
-                      onChange={(event) => setNextStatus(event.target.value as IssueStatus | '')}
+                      onChange={(event) => {
+                        const value = event.target.value as IssueStatus | ''
+                        setNextStatus(value)
+                        if (value !== 'Awaiting Student Confirmation') {
+                          setResolutionPhoto(null)
+                        }
+                      }}
                       className={selectClassName}
                       aria-label="Select next status"
                       disabled={statusChoices.length === 0}
                     >
                       <option value="">{statusChoices.length === 0 ? 'No transitions available' : 'Select new status'}</option>
-                      {statusChoices.map((value) => <option key={value} value={value}>{value}</option>)}
+                      {statusChoices.map((value) => (
+                        <option key={value} value={value}>
+                          {value === 'Awaiting Student Confirmation'
+                            ? 'Mark Resolved (Awaiting Student Confirmation)'
+                            : value}
+                        </option>
+                      ))}
                     </select>
+                    {nextStatus === 'Awaiting Student Confirmation' ? (
+                      <ResolutionProofPicker
+                        file={resolutionPhoto}
+                        onChange={setResolutionPhoto}
+                        disabled={updatingStatus}
+                      />
+                    ) : null}
+                    {selectedIssue.status === 'Awaiting Student Confirmation' ? (
+                      <p className="text-xs text-cyan-700">
+                        Waiting for the original student to confirm whether this issue is fixed or reopen it.
+                      </p>
+                    ) : null}
                     {statusError ? <p role="alert" className="text-xs text-destructive">{statusError}</p> : null}
                     <Button className="w-full" onClick={() => void handleStatusUpdate()} disabled={!nextStatus || updatingStatus}>
                       {updatingStatus ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} Save status
@@ -648,7 +861,7 @@ export default function StaffDashboard() {
                       onChange={(event) => setCommentBody(event.target.value)}
                       rows={4}
                       maxLength={2000}
-                      className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="w-full rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-[#0f172a] shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                       placeholder="Describe progress, findings, or next steps…"
                     />
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">

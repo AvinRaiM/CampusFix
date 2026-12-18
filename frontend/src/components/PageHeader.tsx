@@ -43,7 +43,7 @@ export default function PageHeader({
               <Icon className="size-4.5" />
             </span>
           ) : null}
-          <h1 className="text-2xl font-semibold tracking-tight text-balance md:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance text-[#0f172a] md:text-3xl">
             {title}
           </h1>
           {demo ? (

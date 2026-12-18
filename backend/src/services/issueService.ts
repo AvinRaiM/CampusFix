@@ -3,6 +3,7 @@ import type { Prisma } from '../generated/prisma/client'
 import { issueVisibilityWhere } from '../lib/access'
 import { ApiError } from '../lib/api-error'
 import {
+  buildLocation,
   toCommentDto,
   toIssueDetailDto,
   toIssueDto,
@@ -26,18 +27,30 @@ import type {
   CreateIssueInput,
   ListIssuesInput,
   UpdateIssueInput,
+  VerifyResolutionInput,
 } from '../validators/issue.schema'
 import {
   notifyComplaintConfirmation,
   notifyComplaintStatusUpdate,
   notifyNewComplaint,
 } from './emailService'
-import { notifyIssueEvent } from './notificationService'
+import {
+  notifyIssueEvent,
+  persistNotifications,
+} from './notificationService'
+import type { DbNotificationInput } from './notificationService'
 
 const issueInclude = {
-  reportedBy: { select: { id: true, fullName: true, usn: true, email: true } },
+  reportedBy: {
+    select: { id: true, fullName: true, usn: true, email: true, role: true },
+  },
   assignedTeam: { select: { id: true, name: true, shortName: true } },
   assignedStaff: { select: { id: true, fullName: true } },
+  resolvedBy: { select: { id: true, fullName: true } },
+  previousResolvedBy: { select: { id: true, fullName: true } },
+  reopenedBy: {
+    select: { id: true, fullName: true, usn: true, role: true },
+  },
 } satisfies Prisma.IssueInclude
 
 type IssueWithRelations = Prisma.IssueGetPayload<{ include: typeof issueInclude }>
@@ -57,11 +70,6 @@ function canViewIssue(issue: IssueWithRelations, user: AuthenticatedUser): boole
   )
 }
 
-/**
- * Accepts either the UUID or the human ticket code ("CF-1042"). Inaccessible
- * issues return 404 rather than 403 so the endpoint does not confirm that an
- * issue exists for somebody else.
- */
 async function findAccessibleIssue(
   idOrCode: string,
   user: AuthenticatedUser,
@@ -108,7 +116,13 @@ export async function listIssues(
 ): Promise<IssueListResult> {
   const filters: Prisma.IssueWhereInput[] = [issueVisibilityWhere(user)]
 
-  if (query.status) filters.push({ status: query.status })
+  if (query.status) {
+    if (query.status === 'CLOSED') {
+      filters.push({ status: { in: ['CLOSED', 'RESOLVED'] } })
+    } else {
+      filters.push({ status: query.status })
+    }
+  }
   if (query.priority) filters.push({ priority: query.priority })
   if (query.category) filters.push({ category: query.category })
   if (query.building) {
@@ -119,9 +133,6 @@ export async function listIssues(
   if (query.assignedToMe) filters.push({ assignedStaffId: user.id })
 
   if (query.q) {
-    // MySQL does not support Prisma's `mode: 'insensitive'`. The database uses
-    // a case-insensitive utf8mb4 collation, so `contains` still matches
-    // regardless of case.
     filters.push({
       OR: [
         { title: { contains: query.q } },
@@ -147,7 +158,7 @@ export async function listIssues(
   ])
 
   return {
-    items: issues.map(toIssueDto),
+    items: issues.map((item) => toIssueDto(item, user.role)),
     meta: buildPaginationMeta(query.page, query.limit, total),
   }
 }
@@ -157,7 +168,7 @@ export async function getIssue(
   user: AuthenticatedUser,
 ): Promise<IssueDetailDto> {
   const issue = await findAccessibleIssue(idOrCode, user)
-  return toIssueDetailDto(issue)
+  return toIssueDetailDto(issue, user.role)
 }
 
 export async function createIssue(
@@ -203,21 +214,26 @@ export async function createIssue(
     summary: `New issue reported: ${issue.title}`,
   })
 
-  // Fire-and-forget: email failures are handled and logged by the service.
   void notifyNewComplaint(issue)
   void notifyComplaintConfirmation(issue)
 
-  return toIssueDetailDto(issue)
+  return toIssueDetailDto(issue, actor.role)
 }
 
 /**
- * Status can move forward one step, or an admin/staff member can resolve an
- * open issue directly. Resolved issues can be reopened.
+ * Staff and admin transition rules.
+ *
+ * Neither staff nor admins may move an issue directly to CLOSED or modify an
+ * issue currently in AWAITING_CONFIRMATION — closing or reopening requires the
+ * original student's explicit verification via `/verify`.
  */
-const ALLOWED_TRANSITIONS: Record<AppIssueStatus, AppIssueStatus[]> = {
-  OPEN: ['IN_PROGRESS', 'RESOLVED'],
-  IN_PROGRESS: ['RESOLVED', 'OPEN'],
-  RESOLVED: ['OPEN'],
+const ALLOWED_STAFF_TRANSITIONS: Record<AppIssueStatus, AppIssueStatus[]> = {
+  OPEN: ['IN_PROGRESS', 'AWAITING_CONFIRMATION'],
+  IN_PROGRESS: ['AWAITING_CONFIRMATION', 'OPEN'],
+  REOPENED: ['IN_PROGRESS', 'AWAITING_CONFIRMATION'],
+  AWAITING_CONFIRMATION: [],
+  CLOSED: [],
+  RESOLVED: [],
 }
 
 type EventDraft = {
@@ -228,6 +244,7 @@ type EventDraft = {
     | 'PRIORITY_CHANGED'
     | 'COMMENTED'
     | 'REOPENED'
+    | 'STUDENT_CONFIRMED'
   fromStatus?: AppIssueStatus | null
   toStatus?: AppIssueStatus | null
   fromPriority?: AppPriority | null
@@ -239,6 +256,7 @@ export async function updateIssue(
   idOrCode: string,
   input: UpdateIssueInput,
   actor: AuthenticatedUser,
+  resolutionImagePath?: string,
 ): Promise<IssueDetailDto> {
   if (actor.role !== 'STAFF' && actor.role !== 'ADMIN') {
     throw ApiError.forbidden('Only staff and admins can update an issue')
@@ -246,52 +264,116 @@ export async function updateIssue(
 
   const issue = await findAccessibleIssue(idOrCode, actor)
 
-  const data: Prisma.IssueUpdateInput = {}
-  const events: EventDraft[] = []
-
-  if (input.title !== undefined) data.title = input.title
-  if (input.description !== undefined) data.description = input.description
-  if (input.category !== undefined) data.category = input.category
-  if (input.building !== undefined) data.building = input.building
-  if (input.roomNumber !== undefined) data.roomNumber = input.roomNumber
-  if (input.dueAt !== undefined) {
-    data.dueAt = input.dueAt === null ? null : new Date(input.dueAt)
+  if (input.status === 'CLOSED') {
+    throw ApiError.forbidden(
+      'Only the original student can confirm resolution and close a complaint',
+    )
   }
 
-  if (input.priority !== undefined && input.priority !== issue.priority) {
-    data.priority = input.priority
-    events.push({
-      type: 'PRIORITY_CHANGED',
-      fromPriority: issue.priority,
-      toPriority: input.priority,
-      note: `Priority changed from ${PRIORITY_TO_UI[issue.priority]} to ${PRIORITY_TO_UI[input.priority]}`,
+  // Normalise legacy RESOLVED status requests into AWAITING_CONFIRMATION so
+  // resolving always requires student verification.
+  const requestedStatus: AppIssueStatus | undefined =
+    input.status === 'RESOLVED' ? 'AWAITING_CONFIRMATION' : input.status
+
+  if (resolutionImagePath && requestedStatus !== 'AWAITING_CONFIRMATION') {
+    throw ApiError.unprocessable(
+      'An after-repair photo can only be attached when marking a complaint as resolved',
+    )
+  }
+
+  const now = new Date()
+
+  const { updated, previousStatus } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM issues WHERE id = ${issue.id} FOR UPDATE`
+
+    const locked = await tx.issue.findUnique({
+      where: { id: issue.id },
+      include: issueInclude,
     })
-  }
 
-  if (input.status !== undefined && input.status !== issue.status) {
-    const allowed = ALLOWED_TRANSITIONS[issue.status]
-    if (!allowed.includes(input.status)) {
-      throw ApiError.unprocessable(
-        `An issue cannot move from ${STATUS_TO_UI[issue.status]} to ${STATUS_TO_UI[input.status]}`,
-      )
+    if (!locked) {
+      throw ApiError.notFound('Issue not found')
     }
 
-    data.status = input.status
-    data.resolvedAt = input.status === 'RESOLVED' ? new Date() : null
+    const data: Prisma.IssueUpdateInput = {}
+    const events: EventDraft[] = []
+    const notificationsToCreate: DbNotificationInput[] = []
 
-    const reopened = issue.status === 'RESOLVED' && input.status === 'OPEN'
+    if (input.title !== undefined) data.title = input.title
+    if (input.description !== undefined) data.description = input.description
+    if (input.category !== undefined) data.category = input.category
+    if (input.building !== undefined) data.building = input.building
+    if (input.roomNumber !== undefined) data.roomNumber = input.roomNumber
+    if (input.dueAt !== undefined) {
+      data.dueAt = input.dueAt === null ? null : new Date(input.dueAt)
+    }
 
-    events.push({
-      type: reopened ? 'REOPENED' : 'STATUS_CHANGED',
-      fromStatus: issue.status,
-      toStatus: input.status,
-      note: `Status changed from ${STATUS_TO_UI[issue.status]} to ${STATUS_TO_UI[input.status]}`,
-    })
-  }
+    if (input.priority !== undefined && input.priority !== locked.priority) {
+      data.priority = input.priority
+      events.push({
+        type: 'PRIORITY_CHANGED',
+        fromPriority: locked.priority,
+        toPriority: input.priority,
+        note: `Priority changed from ${PRIORITY_TO_UI[locked.priority]} to ${PRIORITY_TO_UI[input.priority]}`,
+      })
+    }
 
-  const updated = await prisma.$transaction(async (tx) => {
+    if (requestedStatus !== undefined && requestedStatus !== locked.status) {
+      const allowed = ALLOWED_STAFF_TRANSITIONS[locked.status]
+      if (!allowed.includes(requestedStatus)) {
+        throw ApiError.unprocessable(
+          `An issue cannot move from ${STATUS_TO_UI[locked.status]} to ${STATUS_TO_UI[requestedStatus]}`,
+        )
+      }
+
+      data.status = requestedStatus
+
+      if (requestedStatus === 'AWAITING_CONFIRMATION') {
+        data.resolvedBy = { connect: { id: actor.id } }
+        data.resolvedAt = now
+        data.verificationStatus = 'PENDING'
+        if (resolutionImagePath) {
+          data.resolutionImagePath = resolutionImagePath
+        }
+
+        events.push({
+          type: 'STATUS_CHANGED',
+          fromStatus: locked.status,
+          toStatus: 'AWAITING_CONFIRMATION',
+          note: resolutionImagePath
+            ? `Marked as resolved by ${actor.fullName} with after-repair photo; awaiting student confirmation`
+            : `Marked as resolved by ${actor.fullName}; awaiting student confirmation`,
+        })
+
+        const location = buildLocation({
+          building: input.building ?? locked.building,
+          roomNumber:
+            input.roomNumber !== undefined
+              ? input.roomNumber
+              : locked.roomNumber,
+        })
+        const problemDescription = input.description ?? locked.description
+
+        notificationsToCreate.push({
+          userId: locked.reportedById,
+          issueId: locked.id,
+          type: 'COMPLAINT_RESOLVED',
+          title: 'Complaint Marked as Resolved',
+          message: `Your complaint regarding ${problemDescription} in ${location} has been marked as resolved by the maintenance team.`,
+          dedupeKey: `resolved:${locked.id}:${locked.reopenCount}:${locked.updatedAt.getTime()}`,
+        })
+      } else {
+        events.push({
+          type: 'STATUS_CHANGED',
+          fromStatus: locked.status,
+          toStatus: requestedStatus,
+          note: `Status changed from ${STATUS_TO_UI[locked.status]} to ${STATUS_TO_UI[requestedStatus]}`,
+        })
+      }
+    }
+
     const saved = await tx.issue.update({
-      where: { id: issue.id },
+      where: { id: locked.id },
       data,
       include: issueInclude,
     })
@@ -300,16 +382,18 @@ export async function updateIssue(
       await tx.issueEvent.createMany({
         data: events.map((event) => ({
           ...event,
-          issueId: issue.id,
+          issueId: locked.id,
           actorId: actor.id,
         })),
       })
     }
 
-    return saved
+    await persistNotifications(tx, notificationsToCreate)
+
+    return { updated: saved, previousStatus: locked.status }
   })
 
-  if (input.status !== undefined && input.status !== issue.status) {
+  if (requestedStatus !== undefined && requestedStatus !== previousStatus) {
     notifyIssueEvent({
       type: 'ISSUE_STATUS_CHANGED',
       issueId: updated.id,
@@ -319,11 +403,212 @@ export async function updateIssue(
       summary: `Status is now ${STATUS_TO_UI[updated.status]}`,
     })
 
-    // Only In progress and Resolved produce an email; reopening stays in-app.
     void notifyComplaintStatusUpdate(updated, updated.status)
   }
 
-  return toIssueDetailDto(updated)
+  return toIssueDetailDto(updated, actor.role)
+}
+
+/**
+ * Original student verifies a staff-resolved complaint (`AWAITING_CONFIRMATION`),
+ * either closing it (`FIXED -> CLOSED`) or reopening it (`NOT_FIXED -> REOPENED`).
+ */
+export async function verifyIssueResolution(
+  idOrCode: string,
+  input: VerifyResolutionInput,
+  actor: AuthenticatedUser,
+): Promise<IssueDetailDto> {
+  if (actor.role !== 'STUDENT') {
+    throw ApiError.forbidden(
+      'Only the original reporting student can verify complaint resolution',
+    )
+  }
+
+  const accessible = await findAccessibleIssue(idOrCode, actor)
+  if (accessible.reportedById !== actor.id) {
+    throw ApiError.notFound('Issue not found')
+  }
+
+  const now = new Date()
+
+  const { updated, staffRecipients } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM issues WHERE id = ${accessible.id} FOR UPDATE`
+
+    const locked = await tx.issue.findUnique({
+      where: { id: accessible.id },
+      include: issueInclude,
+    })
+
+    if (!locked || locked.reportedById !== actor.id) {
+      throw ApiError.notFound('Issue not found')
+    }
+
+    if (locked.status !== 'AWAITING_CONFIRMATION') {
+      throw ApiError.unprocessable(
+        `This complaint is currently ${STATUS_TO_UI[locked.status]} and is not awaiting student confirmation`,
+      )
+    }
+
+    // Clear unread resolution verification prompts for this issue & student.
+    await tx.notification.updateMany({
+      where: {
+        issueId: locked.id,
+        userId: actor.id,
+        type: 'COMPLAINT_RESOLVED',
+        isRead: false,
+      },
+      data: { isRead: true, readAt: now },
+    })
+
+    const ticketCode = toTicketCode(locked.ticketNumber)
+    const location = buildLocation(locked)
+
+    if (input.decision === 'FIXED') {
+      const saved = await tx.issue.update({
+        where: { id: locked.id },
+        data: {
+          status: 'CLOSED',
+          verificationStatus: 'CONFIRMED',
+          confirmedAt: now,
+        },
+        include: issueInclude,
+      })
+
+      await tx.issueEvent.create({
+        data: {
+          issueId: locked.id,
+          actorId: actor.id,
+          type: 'STUDENT_CONFIRMED',
+          fromStatus: 'AWAITING_CONFIRMATION',
+          toStatus: 'CLOSED',
+          note: input.reason
+            ? `Student confirmed resolution: ${input.reason}`
+            : 'Student confirmed that the problem is fixed',
+        },
+      })
+
+      const staffIdsToNotify = Array.from(
+        new Set(
+          [locked.resolvedById, locked.assignedStaffId].filter(
+            (id): id is string => Boolean(id),
+          ),
+        ),
+      )
+
+      await persistNotifications(
+        tx,
+        staffIdsToNotify.map((staffId) => ({
+          userId: staffId,
+          issueId: locked.id,
+          type: 'COMPLAINT_CONFIRMED_CLOSED',
+          title: 'Resolution Confirmed by Student',
+          message: `${ticketCode} (${locked.title}) in ${location} was confirmed fixed by the student and is now Closed.`,
+          dedupeKey: `confirmed:${locked.id}:${staffId}:${locked.reopenCount}`,
+        })),
+      )
+
+      return { updated: saved, staffRecipients: staffIdsToNotify }
+    }
+
+    const nextReopenCount = locked.reopenCount + 1
+    const saved = await tx.issue.update({
+      where: { id: locked.id },
+      data: {
+        status: 'REOPENED',
+        verificationStatus: 'REJECTED',
+        previousResolvedBy: locked.resolvedById
+          ? { connect: { id: locked.resolvedById } }
+          : { disconnect: true },
+        previousResolvedAt: locked.resolvedAt,
+        previousResolutionImagePath:
+          locked.resolutionImagePath ?? locked.previousResolutionImagePath,
+        resolutionImagePath: null,
+        reopenedBy: { connect: { id: actor.id } },
+        reopenedAt: now,
+        reopenCount: nextReopenCount,
+      },
+      include: issueInclude,
+    })
+
+    await tx.issueEvent.create({
+      data: {
+        issueId: locked.id,
+        actorId: actor.id,
+        type: 'REOPENED',
+        fromStatus: 'AWAITING_CONFIRMATION',
+        toStatus: 'REOPENED',
+        note: input.reason
+          ? `Reopened by student: ${input.reason}`
+          : 'Reopened by student — problem not fixed',
+      },
+    })
+
+    const staffRecipientSet = new Set<string>()
+    if (locked.assignedStaffId) staffRecipientSet.add(locked.assignedStaffId)
+    if (locked.resolvedById) staffRecipientSet.add(locked.resolvedById)
+
+    if (locked.assignedTeamId) {
+      const teamStaff = await tx.user.findMany({
+        where: {
+          role: 'STAFF',
+          isActive: true,
+          teamId: locked.assignedTeamId,
+        },
+        select: { id: true },
+      })
+      for (const member of teamStaff) {
+        staffRecipientSet.add(member.id)
+      }
+    } else if (staffRecipientSet.size === 0) {
+      const activeStaff = await tx.user.findMany({
+        where: { role: 'STAFF', isActive: true },
+        select: { id: true },
+      })
+      for (const member of activeStaff) {
+        staffRecipientSet.add(member.id)
+      }
+    }
+
+    staffRecipientSet.delete(actor.id)
+    const staffIds = Array.from(staffRecipientSet)
+
+    const notifications: DbNotificationInput[] = [
+      {
+        userId: actor.id,
+        issueId: locked.id,
+        type: 'COMPLAINT_REOPENED_CONFIRMATION',
+        title: 'Complaint Reopened',
+        message: `Your complaint ${ticketCode} regarding ${locked.description} in ${location} has been reopened for another maintenance attempt.`,
+        dedupeKey: `reopen-student:${locked.id}:${nextReopenCount}`,
+      },
+      ...staffIds.map((staffId) => ({
+        userId: staffId,
+        issueId: locked.id,
+        type: 'COMPLAINT_REOPENED_STAFF' as const,
+        title: 'Complaint Reopened by Student',
+        message: `${ticketCode} (${locked.title}) in ${location} was reopened by the student and requires another maintenance attempt.`,
+        dedupeKey: `reopen-staff:${locked.id}:${staffId}:${nextReopenCount}`,
+      })),
+    ]
+
+    await persistNotifications(tx, notifications)
+
+    return { updated: saved, staffRecipients: staffIds }
+  })
+
+  notifyIssueEvent({
+    type: 'ISSUE_STATUS_CHANGED',
+    issueId: updated.id,
+    ticketCode: toTicketCode(updated.ticketNumber),
+    actorName: 'Student',
+    recipientIds: staffRecipients,
+    summary:
+      input.decision === 'FIXED'
+        ? 'Student confirmed resolution; complaint is now Closed'
+        : 'Student reopened complaint for another maintenance attempt',
+  })
+
+  return toIssueDetailDto(updated, actor.role)
 }
 
 export async function assignIssue(
@@ -364,10 +649,6 @@ export async function assignIssue(
   const now = new Date()
 
   const updated = await prisma.$transaction(async (tx) => {
-    // MySQL has no partial unique index, so the "one active assignment per
-    // issue" rule cannot be enforced that way. Close the previous active
-    // assignment and lock the issue row first, which serialises concurrent
-    // assignments to the same issue.
     await tx.$queryRaw`SELECT id FROM issues WHERE id = ${issue.id} FOR UPDATE`
 
     await tx.assignment.updateMany({
@@ -422,7 +703,7 @@ export async function assignIssue(
       : `Assigned to ${team.name}`,
   })
 
-  return toIssueDetailDto(updated)
+  return toIssueDetailDto(updated, actor.role)
 }
 
 export async function listComments(
@@ -434,7 +715,6 @@ export async function listComments(
   const comments = await prisma.comment.findMany({
     where: {
       issueId: issue.id,
-      // Internal notes are for staff and admins only.
       ...(user.role === 'STUDENT' ? { isInternal: false } : {}),
     },
     orderBy: { createdAt: 'asc' },
@@ -443,7 +723,7 @@ export async function listComments(
     },
   })
 
-  return comments.map(toCommentDto)
+  return comments.map((comment) => toCommentDto(comment, user.role))
 }
 
 export async function addComment(
@@ -486,12 +766,12 @@ export async function addComment(
     type: 'ISSUE_COMMENTED',
     issueId: issue.id,
     ticketCode: toTicketCode(issue.ticketNumber),
-    actorName: actor.fullName,
+    actorName: actor.role === 'STUDENT' ? 'Student' : actor.fullName,
     recipientIds: [issue.reportedById],
     summary: input.isInternal ? 'Internal note added' : 'New comment added',
   })
 
-  return toCommentDto(comment)
+  return toCommentDto(comment, actor.role)
 }
 
 export async function getIssueHistory(
@@ -503,10 +783,12 @@ export async function getIssueHistory(
   const events = await prisma.issueEvent.findMany({
     where: { issueId: issue.id },
     orderBy: { createdAt: 'asc' },
-    include: { actor: { select: { id: true, fullName: true, usn: true } } },
+    include: {
+      actor: { select: { id: true, fullName: true, usn: true, role: true } },
+    },
   })
 
-  return events.map(toIssueEventDto)
+  return events.map((event) => toIssueEventDto(event, user.role))
 }
 
 export async function attachImage(
@@ -522,5 +804,5 @@ export async function attachImage(
     include: issueInclude,
   })
 
-  return toIssueDetailDto(updated)
+  return toIssueDetailDto(updated, user.role)
 }

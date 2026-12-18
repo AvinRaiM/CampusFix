@@ -7,14 +7,14 @@ export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/50">
+    <div className="cf-ambient-bg min-h-screen bg-white text-[#0f172a]">
       <Navbar variant="dashboard" onMenuClick={() => setSidebarOpen(true)} />
 
-      <div className="mx-auto flex w-full max-w-7xl">
+      <div className="flex w-full">
         <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
         <main className="min-w-0 flex-1 px-4 py-6 md:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-6xl">
+          <div className="mx-auto w-full max-w-7xl">
             <Outlet />
           </div>
         </main>

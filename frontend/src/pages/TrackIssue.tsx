@@ -24,6 +24,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import EmptyState from '@/components/EmptyState'
 import PageHeader from '@/components/PageHeader'
 import { PriorityBadge, StatusBadge } from '@/components/StatusBadge'
+import { BeforeAfterPhotos } from '@/components/BeforeAfterPhotos'
+import StudentVerificationCard from '@/components/StudentVerificationCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,10 +36,11 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { useAuth } from '@/context/AuthContext'
 import type { CommentDto, IssueDetailDto, IssueDto, IssueEventDto } from '@/lib/api-types'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { ApiError, api, resolveAssetUrl } from '@/services/api'
+import { ApiError, api } from '@/services/api'
 
 type StageState = 'done' | 'current' | 'pending'
 
@@ -74,27 +77,29 @@ function buildStages(
           event.toStatus === 'In progress',
       )?.createdAt ?? null
   const resolvedAt =
-    issue.status === 'Resolved'
+    issue.status === 'Closed' || issue.status === 'Awaiting Student Confirmation'
       ? (issue.resolvedAt ??
         [...events]
           .reverse()
           .find(
             (event) =>
               event.type === 'STATUS_CHANGED' &&
-              event.toStatus === 'Resolved',
+              event.toStatus === 'Awaiting Student Confirmation',
           )?.createdAt ??
         null)
       : null
 
   const rank =
-    issue.status === 'Resolved'
+    issue.status === 'Closed'
       ? 3
-      : issue.status === 'In progress'
-        ? 2
-        : assignedAt
-          ? 1
-          : 0
-  const fullyResolved = issue.status === 'Resolved'
+      : issue.status === 'Awaiting Student Confirmation'
+        ? 3
+        : issue.status === 'In progress' || issue.status === 'Reopened'
+          ? 2
+          : assignedAt
+            ? 1
+            : 0
+  const fullyResolved = issue.status === 'Closed'
 
   const stateFor = (index: number): StageState => {
     if (fullyResolved) return 'done'
@@ -125,25 +130,40 @@ function buildStages(
     },
     {
       key: 'in-progress',
-      title: 'In progress',
+      title: issue.status === 'Reopened' ? 'Reopened for repair' : 'In progress',
       description:
-        rank >= 2
-          ? 'Technician working on the repair'
-          : 'Queued for a technician',
+        issue.status === 'Reopened'
+          ? 'Reopened by student — queued for another repair attempt'
+          : rank >= 2
+            ? 'Technician working on the repair'
+            : 'Queued for a technician',
       timestamp:
-        rank >= 2 ? stageTimestamp(inProgressAt ?? issue.updatedAt) : 'Pending',
+        issue.status === 'Reopened'
+          ? stageTimestamp(issue.reopenedAt ?? issue.updatedAt)
+          : rank >= 2
+            ? stageTimestamp(inProgressAt ?? issue.updatedAt)
+            : 'Pending',
       icon: Wrench,
       state: stateFor(2),
     },
     {
       key: 'resolved',
-      title: 'Resolved',
+      title:
+        issue.status === 'Closed'
+          ? 'Closed'
+          : 'Awaiting Student Confirmation',
       description:
-        rank === 3
-          ? 'Fix confirmed and ticket closed'
-          : 'Awaiting confirmation',
+        issue.status === 'Closed'
+          ? 'Confirmed fixed by student and closed'
+          : issue.status === 'Awaiting Student Confirmation'
+            ? 'Staff marked resolved — awaiting your confirmation'
+            : 'Awaiting completion & student confirmation',
       timestamp:
-        rank === 3 ? stageTimestamp(resolvedAt ?? issue.updatedAt) : 'Pending',
+        issue.status === 'Closed'
+          ? stageTimestamp(issue.confirmedAt ?? resolvedAt ?? issue.updatedAt)
+          : issue.status === 'Awaiting Student Confirmation'
+            ? stageTimestamp(resolvedAt ?? issue.updatedAt)
+            : 'Pending',
       icon: CheckCircle2,
       state: stateFor(3),
     },
@@ -157,6 +177,7 @@ const eventTitles: Record<IssueEventDto['type'], string> = {
   PRIORITY_CHANGED: 'Priority updated',
   COMMENTED: 'Comment added',
   REOPENED: 'Reopened',
+  STUDENT_CONFIRMED: 'Verified & Closed',
 }
 
 function eventIcon(type: IssueEventDto['type']): LucideIcon {
@@ -173,6 +194,8 @@ function eventIcon(type: IssueEventDto['type']): LucideIcon {
       return MessageSquare
     case 'REOPENED':
       return RefreshCw
+    case 'STUDENT_CONFIRMED':
+      return CheckCircle2
   }
 }
 
@@ -193,7 +216,9 @@ function describeEvent(event: IssueEventDto): string {
     case 'COMMENTED':
       return event.note ?? 'New comment added'
     case 'REOPENED':
-      return event.note ?? 'Ticket reopened'
+      return event.note ?? 'Ticket reopened by student'
+    case 'STUDENT_CONFIRMED':
+      return event.note ?? 'Student confirmed problem is fixed'
   }
 }
 
@@ -208,19 +233,34 @@ const statusExplanations: Record<string, { title: string; detail: string }> = {
     detail:
       'A maintenance team or staff member is actively handling the issue. Check recent updates for progress details.',
   },
-  Resolved: {
-    title: 'Marked as resolved',
+  'Awaiting Student Confirmation': {
+    title: 'Marked resolved — awaiting student confirmation',
     detail:
-      'The issue has been addressed and closed. If the problem returns, you can report a related issue referencing this ticket.',
+      'Maintenance staff marked this complaint as resolved. The reporting student must confirm whether the issue is actually fixed before it becomes Closed.',
+  },
+  Reopened: {
+    title: 'Reopened by student',
+    detail:
+      'The reporting student indicated the problem was not fixed. The maintenance team has been notified for another repair attempt.',
+  },
+  Closed: {
+    title: 'Verified and closed',
+    detail:
+      'The reporting student confirmed the problem was fixed and the complaint has been officially closed.',
   },
 }
 
 export default function TrackIssue() {
+  const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const codeParam = (searchParams.get('code') ?? '').trim()
 
   const [query, setQuery] = useState(codeParam)
   const [reloadTick, setReloadTick] = useState(0)
+  const [verifyFeedback, setVerifyFeedback] = useState<{
+    tone: 'success' | 'reopened'
+    message: string
+  } | null>(null)
   const [issue, setIssue] = useState<IssueDetailDto | null>(null)
   const [events, setEvents] = useState<IssueEventDto[]>([])
   const [comments, setComments] = useState<CommentDto[]>([])
@@ -329,7 +369,6 @@ export default function TrackIssue() {
   const publicComments = comments.filter((comment) => !comment.isInternal)
   const latestPublicUpdate = [...publicComments]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0]
-  const imageUrl = issue ? resolveAssetUrl(issue.imageUrl) : null
   const statusInfo = issue ? statusExplanations[issue.status] : null
 
   return (
@@ -366,7 +405,7 @@ export default function TrackIssue() {
                 aria-label="Ticket ID"
               />
             </div>
-            <Button type="submit" className="h-9" disabled={loading}>
+            <Button type="submit" className="cf-btn-primary h-9" disabled={loading}>
               {loading ? (
                 <Loader2 className="animate-spin" />
               ) : (
@@ -492,7 +531,7 @@ export default function TrackIssue() {
               ) : null}
 
               <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                <div className="flex items-start gap-2 rounded-lg border bg-muted/20 p-2.5">
+                <div className="flex items-start gap-2 rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2.5">
                   <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -501,7 +540,7 @@ export default function TrackIssue() {
                     <p className="text-xs">{issue.location}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 rounded-lg border bg-muted/20 p-2.5">
+                <div className="flex items-start gap-2 rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2.5">
                   <CalendarDays className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -510,7 +549,7 @@ export default function TrackIssue() {
                     <p className="text-xs">{formatDateTime(issue.createdAt)}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 rounded-lg border bg-muted/20 p-2.5">
+                <div className="flex items-start gap-2 rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2.5">
                   <Clock3 className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -519,7 +558,7 @@ export default function TrackIssue() {
                     <p className="text-xs">{formatDateTime(issue.updatedAt)}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 rounded-lg border bg-muted/20 p-2.5">
+                <div className="flex items-start gap-2 rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2.5">
                   <Wrench className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -534,7 +573,7 @@ export default function TrackIssue() {
                 </div>
               </div>
 
-              <div className="rounded-lg border bg-muted/30 p-3 text-sm leading-relaxed text-muted-foreground">
+              <div className="rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-3 text-sm leading-relaxed text-slate-600">
                 {issue.description}
               </div>
 
@@ -554,43 +593,76 @@ export default function TrackIssue() {
                 </div>
               ) : null}
 
-              {issue.status === 'Resolved' ? (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/20">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                    <CheckCircle2 className="size-3.5" />
-                    Resolution details
+              {verifyFeedback ? (
+                <div
+                  role="status"
+                  className={cn(
+                    'rounded-xl border p-3.5 text-xs font-medium',
+                    verifyFeedback.tone === 'success'
+                      ? 'border-emerald-200 bg-emerald-50/80 text-emerald-800'
+                      : 'border-orange-200 bg-orange-50/80 text-orange-900',
+                  )}
+                >
+                  {verifyFeedback.message}
+                </div>
+              ) : null}
+
+              {issue.status === 'Awaiting Student Confirmation' &&
+              user?.role === 'student' &&
+              user.id === issue.reportedById ? (
+                <StudentVerificationCard
+                  issue={issue}
+                  onVerified={(decision) => {
+                    setVerifyFeedback({
+                      tone: decision === 'FIXED' ? 'success' : 'reopened',
+                      message:
+                        decision === 'FIXED'
+                          ? 'Thank you — your resolution confirmation was saved and this complaint is now Closed.'
+                          : 'This complaint has been Reopened and the maintenance team has been notified.',
+                    })
+                    setReloadTick((t) => t + 1)
+                  }}
+                />
+              ) : null}
+
+              {issue.status === 'Reopened' ? (
+                <div className="rounded-lg border border-orange-200 bg-orange-50/70 p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-orange-900">
+                    <RefreshCw className="size-3.5 text-orange-600" />
+                    Reopened by Student
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-emerald-800/90 dark:text-emerald-200/90">
-                    This complaint was marked resolved
-                    {issue.resolvedAt ? ` on ${formatDateTime(issue.resolvedAt)}` : ''}.
-                    If you still experience the problem, you can submit a related
-                    report with this ticket ID for reference.
+                  <p className="mt-1 text-xs leading-relaxed text-orange-800/90">
+                    Reopened{issue.reopenedAt ? ` on ${formatDateTime(issue.reopenedAt)}` : ''}.
+                    {issue.previousResolvedAt
+                      ? ` Previous resolution attempt: ${formatDateTime(issue.previousResolvedAt)}${issue.previousResolvedByName ? ` by ${issue.previousResolvedByName}` : ''}.`
+                      : ''}
                   </p>
                 </div>
               ) : null}
 
-              {imageUrl ? (
-                <a
-                  href={imageUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block overflow-hidden rounded-lg border"
-                >
-                  <img
-                    src={imageUrl}
-                    alt={`Photo attached to ticket ${issue.id}`}
-                    className="max-h-72 w-full object-cover"
-                    loading="lazy"
-                  />
-                  <div className="border-t px-3 py-2 text-xs text-muted-foreground">
-                    Attached photo · opens in a new tab
-                  </div>
-                </a>
-              ) : (
-                <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-                  No photo was attached to this report.
+              {issue.status === 'Closed' ? (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/20">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                    <CheckCircle2 className="size-3.5" />
+                    Verified Resolution Details
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-emerald-800/90 dark:text-emerald-200/90">
+                    Marked resolved
+                    {issue.resolvedByName ? ` by ${issue.resolvedByName}` : ''}
+                    {issue.resolvedAt ? ` on ${formatDateTime(issue.resolvedAt)}` : ''}
+                    {issue.confirmedAt
+                      ? ` and confirmed closed by the student on ${formatDateTime(issue.confirmedAt)}.`
+                      : '.'}
+                  </p>
                 </div>
-              )}
+              ) : null}
+
+              <BeforeAfterPhotos
+                issueId={issue.id}
+                imageUrl={issue.imageUrl}
+                resolutionImageUrl={issue.resolutionImageUrl}
+                previousResolutionImageUrl={issue.previousResolutionImageUrl}
+              />
             </CardContent>
           </Card>
 
@@ -602,7 +674,7 @@ export default function TrackIssue() {
                   <StatusBadge status={issue.status} />
                 </div>
                 <CardDescription>
-                  Reported → Assigned → In progress → Resolved
+                  Reported → Assigned → In progress → Awaiting Student Confirmation → Closed
                 </CardDescription>
               </CardHeader>
 

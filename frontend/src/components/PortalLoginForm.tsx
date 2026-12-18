@@ -369,7 +369,7 @@ export default function PortalLoginForm({
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full rounded-xl border-border/80 bg-white font-semibold shadow-sm hover:-translate-y-0.5 hover:shadow-md"
+          className="h-11 w-full rounded-xl border-slate-200 bg-white font-semibold text-[#0f172a] shadow-xs hover:bg-[#F7F8FC]"
           onClick={handleGoogle}
           disabled={busy || !isFirebaseConfigured}
         >
@@ -381,8 +381,8 @@ export default function PortalLoginForm({
           {googleLoading ? 'Connecting to Google…' : 'Continue with Google'}
         </Button>
 
-        <div className="flex items-start gap-2 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs leading-relaxed text-slate-600">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sky-700" />
+        <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-[#F7F8FC] p-3 text-xs leading-relaxed text-slate-600">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
           <p>
             Access is limited to accounts authorized by the CampusFix
             administrator. Google sign-in proves your identity but never grants

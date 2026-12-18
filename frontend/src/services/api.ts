@@ -7,6 +7,8 @@ import type {
   IssueDto,
   IssueEventDto,
   IssueStatus,
+  NotificationDto,
+  NotificationListDto,
   PaginationMeta,
   Priority,
   TeamDto,
@@ -32,6 +34,13 @@ export const API_BASE_URL = (
 
 const SESSION_KEY = 'campusfix.auth.session'
 export const SESSION_EXPIRED_EVENT = 'campusfix:session-expired'
+export const NOTIFICATIONS_UPDATED_EVENT = 'campusfix:notifications-updated'
+
+function emitNotificationsUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(NOTIFICATIONS_UPDATED_EVENT))
+  }
+}
 
 export class ApiError extends Error {
   readonly status: number
@@ -152,6 +161,7 @@ type RequestOptions = {
   body?: unknown
   formData?: FormData
   auth?: boolean
+  signal?: AbortSignal
 }
 
 type ApiEnvelope<T> = {
@@ -299,7 +309,7 @@ async function request<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<ApiEnvelope<T>> {
-  const { method = 'GET', body, formData, auth = true } = options
+  const { method = 'GET', body, formData, auth = true, signal } = options
   const headers = new Headers({ Accept: 'application/json' })
   const token = auth ? getStoredToken() : null
 
@@ -321,8 +331,16 @@ async function request<T>(
       method,
       headers,
       body: payload,
+      signal,
     })
-  } catch {
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'AbortError') {
+      throw new ApiError(
+        0,
+        'TIMEOUT',
+        'Connecting to the CampusFix API timed out. Please try again.',
+      )
+    }
     throw new ApiError(
       0,
       'NETWORK_ERROR',
@@ -397,6 +415,31 @@ function buildQuery(params: Record<string, string | number | undefined>): string
 }
 
 export const api = {
+  async checkHealth(): Promise<{
+    status: string
+    service: string
+    time: string
+    uptimeSeconds: number
+  }> {
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 10000)
+
+    try {
+      const response = await request<{
+        status: string
+        service: string
+        time: string
+        uptimeSeconds: number
+      }>('/health', {
+        auth: false,
+        signal: controller.signal,
+      })
+      return response.data
+    } finally {
+      window.clearTimeout(timeout)
+    }
+  },
+
   async login(input: LoginInput): Promise<AuthResult> {
     const response = await request<AuthResult>('/auth/login', {
       method: 'POST',
@@ -551,11 +594,72 @@ export const api = {
   async updateIssue(
     idOrCode: string,
     input: UpdateIssueInput,
+    resolutionPhoto?: File | null,
   ): Promise<IssueDetailDto> {
+    if (resolutionPhoto) {
+      const formData = new FormData()
+      if (input.title !== undefined) formData.append('title', input.title)
+      if (input.description !== undefined) formData.append('description', input.description)
+      if (input.category !== undefined) formData.append('category', input.category)
+      if (input.priority !== undefined) formData.append('priority', input.priority)
+      if (input.status !== undefined) formData.append('status', input.status)
+      if (input.building !== undefined) formData.append('building', input.building)
+      if (input.roomNumber !== undefined && input.roomNumber !== null) {
+        formData.append('roomNumber', input.roomNumber)
+      }
+      if (input.dueAt !== undefined && input.dueAt !== null) {
+        formData.append('dueAt', input.dueAt)
+      }
+      formData.append('photo', resolutionPhoto)
+
+      const response = await request<IssueDetailDto>(
+        `/issues/${encodeURIComponent(idOrCode)}`,
+        { method: 'PATCH', formData },
+      )
+      emitNotificationsUpdated()
+      return response.data
+    }
+
     const response = await request<IssueDetailDto>(
       `/issues/${encodeURIComponent(idOrCode)}`,
       { method: 'PATCH', body: input },
     )
+    emitNotificationsUpdated()
+    return response.data
+  },
+
+  async verifyResolution(
+    idOrCode: string,
+    input: { decision: 'FIXED' | 'NOT_FIXED'; reason?: string },
+  ): Promise<IssueDetailDto> {
+    const response = await request<IssueDetailDto>(
+      `/issues/${encodeURIComponent(idOrCode)}/verify`,
+      { method: 'POST', body: input },
+    )
+    emitNotificationsUpdated()
+    return response.data
+  },
+
+  async listNotifications(): Promise<NotificationListDto> {
+    const response = await request<NotificationListDto>('/notifications')
+    return response.data
+  },
+
+  async markNotificationRead(id: string): Promise<NotificationDto> {
+    const response = await request<NotificationDto>(
+      `/notifications/${encodeURIComponent(id)}/read`,
+      { method: 'PATCH' },
+    )
+    emitNotificationsUpdated()
+    return response.data
+  },
+
+  async markAllNotificationsRead(): Promise<{ updatedCount: number }> {
+    const response = await request<{ updatedCount: number }>(
+      '/notifications/read-all',
+      { method: 'PATCH' },
+    )
+    emitNotificationsUpdated()
     return response.data
   },
 

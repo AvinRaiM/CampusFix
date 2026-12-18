@@ -7,6 +7,7 @@ import type {
   CreateIssueInput,
   ListIssuesInput,
   UpdateIssueInput,
+  VerifyResolutionInput,
 } from '../validators/issue.schema'
 
 /** GET /api/issues */
@@ -41,13 +42,15 @@ export async function createIssue(req: Request, res: Response): Promise<void> {
   res.status(201).json({ data: issue })
 }
 
-/** PATCH /api/issues/:id — staff and admins. */
+/** PATCH /api/issues/:id — staff and admins (JSON or multipart with optional "photo"). */
 export async function updateIssue(req: Request, res: Response): Promise<void> {
   const { id } = req.validatedParams as { id: string }
+  const resolutionImagePath = req.file ? `/uploads/${req.file.filename}` : undefined
   const issue = await issueService.updateIssue(
     id,
     req.body as UpdateIssueInput,
     req.user!,
+    resolutionImagePath,
   )
   res.json({ data: issue })
 }
@@ -89,6 +92,20 @@ export async function getIssueHistory(
   const { id } = req.validatedParams as { id: string }
   const events = await issueService.getIssueHistory(id, req.user!)
   res.json({ data: events })
+}
+
+/** POST /api/issues/:id/verify — original student confirms fix or reopens. */
+export async function verifyResolution(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const { id } = req.validatedParams as { id: string }
+  const issue = await issueService.verifyIssueResolution(
+    id,
+    req.body as VerifyResolutionInput,
+    req.user!,
+  )
+  res.json({ data: issue })
 }
 
 /** POST /api/issues/:id/attachment — multipart field "photo". */

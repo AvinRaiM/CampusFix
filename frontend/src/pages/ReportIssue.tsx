@@ -111,7 +111,7 @@ const priorities: {
 const buildings: Building[] = ['Main Building', 'Mech Block', 'New Building']
 
 const selectClassName =
-  'h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+  'h-9 w-full rounded-lg border border-slate-200 bg-white/90 px-2.5 text-sm text-[#0f172a] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
 
 const responseTargets = [
   { label: 'Urgent', value: 'Under 2 hours', dot: 'bg-rose-500' },
@@ -399,7 +399,7 @@ export default function ReportIssue() {
                 </p>
               </div>
 
-              <div className="space-y-3 rounded-xl border bg-muted/20 p-3.5">
+              <div className="space-y-3 rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-3.5">
                 <p className="flex items-center gap-2 text-sm font-medium">
                   <MapPin className="size-4 text-primary" />
                   Location
@@ -506,7 +506,7 @@ export default function ReportIssue() {
                       ? 'Describe your problem here...'
                       : 'Describe what is wrong, when it started, and anything the technician should know before arriving.'
                   }
-                  className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30"
+                  className="w-full rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-[#0f172a] shadow-xs outline-none transition-[color,box-shadow] placeholder:text-slate-400 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
                   aria-invalid={Boolean(errors.description)}
                   aria-describedby={
                     errors.description ? 'description-error' : undefined
@@ -649,7 +649,7 @@ export default function ReportIssue() {
                 <p className="text-xs text-muted-foreground">
                   Your report is sent securely to the campus maintenance team.
                 </p>
-                <Button type="submit" className="h-9" disabled={submitting}>
+                <Button type="submit" className="cf-btn-primary h-9" disabled={submitting}>
                   {submitting ? (
                     <Loader2 className="animate-spin" />
                   ) : submittedIssue ? (

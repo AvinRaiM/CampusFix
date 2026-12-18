@@ -3,21 +3,29 @@ import {
   Activity,
   AlertCircle,
   ArrowUpRight,
+  Bell,
+  Check,
+  CheckCheck,
   CheckCircle2,
   ClipboardList,
   Clock3,
   Loader2,
+  MapPin,
   PlusCircle,
   RefreshCw,
+  RotateCcw,
   Search,
   Timer,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import EmptyState from '@/components/EmptyState'
+import { IssueCardsSkeleton } from '@/components/DashboardSkeletons'
 import IssueCard from '@/components/IssueCard'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
 import { StatusBadge } from '@/components/StatusBadge'
+import StudentVerificationCard from '@/components/StudentVerificationCard'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -35,10 +43,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/context/AuthContext'
-import type { IssueDto, IssueStatus } from '@/lib/api-types'
+import type { IssueDto, IssueStatus, NotificationDto } from '@/lib/api-types'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { ApiError, api } from '@/services/api'
+import { ApiError, api, NOTIFICATIONS_UPDATED_EVENT } from '@/services/api'
 
 type FilterValue = IssueStatus | 'All'
 
@@ -46,7 +54,9 @@ type StatusCounts = {
   total: number
   open: number
   inProgress: number
-  resolved: number
+  awaitingConfirmation: number
+  reopened: number
+  closed: number
 }
 
 const PAGE_SIZE = 100
@@ -56,7 +66,9 @@ const filters: { label: string; value: FilterValue }[] = [
   { label: 'All', value: 'All' },
   { label: 'Open', value: 'Open' },
   { label: 'In progress', value: 'In progress' },
-  { label: 'Resolved', value: 'Resolved' },
+  { label: 'Awaiting Confirmation', value: 'Awaiting Student Confirmation' },
+  { label: 'Reopened', value: 'Reopened' },
+  { label: 'Closed', value: 'Closed' },
 ]
 
 function countIssues(issues: IssueDto[]): StatusCounts {
@@ -65,10 +77,21 @@ function countIssues(issues: IssueDto[]): StatusCounts {
       counts.total += 1
       if (issue.status === 'Open') counts.open += 1
       if (issue.status === 'In progress') counts.inProgress += 1
-      if (issue.status === 'Resolved') counts.resolved += 1
+      if (issue.status === 'Awaiting Student Confirmation') {
+        counts.awaitingConfirmation += 1
+      }
+      if (issue.status === 'Reopened') counts.reopened += 1
+      if (issue.status === 'Closed') counts.closed += 1
       return counts
     },
-    { total: 0, open: 0, inProgress: 0, resolved: 0 },
+    {
+      total: 0,
+      open: 0,
+      inProgress: 0,
+      awaitingConfirmation: 0,
+      reopened: 0,
+      closed: 0,
+    },
   )
 }
 
@@ -79,6 +102,22 @@ export default function StudentDashboard() {
   const [hiddenCount, setHiddenCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [notifications, setNotifications] = useState<NotificationDto[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [feedbackBanner, setFeedbackBanner] = useState<{
+    tone: 'success' | 'reopened'
+    message: string
+  } | null>(null)
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const res = await api.listNotifications()
+      setNotifications(res.items)
+      setUnreadCount(res.unreadCount)
+    } catch {
+      // Keep current notifications if transient failure occurs.
+    }
+  }, [])
 
   const loadIssues = useCallback(async () => {
     setLoading(true)
@@ -123,7 +162,30 @@ export default function StudentDashboard() {
     void loadIssues()
   }, [loadIssues])
 
+  useEffect(() => {
+    let cancelled = false
+    const sync = () => {
+      void api
+        .listNotifications()
+        .then((res) => {
+          if (cancelled) return
+          setNotifications(res.items)
+          setUnreadCount(res.unreadCount)
+        })
+        .catch(() => undefined)
+    }
+    sync()
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
+    return () => {
+      cancelled = true
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
+    }
+  }, [])
+
   const counts = countIssues(issues)
+  const awaitingVerification = issues.filter(
+    (issue) => issue.status === 'Awaiting Student Confirmation',
+  )
   const visibleIssues =
     filter === 'All'
       ? issues
@@ -133,7 +195,9 @@ export default function StudentDashboard() {
     All: counts.total,
     Open: counts.open,
     'In progress': counts.inProgress,
-    Resolved: counts.resolved,
+    'Awaiting Student Confirmation': counts.awaitingConfirmation,
+    Reopened: counts.reopened,
+    Closed: counts.closed,
   }
 
   const firstName = user?.displayName.trim().split(/\s+/)[0] ?? 'there'
@@ -150,7 +214,7 @@ export default function StudentDashboard() {
         description="Here is what is happening with your reports. Submit a new issue or follow an existing ticket to its resolution."
         demo={false}
         actions={
-          <Button asChild>
+          <Button asChild className="cf-btn-primary">
             <Link to="/report">
               <PlusCircle />
               New report
@@ -159,7 +223,7 @@ export default function StudentDashboard() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
           label="Total reports"
           value={counts.total}
@@ -182,13 +246,218 @@ export default function StudentDashboard() {
           tone="violet"
         />
         <StatCard
-          label="Resolved"
-          value={counts.resolved}
+          label="Awaiting confirm"
+          value={counts.awaitingConfirmation}
+          hint="Verify fix"
+          icon={Bell}
+          tone="primary"
+        />
+        <StatCard
+          label="Closed"
+          value={counts.closed}
           hint="Confirmed fixed"
           icon={CheckCircle2}
           tone="emerald"
         />
       </div>
+
+      {feedbackBanner ? (
+        <div
+          role="status"
+          className={cn(
+            'flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium',
+            feedbackBanner.tone === 'success'
+              ? 'border-emerald-200 bg-emerald-50/90 text-emerald-800'
+              : 'border-orange-200 bg-orange-50/90 text-orange-900',
+          )}
+        >
+          <span className="flex items-center gap-2">
+            {feedbackBanner.tone === 'success' ? (
+              <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+            ) : (
+              <RotateCcw className="size-4 shrink-0 text-orange-600" />
+            )}
+            {feedbackBanner.message}
+          </span>
+          <button
+            type="button"
+            onClick={() => setFeedbackBanner(null)}
+            className="text-xs font-semibold opacity-75 hover:opacity-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
+      {awaitingVerification.length > 0 ? (
+        <Card className="cf-card-3d border-cyan-200/90 bg-cyan-50/35">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base text-[#142B50]">
+              <Bell className="size-4 text-cyan-600" />
+              Pending Resolution Verification ({awaitingVerification.length})
+            </CardTitle>
+            <CardDescription>
+              The maintenance team marked these complaints as resolved. Confirm
+              whether your issue is fixed or reopen it for another repair attempt.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {awaitingVerification.map((issue) => (
+              <div key={issue.id} className="space-y-2 rounded-2xl border border-slate-200/80 bg-white/90 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="font-mono text-xs">
+                      {issue.id}
+                    </Badge>
+                    <span className="text-sm font-semibold text-[#142B50]">
+                      {issue.title}
+                    </span>
+                  </div>
+                  <Link
+                    to={`/track?code=${encodeURIComponent(issue.id)}`}
+                    className="text-xs font-semibold text-[#2864EF] hover:underline"
+                  >
+                    View full ticket
+                  </Link>
+                </div>
+                <StudentVerificationCard
+                  issue={issue}
+                  onVerified={async (decision) => {
+                    setFeedbackBanner({
+                      tone: decision === 'FIXED' ? 'success' : 'reopened',
+                      message:
+                        decision === 'FIXED'
+                          ? `Thank you — ${issue.id} has been verified and marked as Closed.`
+                          : `${issue.id} has been reopened and returned to the maintenance team.`,
+                    })
+                    await Promise.all([loadIssues(), loadNotifications()])
+                  }}
+                />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card className="cf-card-3d">
+        <CardHeader className="gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Bell className="size-4 text-[#2864EF]" />
+                Notifications
+                {unreadCount > 0 ? (
+                  <Badge className="bg-cyan-600 text-white">{unreadCount} unread</Badge>
+                ) : null}
+              </CardTitle>
+              <CardDescription>
+                Persistent resolution updates and reopening confirmations.
+              </CardDescription>
+            </div>
+            {unreadCount > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await api.markAllNotificationsRead()
+                  await loadNotifications()
+                }}
+              >
+                <CheckCheck className="size-3.5" />
+                Mark all read
+              </Button>
+            ) : null}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {notifications.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No notifications yet. When maintenance staff mark your complaint
+              resolved, it will appear here for confirmation.
+            </p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {notifications.slice(0, 6).map((notif) => {
+                const isReopened =
+                  notif.type === 'COMPLAINT_REOPENED_CONFIRMATION'
+                return (
+                  <div
+                    key={notif.id}
+                    className={cn(
+                      'flex flex-col justify-between rounded-2xl border p-4 transition-colors',
+                      !notif.isRead
+                        ? isReopened
+                          ? 'border-orange-200 bg-orange-50/55'
+                          : 'border-cyan-200 bg-cyan-50/55'
+                        : 'border-slate-200/80 bg-[#F7F8FC]/70',
+                    )}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {!notif.isRead ? (
+                            <span
+                              className={cn(
+                                'size-2 rounded-full',
+                                isReopened ? 'bg-orange-500' : 'bg-cyan-500',
+                              )}
+                            />
+                          ) : null}
+                          <Badge variant="outline" className="font-mono text-[0.68rem]">
+                            {notif.issue.id}
+                          </Badge>
+                          <StatusBadge status={notif.issue.status} />
+                        </div>
+                        {!notif.isRead ? (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.markNotificationRead(notif.id)
+                              await loadNotifications()
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.68rem] font-semibold text-[#2864EF] hover:bg-white"
+                          >
+                            <Check className="size-3" />
+                            Mark read
+                          </button>
+                        ) : null}
+                      </div>
+
+                      <p className="mt-2 text-sm font-semibold text-[#142B50]">
+                        {notif.title}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                        {notif.message}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 text-[0.7rem] text-slate-500">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="size-3" />
+                        {notif.issue.location}
+                      </span>
+                      <div className="flex items-center gap-3">
+                        {notif.issue.resolvedAt ? (
+                          <span>
+                            Resolved: {formatDateTime(notif.issue.resolvedAt)}
+                          </span>
+                        ) : null}
+                        <Link
+                          to={`/track?code=${encodeURIComponent(notif.issue.id)}`}
+                          className="font-semibold text-[#2864EF] hover:underline"
+                        >
+                          Open →
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card className="cf-card-3d">
         <CardHeader className="gap-3">
@@ -239,13 +508,7 @@ export default function StudentDashboard() {
 
         <CardContent>
           {loading ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/20 px-6 py-10 text-center">
-              <Loader2 className="size-5 animate-spin text-primary" />
-              <p className="text-sm font-medium">Loading your reports…</p>
-              <p className="text-xs text-muted-foreground">
-                Fetching the latest tickets from CampusFix.
-              </p>
-            </div>
+            <IssueCardsSkeleton count={4} />
           ) : error ? (
             <div
               role="alert"
@@ -381,7 +644,7 @@ export default function StudentDashboard() {
           <CardContent className="grid gap-3 sm:grid-cols-2">
             <Link
               to="/report"
-              className="group flex items-start gap-3 rounded-xl border bg-muted/20 p-4 transition-all hover:border-primary/40 hover:bg-primary/5"
+              className="group flex items-start gap-3 rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4 transition-all hover:border-cyan-300/80 hover:bg-cyan-50/40"
             >
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <PlusCircle className="size-4" />
@@ -400,7 +663,7 @@ export default function StudentDashboard() {
 
             <Link
               to="/track"
-              className="group flex items-start gap-3 rounded-xl border bg-muted/20 p-4 transition-all hover:border-primary/40 hover:bg-primary/5"
+              className="group flex items-start gap-3 rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4 transition-all hover:border-cyan-300/80 hover:bg-cyan-50/40"
             >
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Search className="size-4" />
@@ -447,11 +710,15 @@ export default function StudentDashboard() {
                   <span
                     className={cn(
                       'mt-1.5 size-1.5 shrink-0 rounded-full',
-                      issue.status === 'Resolved'
+                      issue.status === 'Closed'
                         ? 'bg-emerald-500'
-                        : issue.status === 'In progress'
-                          ? 'bg-primary'
-                          : 'bg-amber-500',
+                        : issue.status === 'Awaiting Student Confirmation'
+                          ? 'bg-cyan-500'
+                          : issue.status === 'Reopened'
+                            ? 'bg-orange-500'
+                            : issue.status === 'In progress'
+                              ? 'bg-primary'
+                              : 'bg-blue-500',
                     )}
                   />
                   <div className="min-w-0">

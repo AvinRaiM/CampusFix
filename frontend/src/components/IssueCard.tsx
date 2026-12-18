@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CalendarClock, MapPin, UserRound } from 'lucide-react'
+import { CalendarClock, MapPin, RotateCcw, UserRound } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import {
   Card,
@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { PriorityBadge, StatusBadge } from '@/components/StatusBadge'
-import type { DemoIssue, Priority } from '@/lib/demo-issues'
+import type { IssueCategory, IssueStatus, Priority } from '@/lib/api-types'
 import { cn } from '@/lib/utils'
 
 const priorityBarStyles: Record<Priority, string> = {
@@ -18,17 +18,36 @@ const priorityBarStyles: Record<Priority, string> = {
   Urgent: 'bg-rose-500',
 }
 
+export type CardIssueLike = {
+  id: string
+  title: string
+  category: IssueCategory
+  location: string
+  status: IssueStatus | 'Resolved'
+  priority: Priority
+  reportedBy: string
+  assignee: string
+  updated: string
+  due?: string
+  description: string
+  reopenCount?: number
+}
+
 type IssueCardProps = {
-  issue: DemoIssue
+  issue: CardIssueLike
   action?: ReactNode
   className?: string
 }
 
 export default function IssueCard({ issue, action, className }: IssueCardProps) {
+  const isReopened =
+    issue.status === 'Reopened' || (issue.reopenCount ?? 0) > 0
+
   return (
     <Card
       className={cn(
-        'relative flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5',
+        'relative flex flex-col border-slate-200/85 bg-white/80 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-300/70 hover:shadow-md',
+        issue.status === 'Reopened' && 'ring-1 ring-orange-300/80',
         className,
       )}
     >
@@ -47,33 +66,43 @@ export default function IssueCard({ issue, action, className }: IssueCardProps) 
           </Badge>
           <StatusBadge status={issue.status} />
           <PriorityBadge priority={issue.priority} />
+          {isReopened ? (
+            <Badge
+              variant="outline"
+              className="gap-1 border-orange-200 bg-orange-50 text-[0.65rem] font-semibold text-orange-800"
+            >
+              <RotateCcw className="size-3" />
+              Reopened by Student
+            </Badge>
+          ) : null}
         </div>
-        <CardTitle className="text-base leading-snug text-balance">
+        <CardTitle className="pt-1 text-base leading-snug">
           {issue.title}
         </CardTitle>
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <MapPin className="size-3.5 shrink-0" />
-          <span className="truncate">{issue.location}</span>
-        </p>
       </CardHeader>
 
-      <CardContent className="mt-auto space-y-3 pl-5">
-        <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+      <CardContent className="flex flex-1 flex-col justify-between gap-4 pl-5">
+        <p className="line-clamp-2 text-sm text-muted-foreground">
           {issue.description}
         </p>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <UserRound className="size-3.5 shrink-0" />
-            <span className="truncate">{issue.assignee}</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CalendarClock className="size-3.5 shrink-0" />
-            {issue.due ?? issue.updated}
-          </span>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-3.5" />
+              {issue.location}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <UserRound className="size-3.5" />
+              {issue.assignee}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <CalendarClock className="size-3.5" />
+              {issue.updated}
+            </span>
+          </div>
+          {action}
         </div>
-
-        {action ? <div className="pt-0.5">{action}</div> : null}
       </CardContent>
     </Card>
   )

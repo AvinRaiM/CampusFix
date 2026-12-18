@@ -3,6 +3,7 @@ import { ApiError } from '../lib/api-error'
 import { toTeamDto, toUserDto } from '../lib/dto'
 import type { TeamDto, UserDto } from '../lib/dto'
 import {
+  deleteFirebaseAuthUserByEmail,
   isFirebaseConfigured,
   provisionFirebasePasswordUser,
 } from '../lib/firebaseAdmin'
@@ -212,7 +213,7 @@ export async function deleteUser(userId: string, actorId: string): Promise<void>
 
   const existing = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, role: true },
+    select: { id: true, role: true, email: true },
   })
 
   if (!existing) throw ApiError.notFound('User not found')
@@ -221,34 +222,61 @@ export async function deleteUser(userId: string, actorId: string): Promise<void>
     throw ApiError.forbidden('Only staff accounts can be deleted')
   }
 
-  const [
-    reportedIssues,
-    assignedIssues,
-    comments,
-    events,
-    assignmentsCreated,
-    assignmentsReceived,
-  ] = await Promise.all([
-    prisma.issue.count({ where: { reportedById: userId } }),
-    prisma.issue.count({ where: { assignedStaffId: userId } }),
-    prisma.comment.count({ where: { authorId: userId } }),
-    prisma.issueEvent.count({ where: { actorId: userId } }),
-    prisma.assignment.count({ where: { assignedById: userId } }),
-    prisma.assignment.count({ where: { staffId: userId } }),
-  ])
-
-  if (
-    reportedIssues > 0 ||
-    assignedIssues > 0 ||
-    comments > 0 ||
-    events > 0 ||
-    assignmentsCreated > 0 ||
-    assignmentsReceived > 0
-  ) {
+  const reportedIssues = await prisma.issue.count({
+    where: { reportedById: userId },
+  })
+  if (reportedIssues > 0) {
     throw ApiError.conflict(
-      'This staff account cannot be deleted because it has assigned complaints or recorded activity. Deactivate the account instead to preserve complaint history.',
+      'This account cannot be deleted because it has submitted complaints as a reporter.',
     )
   }
 
-  await prisma.user.delete({ where: { id: userId } })
+  const now = new Date()
+
+  await prisma.$transaction(async (tx) => {
+    await tx.assignment.updateMany({
+      where: { staffId: userId, unassignedAt: null },
+      data: { unassignedAt: now },
+    })
+    await tx.assignment.updateMany({
+      where: { staffId: userId },
+      data: { staffId: null },
+    })
+    await tx.assignment.updateMany({
+      where: { assignedById: userId },
+      data: { assignedById: actorId },
+    })
+    await tx.issue.updateMany({
+      where: { assignedStaffId: userId },
+      data: { assignedStaffId: null },
+    })
+    await tx.issue.updateMany({
+      where: { resolvedById: userId },
+      data: { resolvedById: null },
+    })
+    await tx.issue.updateMany({
+      where: { previousResolvedById: userId },
+      data: { previousResolvedById: null },
+    })
+    await tx.issue.updateMany({
+      where: { reopenedById: userId },
+      data: { reopenedById: null },
+    })
+    await tx.comment.updateMany({
+      where: { authorId: userId },
+      data: { authorId: null },
+    })
+    await tx.issueEvent.updateMany({
+      where: { actorId: userId },
+      data: { actorId: null },
+    })
+    await tx.notification.deleteMany({
+      where: { userId },
+    })
+    await tx.user.delete({ where: { id: userId } })
+  })
+
+  if (existing.email && isFirebaseConfigured()) {
+    void deleteFirebaseAuthUserByEmail(existing.email)
+  }
 }

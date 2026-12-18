@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Bell, LogOut, Menu, PlusCircle, X } from 'lucide-react'
+import { LogOut, Menu, PlusCircle, X } from 'lucide-react'
 import Brand from '@/components/Brand'
+import NotificationBell from '@/components/NotificationBell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
@@ -16,21 +17,16 @@ type NavbarProps = {
 
 const publicLinks = [
   { label: 'Home', to: '/' },
-  { label: 'Report issue', to: '/report' },
-  { label: 'Track issue', to: '/track' },
-]
-
-const portalLinks = [
-  { label: 'Staff Portal', to: '/staff/login' },
-  { label: 'Admin Portal', to: '/admin/login' },
+  { label: 'Report Issue', to: '/report' },
+  { label: 'Track Issue', to: '/track' },
 ]
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
-    'rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+    'rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200',
     isActive
-      ? 'bg-primary/10 text-primary'
-      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+      ? 'bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] text-white shadow-[0_6px_16px_-6px_rgba(79,70,229,0.5)]'
+      : 'text-slate-600 hover:-translate-y-0.5 hover:bg-[#F7F8FC] hover:text-[#0f172a]',
   )
 }
 
@@ -66,8 +62,20 @@ export default function Navbar({
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-4 md:px-6">
+    <header
+      className={
+        isDashboard
+          ? 'sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75'
+          : 'sticky top-3 z-40 mx-auto w-full max-w-7xl px-3 sm:px-4 md:px-6'
+      }
+    >
+      <div
+        className={
+          isDashboard
+            ? 'flex h-16 w-full items-center gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6'
+            : 'flex h-16 w-full items-center gap-2 rounded-2xl border border-slate-200/85 bg-white/78 px-3 shadow-[0_12px_36px_-14px_rgba(15,23,42,0.12)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/72 sm:gap-4 sm:px-5'
+        }
+      >
         <Brand subtitle={isDashboard ? 'Operations console' : undefined} />
 
         {!isDashboard ? (
@@ -85,23 +93,6 @@ export default function Navbar({
                 {link.label}
               </NavLink>
             ))}
-
-            <span
-              className="mx-1 hidden h-5 w-px bg-border lg:block"
-              aria-hidden="true"
-            />
-
-            {portalLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                className={(props) =>
-                  cn(navLinkClass(props), 'hidden lg:inline-flex')
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
           </nav>
         ) : (
           <Badge
@@ -115,42 +106,32 @@ export default function Navbar({
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {isDashboard ? (
             <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="relative hidden sm:inline-flex"
-                aria-label="Notifications (not yet available)"
-              >
-                <Bell />
-                <span
-                  className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-rose-500 ring-2 ring-background"
-                  aria-hidden="true"
-                />
-              </Button>
+              <NotificationBell />
 
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="hidden sm:inline-flex"
-              >
-                <Link to="/report">
-                  <PlusCircle />
-                  Report issue
-                </Link>
-              </Button>
+              {user?.role === 'student' ? (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="hidden sm:inline-flex"
+                >
+                  <Link to="/report">
+                    <PlusCircle />
+                    Report issue
+                  </Link>
+                </Button>
+              ) : null}
 
               {user ? (
-                <div className="hidden items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 lg:flex">
+                <div className="hidden items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 py-1 pr-3 pl-1 shadow-xs lg:flex">
                   <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-[0.65rem] font-semibold text-primary">
                     {initials}
                   </span>
                   <div className="leading-tight">
-                    <p className="max-w-40 truncate text-xs font-medium">
+                    <p className="max-w-40 truncate text-xs font-medium text-[#0f172a]">
                       {user.displayName}
                     </p>
-                    <p className="text-[0.65rem] text-muted-foreground">
+                    <p className="text-[0.65rem] text-slate-500">
                       {roleLabel(user.role)} account
                     </p>
                   </div>
@@ -168,15 +149,15 @@ export default function Navbar({
                 <Link to={homeForRole(user.role)}>Dashboard</Link>
               </Button>
 
-              <div className="hidden items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 lg:flex">
+              <div className="hidden items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 py-1 pr-3 pl-1 shadow-xs lg:flex">
                 <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-[0.65rem] font-semibold text-primary">
                   {initials}
                 </span>
                 <div className="leading-tight">
-                  <p className="max-w-40 truncate text-xs font-medium">
+                  <p className="max-w-40 truncate text-xs font-medium text-[#0f172a]">
                     {user.displayName}
                   </p>
-                  <p className="text-[0.65rem] text-muted-foreground">
+                  <p className="text-[0.65rem] text-slate-500">
                     {roleLabel(user.role)}
                   </p>
                 </div>
@@ -200,16 +181,16 @@ export default function Navbar({
                 asChild
                 variant="ghost"
                 size="sm"
-                className="whitespace-nowrap px-2 text-[0.7rem] sm:px-3 sm:text-sm"
+                className="whitespace-nowrap rounded-xl px-2.5 text-[0.7rem] text-slate-700 transition-all hover:bg-[#F7F8FC] hover:text-[#0f172a] sm:px-3.5 sm:text-sm"
               >
-                <Link to="/student/login">Sign in</Link>
+                <Link to="/student/login">Sign In</Link>
               </Button>
               <Button
                 asChild
                 size="sm"
-                className="whitespace-nowrap px-2 text-[0.7rem] sm:px-3 sm:text-sm"
+                className="whitespace-nowrap rounded-xl border border-indigo-500/20 bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] px-3 text-[0.7rem] font-semibold text-white shadow-[0_6px_18px_-6px_rgba(79,70,229,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 sm:px-4 sm:text-sm"
               >
-                <Link to="/register">Create account</Link>
+                <Link to="/register">Create Account</Link>
               </Button>
             </>
           )}
@@ -235,7 +216,7 @@ export default function Navbar({
       </div>
 
       {!isDashboard && mobileOpen ? (
-        <div className="animate-in fade-in-0 slide-in-from-top-2 border-t bg-background/95 duration-200 md:hidden">
+        <div className="animate-in fade-in-0 slide-in-from-top-2 mt-2 rounded-2xl border border-slate-200/85 bg-white/95 shadow-xl backdrop-blur-xl duration-200 md:hidden">
           <nav
             className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-4"
             aria-label="Mobile navigation"
@@ -245,19 +226,6 @@ export default function Navbar({
                 key={link.to}
                 to={link.to}
                 end={link.to === '/'}
-                className={navLinkClass}
-                onClick={() => setMobileOpen(false)}
-              >
-                {link.label}
-              </NavLink>
-            ))}
-
-            <span className="mt-1 border-t pt-1" aria-hidden="true" />
-
-            {portalLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
                 className={navLinkClass}
                 onClick={() => setMobileOpen(false)}
               >

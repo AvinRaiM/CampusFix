@@ -2,6 +2,7 @@ import type {
   Comment,
   Issue,
   IssueEvent,
+  Notification,
   Team,
   User,
 } from '../generated/prisma/client'
@@ -10,25 +11,27 @@ import {
   PRIORITY_TO_UI,
   ROLE_TO_UI,
   STATUS_TO_UI,
+  VERIFICATION_TO_UI,
 } from './enums'
-import type { UiCategory, UiIssueStatus, UiPriority, UiRole } from './enums'
+import type {
+  AppRole,
+  UiCategory,
+  UiIssueStatus,
+  UiPriority,
+  UiRole,
+  UiVerificationStatus,
+} from './enums'
 import { formatDateTime, formatDue } from '../utils/datetime'
 import { toTicketCode } from '../utils/ticket-code'
 
-/**
- * Data transfer objects.
- *
- * The Stage 2 interface was built against a `DemoIssue` object. Rather than
- * reshaping the interface, the API returns exactly those fields (plus a few
- * extras on the detail endpoint). All translation from database enums to
- * display strings happens here, so services and controllers stay clean.
- */
-
 /** Relations required to build an issue DTO. */
 export type IssueRecord = Issue & {
-  reportedBy: Pick<User, 'id' | 'fullName' | 'usn'>
+  reportedBy: Pick<User, 'id' | 'fullName' | 'usn' | 'role'>
   assignedTeam: Pick<Team, 'id' | 'name' | 'shortName'> | null
   assignedStaff?: Pick<User, 'id' | 'fullName'> | null
+  resolvedBy?: Pick<User, 'id' | 'fullName'> | null
+  previousResolvedBy?: Pick<User, 'id' | 'fullName'> | null
+  reopenedBy?: Pick<User, 'id' | 'fullName' | 'usn' | 'role'> | null
 }
 
 export type IssueDto = {
@@ -40,12 +43,21 @@ export type IssueDto = {
   priority: UiPriority
   reportedBy: string
   assignee: string
-  /** Pre-formatted UTC label kept for existing consumers. */
   updated: string
-  /** Machine-readable timestamp so clients can render local time. */
   updatedAt: string
   due?: string
   description: string
+  imageUrl: string | null
+  resolutionImageUrl: string | null
+  previousResolutionImageUrl: string | null
+  verificationStatus: UiVerificationStatus
+  reopenCount: number
+  resolvedAt: string | null
+  resolvedByName: string | null
+  previousResolvedAt: string | null
+  previousResolvedByName: string | null
+  reopenedAt: string | null
+  confirmedAt: string | null
 }
 
 export type IssueDetailDto = IssueDto & {
@@ -58,10 +70,13 @@ export type IssueDetailDto = IssueDto & {
   assignedTeamId: string | null
   assignedStaffId: string | null
   assignedStaffName: string | null
+  resolvedById: string | null
+  previousResolvedById: string | null
+  reopenedById: string | null
+  reopenedByName: string | null
   createdAt: string
   updatedAt: string
   dueAt: string | null
-  resolvedAt: string | null
 }
 
 export type TeamSummaryDto = {
@@ -75,7 +90,6 @@ export type UserDto = {
   email: string | null
   usn: string | null
   fullName: string | null
-  /** Best available label for the UI: full name, then USN. */
   displayName: string
   role: UiRole
   isActive: boolean
@@ -114,17 +128,66 @@ export type IssueEventDto = {
   createdAt: string
 }
 
+export type NotificationDto = {
+  id: string
+  type: Notification['type']
+  title: string
+  message: string
+  isRead: boolean
+  readAt: string | null
+  createdAt: string
+  issue: {
+    id: string
+    uuid: string
+    title: string
+    description: string
+    location: string
+    status: UiIssueStatus
+    resolvedAt: string | null
+    resolvedByName: string | null
+    reopenCount: number
+  }
+}
+
 type UserWithTeam = User & {
   team?: Pick<Team, 'id' | 'name' | 'shortName'> | null
 }
 
-function buildLocation(issue: Pick<Issue, 'building' | 'roomNumber'>): string {
+export function buildLocation(
+  issue: Pick<Issue, 'building' | 'roomNumber'>,
+): string {
   return issue.roomNumber
     ? `${issue.building} · ${issue.roomNumber}`
     : issue.building
 }
 
-export function toIssueDto(issue: IssueRecord): IssueDto {
+/**
+ * Masks student USNs from maintenance staff while preserving display names
+ * for students viewing their own tickets and for administrators.
+ */
+function safeActorDisplayName(
+  actor: Pick<User, 'fullName' | 'usn' | 'role'> | null | undefined,
+  viewerRole?: AppRole,
+): string {
+  if (!actor) return 'System'
+
+  const fullName = actor.fullName?.trim() || null
+  const usn = actor.usn?.trim() || null
+
+  if (actor.role === 'STUDENT' && viewerRole === 'STAFF') {
+    if (fullName && (!usn || fullName.toUpperCase() !== usn.toUpperCase())) {
+      return fullName
+    }
+    return 'Student'
+  }
+
+  return fullName ?? usn ?? 'Student'
+}
+
+export function toIssueDto(
+  issue: IssueRecord,
+  viewerRole?: AppRole,
+): IssueDto {
   const dto: IssueDto = {
     id: toTicketCode(issue.ticketNumber),
     title: issue.title,
@@ -132,12 +195,22 @@ export function toIssueDto(issue: IssueRecord): IssueDto {
     location: buildLocation(issue),
     status: STATUS_TO_UI[issue.status],
     priority: PRIORITY_TO_UI[issue.priority],
-    reportedBy:
-      issue.reportedBy.fullName ?? issue.reportedBy.usn ?? 'Student',
+    reportedBy: safeActorDisplayName(issue.reportedBy, viewerRole),
     assignee: issue.assignedTeam?.name ?? 'Unassigned',
     updated: formatDateTime(issue.updatedAt),
     updatedAt: issue.updatedAt.toISOString(),
     description: issue.description,
+    imageUrl: issue.imagePath,
+    resolutionImageUrl: issue.resolutionImagePath,
+    previousResolutionImageUrl: issue.previousResolutionImagePath,
+    verificationStatus: VERIFICATION_TO_UI[issue.verificationStatus],
+    reopenCount: issue.reopenCount,
+    resolvedAt: issue.resolvedAt?.toISOString() ?? null,
+    resolvedByName: issue.resolvedBy?.fullName ?? null,
+    previousResolvedAt: issue.previousResolvedAt?.toISOString() ?? null,
+    previousResolvedByName: issue.previousResolvedBy?.fullName ?? null,
+    reopenedAt: issue.reopenedAt?.toISOString() ?? null,
+    confirmedAt: issue.confirmedAt?.toISOString() ?? null,
   }
 
   const due = formatDue(issue.dueAt)
@@ -146,9 +219,12 @@ export function toIssueDto(issue: IssueRecord): IssueDto {
   return dto
 }
 
-export function toIssueDetailDto(issue: IssueRecord): IssueDetailDto {
+export function toIssueDetailDto(
+  issue: IssueRecord,
+  viewerRole?: AppRole,
+): IssueDetailDto {
   return {
-    ...toIssueDto(issue),
+    ...toIssueDto(issue, viewerRole),
     uuid: issue.id,
     ticketNumber: issue.ticketNumber,
     building: issue.building,
@@ -158,10 +234,15 @@ export function toIssueDetailDto(issue: IssueRecord): IssueDetailDto {
     assignedTeamId: issue.assignedTeamId,
     assignedStaffId: issue.assignedStaffId,
     assignedStaffName: issue.assignedStaff?.fullName ?? null,
+    resolvedById: issue.resolvedById,
+    previousResolvedById: issue.previousResolvedById,
+    reopenedById: issue.reopenedById,
+    reopenedByName: issue.reopenedBy
+      ? safeActorDisplayName(issue.reopenedBy, viewerRole)
+      : null,
     createdAt: issue.createdAt.toISOString(),
     updatedAt: issue.updatedAt.toISOString(),
     dueAt: issue.dueAt?.toISOString() ?? null,
-    resolvedAt: issue.resolvedAt?.toISOString() ?? null,
   }
 }
 
@@ -202,30 +283,41 @@ export function toTeamDto(
 }
 
 type CommentWithAuthor = Comment & {
-  author: Pick<User, 'id' | 'fullName' | 'usn' | 'role'>
+  author: Pick<User, 'id' | 'fullName' | 'usn' | 'role'> | null
 }
 
-export function toCommentDto(comment: CommentWithAuthor): CommentDto {
+export function toCommentDto(
+  comment: CommentWithAuthor,
+  viewerRole?: AppRole,
+): CommentDto {
   return {
     id: comment.id,
     body: comment.body,
     isInternal: comment.isInternal,
-    author: {
-      id: comment.author.id,
-      fullName:
-        comment.author.fullName ?? comment.author.usn ?? 'Student',
-      role: ROLE_TO_UI[comment.author.role],
-    },
+    author: comment.author
+      ? {
+          id: comment.author.id,
+          fullName: safeActorDisplayName(comment.author, viewerRole),
+          role: ROLE_TO_UI[comment.author.role],
+        }
+      : {
+          id: 'deleted-user',
+          fullName: 'Former staff',
+          role: 'staff',
+        },
     createdAt: comment.createdAt.toISOString(),
     updatedAt: comment.updatedAt.toISOString(),
   }
 }
 
 type EventWithActor = IssueEvent & {
-  actor: Pick<User, 'id' | 'fullName' | 'usn'> | null
+  actor: Pick<User, 'id' | 'fullName' | 'usn' | 'role'> | null
 }
 
-export function toIssueEventDto(event: EventWithActor): IssueEventDto {
+export function toIssueEventDto(
+  event: EventWithActor,
+  viewerRole?: AppRole,
+): IssueEventDto {
   return {
     id: event.id,
     type: event.type,
@@ -235,8 +327,50 @@ export function toIssueEventDto(event: EventWithActor): IssueEventDto {
     fromPriority: event.fromPriority ? PRIORITY_TO_UI[event.fromPriority] : null,
     toPriority: event.toPriority ? PRIORITY_TO_UI[event.toPriority] : null,
     actorName: event.actor
-      ? (event.actor.fullName ?? event.actor.usn ?? 'Student')
+      ? safeActorDisplayName(event.actor, viewerRole)
       : null,
     createdAt: event.createdAt.toISOString(),
+  }
+}
+
+type NotificationWithIssue = Notification & {
+  issue: Pick<
+    Issue,
+    | 'id'
+    | 'ticketNumber'
+    | 'title'
+    | 'description'
+    | 'building'
+    | 'roomNumber'
+    | 'status'
+    | 'resolvedAt'
+    | 'reopenCount'
+  > & {
+    resolvedBy: Pick<User, 'fullName'> | null
+  }
+}
+
+export function toNotificationDto(
+  notification: NotificationWithIssue,
+): NotificationDto {
+  return {
+    id: notification.id,
+    type: notification.type,
+    title: notification.title,
+    message: notification.message,
+    isRead: notification.isRead,
+    readAt: notification.readAt?.toISOString() ?? null,
+    createdAt: notification.createdAt.toISOString(),
+    issue: {
+      id: toTicketCode(notification.issue.ticketNumber),
+      uuid: notification.issue.id,
+      title: notification.issue.title,
+      description: notification.issue.description,
+      location: buildLocation(notification.issue),
+      status: STATUS_TO_UI[notification.issue.status],
+      resolvedAt: notification.issue.resolvedAt?.toISOString() ?? null,
+      resolvedByName: notification.issue.resolvedBy?.fullName ?? null,
+      reopenCount: notification.issue.reopenCount,
+    },
   }
 }

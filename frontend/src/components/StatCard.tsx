@@ -59,8 +59,8 @@ export default function StatCard({
     >
       <CardContent className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
+          <p className="text-sm font-medium text-slate-600">{label}</p>
+          <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-[#0f172a]">
             {value}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">

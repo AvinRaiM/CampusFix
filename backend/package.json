@@ -12,6 +12,7 @@
     "start": "tsx src/server.ts",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test --test-force-exit tests/*.test.ts",
     "admin:provision": "tsx src/scripts/provision-admin.ts",
     "firebase:invite": "tsx src/scripts/provision-firebase-users.ts",
     "db:generate": "prisma generate",

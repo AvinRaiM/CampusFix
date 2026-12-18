@@ -181,7 +181,7 @@ export default function StudentLogin() {
         {resetNotice ? (
           <p
             role="status"
-            className="rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs leading-relaxed text-slate-600"
+            className="rounded-xl border border-slate-200 bg-[#F7F8FC] p-3 text-xs leading-relaxed text-slate-600"
           >
             Student password recovery is handled by the campus IT desk.
             Contact them for help restoring access.

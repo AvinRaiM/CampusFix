@@ -7,7 +7,14 @@
 
 export type UiRole = 'student' | 'staff' | 'admin'
 
-export type IssueStatus = 'Open' | 'In progress' | 'Resolved'
+export type IssueStatus =
+  | 'Open'
+  | 'In progress'
+  | 'Awaiting Student Confirmation'
+  | 'Reopened'
+  | 'Closed'
+
+export type VerificationStatus = 'None' | 'Pending' | 'Confirmed' | 'Rejected'
 
 export type Priority = 'Low' | 'Medium' | 'High' | 'Urgent'
 
@@ -55,6 +62,17 @@ export type IssueDto = {
   updatedAt: string
   due?: string
   description: string
+  imageUrl?: string | null
+  resolutionImageUrl?: string | null
+  previousResolutionImageUrl?: string | null
+  verificationStatus?: VerificationStatus
+  reopenCount?: number
+  resolvedAt?: string | null
+  resolvedByName?: string | null
+  previousResolvedAt?: string | null
+  previousResolvedByName?: string | null
+  reopenedAt?: string | null
+  confirmedAt?: string | null
 }
 
 export type IssueDetailDto = IssueDto & {
@@ -67,6 +85,10 @@ export type IssueDetailDto = IssueDto & {
   assignedTeamId: string | null
   assignedStaffId: string | null
   assignedStaffName: string | null
+  resolvedById?: string | null
+  previousResolvedById?: string | null
+  reopenedById?: string | null
+  reopenedByName?: string | null
   createdAt: string
   updatedAt: string
   dueAt: string | null
@@ -80,6 +102,7 @@ export type IssueEventType =
   | 'PRIORITY_CHANGED'
   | 'COMMENTED'
   | 'REOPENED'
+  | 'STUDENT_CONFIRMED'
 
 export type IssueEventDto = {
   id: string
@@ -121,10 +144,45 @@ export type PaginationMeta = {
   totalPages: number
 }
 
+export type NotificationType =
+  | 'COMPLAINT_RESOLVED'
+  | 'COMPLAINT_REOPENED_CONFIRMATION'
+  | 'COMPLAINT_REOPENED_STAFF'
+  | 'COMPLAINT_CONFIRMED_CLOSED'
+
+export type NotificationDto = {
+  id: string
+  type: NotificationType
+  title: string
+  message: string
+  isRead: boolean
+  readAt: string | null
+  createdAt: string
+  issue: {
+    id: string
+    uuid: string
+    title: string
+    description: string
+    location: string
+    status: IssueStatus
+    resolvedAt: string | null
+    resolvedByName: string | null
+    reopenCount: number
+  }
+}
+
+export type NotificationListDto = {
+  items: NotificationDto[]
+  unreadCount: number
+}
+
 export type DashboardCounts = {
   total: number
   open: number
   inProgress: number
+  awaitingConfirmation?: number
+  reopened?: number
+  closed?: number
   resolved: number
 }
 
