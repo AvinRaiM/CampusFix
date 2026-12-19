@@ -1,9 +1,11 @@
 import type { Request, Response } from 'express'
 import * as authService from '../services/authService'
 import type {
+  ChangePasswordInput,
   FirebaseLoginInput,
   LoginInput,
   RegisterInput,
+  UpdateProfileInput,
 } from '../validators/auth.schema'
 
 /** POST /api/auth/register — always creates a STUDENT account. */
@@ -36,4 +38,25 @@ export async function firebaseLogin(
 export async function me(req: Request, res: Response): Promise<void> {
   const user = await authService.getProfile(req.user!.id)
   res.json({ data: user })
+}
+
+/** PATCH /api/auth/me */
+export async function updateMe(req: Request, res: Response): Promise<void> {
+  const user = await authService.updateProfile(
+    req.user!.id,
+    req.body as UpdateProfileInput,
+  )
+  res.json({ data: user })
+}
+
+/** POST /api/auth/change-password */
+export async function changePassword(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  await authService.changePassword(
+    req.user!.id,
+    req.body as ChangePasswordInput,
+  )
+  res.json({ data: { message: 'Password updated successfully' } })
 }

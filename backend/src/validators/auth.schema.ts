@@ -37,3 +37,32 @@ export const firebaseLoginSchema = z.object({
 export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>
 export type FirebaseLoginInput = z.infer<typeof firebaseLoginSchema>
+
+export const updateProfileSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, 'Full name must be at least 2 characters')
+      .max(120, 'Full name is too long')
+      .nullable()
+      .optional(),
+    email: z
+      .union([emailField, z.null()])
+      .optional(),
+  })
+  .refine(
+    (data) => data.fullName !== undefined || data.email !== undefined,
+    { message: 'Provide at least one field to update' },
+  )
+
+export const changePasswordSchema = z.object({
+  currentPassword: z
+    .string()
+    .min(1, 'Current password is required')
+    .max(72),
+  newPassword: passwordField,
+})
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>

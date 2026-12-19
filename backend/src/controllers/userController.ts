@@ -4,6 +4,7 @@ import type {
   CreateTeamInput,
   CreateUserInput,
   ListUsersInput,
+  UpdateTeamInput,
   UpdateUserInput,
 } from '../validators/user.schema'
 
@@ -51,4 +52,11 @@ export async function listTeams(_req: Request, res: Response): Promise<void> {
 export async function createTeam(req: Request, res: Response): Promise<void> {
   const team = await userService.createTeam(req.body as CreateTeamInput)
   res.status(201).json({ data: team })
+}
+
+/** PATCH /api/teams/:id — admin only. */
+export async function updateTeam(req: Request, res: Response): Promise<void> {
+  const { id } = req.validatedParams as { id: string }
+  const team = await userService.updateTeam(id, req.body as UpdateTeamInput)
+  res.json({ data: team })
 }

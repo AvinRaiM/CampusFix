@@ -7,6 +7,7 @@ type BrandProps = {
   subtitle?: string
   onClick?: () => void
   className?: string
+  tone?: 'light' | 'dark'
 }
 
 export default function Brand({
@@ -14,7 +15,10 @@ export default function Brand({
   subtitle,
   onClick,
   className,
+  tone = 'light',
 }: BrandProps) {
+  const isDark = tone === 'dark'
+
   return (
     <Link
       to={to}
@@ -25,11 +29,21 @@ export default function Brand({
         <Building2 className="size-4" />
       </span>
       <span className="flex min-w-0 flex-col leading-none">
-        <span className="text-[0.95rem] font-semibold tracking-tight">
+        <span
+          className={cn(
+            'text-[0.95rem] font-semibold tracking-tight',
+            isDark ? 'text-[#FFFFFF]' : 'text-[#173B72]',
+          )}
+        >
           CampusFix
         </span>
         {subtitle ? (
-          <span className="mt-1 text-[0.6rem] font-medium tracking-[0.16em] text-muted-foreground uppercase">
+          <span
+            className={cn(
+              'mt-1 text-[0.6rem] font-medium tracking-[0.16em] uppercase',
+              isDark ? 'text-[#A8B6CC]' : 'text-muted-foreground',
+            )}
+          >
             {subtitle}
           </span>
         ) : null}

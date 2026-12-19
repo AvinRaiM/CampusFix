@@ -1,29 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Activity,
   AlertCircle,
-  ArrowUpRight,
   Bell,
+  Calendar,
   Check,
   CheckCheck,
   CheckCircle2,
   ClipboardList,
   Clock3,
-  Loader2,
   MapPin,
   PlusCircle,
   RefreshCw,
   RotateCcw,
   Search,
-  Timer,
+  Wrench,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import EmptyState from '@/components/EmptyState'
-import { IssueCardsSkeleton } from '@/components/DashboardSkeletons'
+import { IssueCardsSkeleton, IssueListSkeleton, TableRowsSkeleton } from '@/components/DashboardSkeletons'
 import IssueCard from '@/components/IssueCard'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
-import { StatusBadge } from '@/components/StatusBadge'
+import { PriorityBadge, StatusBadge } from '@/components/StatusBadge'
 import StudentVerificationCard from '@/components/StudentVerificationCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -97,6 +95,7 @@ function countIssues(issues: IssueDto[]): StatusCounts {
 
 export default function StudentDashboard() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [filter, setFilter] = useState<FilterValue>('All')
   const [issues, setIssues] = useState<IssueDto[]>([])
   const [hiddenCount, setHiddenCount] = useState(0)
@@ -119,32 +118,37 @@ export default function StudentDashboard() {
     }
   }, [])
 
+  const fetchIssuesData = useCallback(async () => {
+    // The API scopes student listings to issues they reported, so no
+    // client-side reportedById filter is needed.
+    const collected: IssueDto[] = []
+    let page = 1
+    let totalPages = 1
+    let total = 0
+
+    do {
+      const result = await api.listIssues({
+        limit: PAGE_SIZE,
+        sort: 'newest',
+        page,
+      })
+      collected.push(...result.items)
+      totalPages = result.meta.totalPages
+      total = result.meta.total
+      page += 1
+    } while (page <= totalPages && page <= MAX_PAGES)
+
+    return { collected, hidden: Math.max(0, total - collected.length) }
+  }, [])
+
   const loadIssues = useCallback(async () => {
     setLoading(true)
     setError(null)
 
     try {
-      // The API scopes student listings to issues they reported, so no
-      // client-side reportedById filter is needed.
-      const collected: IssueDto[] = []
-      let page = 1
-      let totalPages = 1
-      let total = 0
-
-      do {
-        const result = await api.listIssues({
-          limit: PAGE_SIZE,
-          sort: 'newest',
-          page,
-        })
-        collected.push(...result.items)
-        totalPages = result.meta.totalPages
-        total = result.meta.total
-        page += 1
-      } while (page <= totalPages && page <= MAX_PAGES)
-
+      const { collected, hidden } = await fetchIssuesData()
       setIssues(collected)
-      setHiddenCount(Math.max(0, total - collected.length))
+      setHiddenCount(hidden)
     } catch (cause) {
       setIssues([])
       setHiddenCount(0)
@@ -156,11 +160,35 @@ export default function StudentDashboard() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [fetchIssuesData])
 
   useEffect(() => {
-    void loadIssues()
-  }, [loadIssues])
+    let cancelled = false
+    void fetchIssuesData()
+      .then(({ collected, hidden }) => {
+        if (cancelled) return
+        setIssues(collected)
+        setHiddenCount(hidden)
+        setError(null)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setIssues([])
+        setHiddenCount(0)
+        setError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to load your reports right now.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [fetchIssuesData])
 
   useEffect(() => {
     let cancelled = false
@@ -202,6 +230,20 @@ export default function StudentDashboard() {
 
   const firstName = user?.displayName.trim().split(/\s+/)[0] ?? 'there'
 
+  const [todayLabel] = useState(() =>
+    new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(new Date()),
+  )
+
+  const scrollToSection = (sectionId: string) => {
+    const element = document.getElementById(sectionId)
+    element?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   // The API sends an ISO timestamp so every viewer sees their own local time,
   // matching the tracking page.
   const updatedLabel = (issue: IssueDto) => formatDateTime(issue.updatedAt)
@@ -209,57 +251,167 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Student workspace"
+        eyebrow={user?.usn ? `Student workspace · ${user.usn}` : 'Student workspace'}
         title={`Welcome back, ${firstName}`}
-        description="Here is what is happening with your reports. Submit a new issue or follow an existing ticket to its resolution."
+        description="Track your campus maintenance requests and stay updated."
         demo={false}
         actions={
-          <Button asChild className="cf-btn-primary">
-            <Link to="/report">
-              <PlusCircle />
-              New report
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-xs font-medium text-[#374151] shadow-xs">
+              <Calendar className="size-3.5 text-[#111827]" />
+              {todayLabel}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={() => navigate('/notifications')}
+              className="relative h-9"
+            >
+              <Bell className="size-4 text-[#111827]" />
+              Notifications
+              {unreadCount > 0 ? (
+                <Badge className="ml-0.5 bg-[#2864EF] px-1.5 py-0 text-[0.65rem] text-white">
+                  {unreadCount}
+                </Badge>
+              ) : null}
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-9"
+              onClick={() => void Promise.all([loadIssues(), loadNotifications()])}
+              disabled={loading}
+            >
+              <RefreshCw className={cn(loading && 'animate-spin')} />
+              Refresh
+            </Button>
+            <Button asChild size="lg" className="cf-btn-primary h-9">
+              <Link to="/report">
+                <PlusCircle />
+                Report an Issue
+              </Link>
+            </Button>
+          </div>
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard
-          label="Total reports"
+          className="h-full"
+          label="Total Complaints"
           value={counts.total}
-          hint="Your reports"
+          hint="Your submitted reports"
           icon={ClipboardList}
           tone="primary"
         />
         <StatCard
-          label="Open"
+          className="h-full"
+          label="Pending Complaints"
           value={counts.open}
           hint="Waiting for triage"
           icon={Clock3}
           tone="amber"
         />
         <StatCard
-          label="In progress"
+          className="h-full"
+          label="In Progress"
           value={counts.inProgress}
           hint="Staff working"
-          icon={Timer}
+          icon={Wrench}
           tone="violet"
         />
         <StatCard
-          label="Awaiting confirm"
+          className="h-full"
+          label="Awaiting Confirmation"
           value={counts.awaitingConfirmation}
           hint="Verify fix"
           icon={Bell}
-          tone="primary"
+          tone="cyan"
         />
         <StatCard
-          label="Closed"
+          className="h-full"
+          label="Reopened Complaints"
+          value={counts.reopened}
+          hint="Returned for fix"
+          icon={RotateCcw}
+          tone="rose"
+        />
+        <StatCard
+          className="h-full"
+          label="Resolved Complaints"
           value={counts.closed}
           hint="Confirmed fixed"
           icon={CheckCircle2}
           tone="emerald"
         />
       </div>
+
+      {/* Quick Actions */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold text-[#111827]">Quick actions</CardTitle>
+          <CardDescription className="text-[#374151]">
+            Direct shortcuts to submit a maintenance request, view your complaints, or check notifications.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link
+            to="/report"
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(40,100,239,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <PlusCircle className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">Report an Issue</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">Submit a new request</p>
+            </div>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => scrollToSection('student-complaints-section')}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9CEFA] hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <ClipboardList className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">My Complaints</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">{counts.total} total</p>
+            </div>
+          </button>
+
+          <Link
+            to="/track"
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BAE6F5] hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <Search className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">Track Complaint</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">Check status timeline</p>
+            </div>
+          </Link>
+
+          <Link
+            to="/notifications"
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5DFB0] hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <Bell className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">Notifications</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">
+                {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+              </p>
+            </div>
+          </Link>
+        </CardContent>
+      </Card>
 
       {feedbackBanner ? (
         <div
@@ -290,32 +442,32 @@ export default function StudentDashboard() {
       ) : null}
 
       {awaitingVerification.length > 0 ? (
-        <Card className="cf-card-3d border-cyan-200/90 bg-cyan-50/35">
+        <Card className="border-[#BAE6F5] border-l-4 border-l-[#087E9B] bg-[#FFFFFF] shadow-[0_4px_20px_rgba(23,59,114,0.06)]">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base text-[#142B50]">
-              <Bell className="size-4 text-cyan-600" />
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#111827]">
+              <Bell className="size-4 text-[#111827]" />
               Pending Resolution Verification ({awaitingVerification.length})
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-[#374151]">
               The maintenance team marked these complaints as resolved. Confirm
               whether your issue is fixed or reopen it for another repair attempt.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {awaitingVerification.map((issue) => (
-              <div key={issue.id} className="space-y-2 rounded-2xl border border-slate-200/80 bg-white/90 p-3">
+              <div key={issue.id} className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 shadow-[0_2px_10px_rgba(23,59,114,0.04)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="font-mono text-xs">
+                    <Badge variant="outline" className="border-[#E2E8F0] bg-[#F3F7FF] font-mono text-xs font-semibold text-[#2864EF]">
                       {issue.id}
                     </Badge>
-                    <span className="text-sm font-semibold text-[#142B50]">
+                    <span className="text-sm font-semibold text-[#111827]">
                       {issue.title}
                     </span>
                   </div>
                   <Link
                     to={`/track?code=${encodeURIComponent(issue.id)}`}
-                    className="text-xs font-semibold text-[#2864EF] hover:underline"
+                    className="text-xs font-semibold text-[#2864EF] hover:text-[#1D54D6] hover:underline"
                   >
                     View full ticket
                   </Link>
@@ -339,72 +491,81 @@ export default function StudentDashboard() {
         </Card>
       ) : null}
 
-      <Card className="cf-card-3d">
-        <CardHeader className="gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Bell className="size-4 text-[#2864EF]" />
-                Notifications
-                {unreadCount > 0 ? (
-                  <Badge className="bg-cyan-600 text-white">{unreadCount} unread</Badge>
+      {/* Notifications & Recent Activity (2-column layout matching Admin & Staff) */}
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <Card className="h-full">
+          <CardHeader className="gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  Notifications
+                  {unreadCount > 0 ? (
+                    <Badge className="bg-[#2864EF] text-white">{unreadCount} unread</Badge>
+                  ) : null}
+                </CardTitle>
+                <CardDescription>
+                  Status updates, assignments, and resolution confirmations.
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {notifications.length > 0 ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/notifications">View all ({notifications.length})</Link>
+                  </Button>
                 ) : null}
-              </CardTitle>
-              <CardDescription>
-                Persistent resolution updates and reopening confirmations.
-              </CardDescription>
-            </div>
-            {unreadCount > 0 ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  await api.markAllNotificationsRead()
-                  await loadNotifications()
-                }}
-              >
-                <CheckCheck className="size-3.5" />
-                Mark all read
-              </Button>
-            ) : null}
-          </div>
-        </CardHeader>
-        <CardContent>
-          {notifications.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No notifications yet. When maintenance staff mark your complaint
-              resolved, it will appear here for confirmation.
-            </p>
-          ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {notifications.slice(0, 6).map((notif) => {
-                const isReopened =
-                  notif.type === 'COMPLAINT_REOPENED_CONFIRMATION'
-                return (
-                  <div
-                    key={notif.id}
-                    className={cn(
-                      'flex flex-col justify-between rounded-2xl border p-4 transition-colors',
-                      !notif.isRead
-                        ? isReopened
-                          ? 'border-orange-200 bg-orange-50/55'
-                          : 'border-cyan-200 bg-cyan-50/55'
-                        : 'border-slate-200/80 bg-[#F7F8FC]/70',
-                    )}
+                {unreadCount > 0 ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      await api.markAllNotificationsRead()
+                      await loadNotifications()
+                    }}
                   >
-                    <div>
+                    <CheckCheck className="size-3.5 text-[#111827]" />
+                    Mark all read
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {notifications.length === 0 ? (
+              <p className="text-xs leading-relaxed text-[#64748B]">
+                No notifications yet. Updates when your complaints are assigned, started, or marked resolved will appear here.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {notifications.slice(0, 4).map((notif) => {
+                  const isReopened =
+                    notif.type === 'COMPLAINT_REOPENED_CONFIRMATION'
+                  return (
+                    <div
+                      key={notif.id}
+                      className={cn(
+                        'flex flex-col justify-between rounded-xl border bg-[#FFFFFF] p-3.5 shadow-xs transition-colors',
+                        !notif.isRead
+                          ? isReopened
+                            ? 'border-[#F5DFB0] border-l-4 border-l-[#D97706]'
+                            : 'border-[#BFD5F8] border-l-4 border-l-[#2864EF]'
+                          : 'border-[#E2E8F0]',
+                      )}
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {!notif.isRead ? (
                             <span
                               className={cn(
                                 'size-2 rounded-full',
-                                isReopened ? 'bg-orange-500' : 'bg-cyan-500',
+                                isReopened ? 'bg-[#D97706]' : 'bg-[#2864EF]',
                               )}
                             />
                           ) : null}
-                          <Badge variant="outline" className="font-mono text-[0.68rem]">
+                          <Badge
+                            variant="outline"
+                            className="border-[#E2E8F0] bg-[#F3F7FF] font-mono text-[0.68rem] font-semibold text-[#2864EF]"
+                          >
                             {notif.issue.id}
                           </Badge>
                           <StatusBadge status={notif.issue.status} />
@@ -416,99 +577,155 @@ export default function StudentDashboard() {
                               await api.markNotificationRead(notif.id)
                               await loadNotifications()
                             }}
-                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.68rem] font-semibold text-[#2864EF] hover:bg-white"
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.68rem] font-semibold text-[#2864EF] transition-colors hover:bg-[#F3F7FF]"
                           >
                             <Check className="size-3" />
                             Mark read
                           </button>
                         ) : null}
                       </div>
-
-                      <p className="mt-2 text-sm font-semibold text-[#142B50]">
-                        {notif.title}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                        {notif.message}
-                      </p>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 text-[0.7rem] text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3" />
-                        {notif.issue.location}
-                      </span>
-                      <div className="flex items-center gap-3">
-                        {notif.issue.resolvedAt ? (
-                          <span>
-                            Resolved: {formatDateTime(notif.issue.resolvedAt)}
-                          </span>
-                        ) : null}
+                      <p className="mt-2 text-xs font-semibold text-[#111827]">{notif.title}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#374151]">{notif.message}</p>
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2 text-[0.7rem] text-[#374151]">
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="size-3 text-[#111827]" />
+                          {notif.issue.location}
+                        </span>
                         <Link
                           to={`/track?code=${encodeURIComponent(notif.issue.id)}`}
-                          className="font-semibold text-[#2864EF] hover:underline"
+                          className="font-semibold text-[#2864EF] hover:text-[#1D54D6] hover:underline"
                         >
-                          Open →
+                          View details →
                         </Link>
                       </div>
                     </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  )
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-      <Card className="cf-card-3d">
-        <CardHeader className="gap-3">
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>Recent Activity</CardTitle>
+            <CardDescription>Latest status updates on your submitted complaints.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <IssueListSkeleton rows={4} />
+            ) : error ? (
+              <p className="text-xs text-[#64748B]">
+                Activity is unavailable while reports cannot be loaded.
+              </p>
+            ) : issues.length === 0 ? (
+              <EmptyState
+                icon={ClipboardList}
+                title="No activity yet"
+                description="Submitted complaints and status updates will appear here."
+              />
+            ) : (
+              <div className="space-y-2.5">
+                {issues.slice(0, 5).map((issue) => (
+                  <Link
+                    key={issue.id}
+                    to={`/track?code=${encodeURIComponent(issue.id)}`}
+                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#F3F7FF]/50"
+                  >
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span
+                        className={cn(
+                          'mt-1.5 size-2 shrink-0 rounded-full',
+                          issue.status === 'Closed'
+                            ? 'bg-[#15966B]'
+                            : issue.status === 'Awaiting Student Confirmation'
+                              ? 'bg-[#19B8C9]'
+                              : issue.status === 'Reopened'
+                                ? 'bg-[#D97706]'
+                                : issue.status === 'In progress'
+                                  ? 'bg-[#7C3AED]'
+                                  : 'bg-[#2864EF]',
+                        )}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[#111827]">
+                          {issue.id} · {issue.title}
+                        </p>
+                        <p className="truncate text-xs text-[#374151]">
+                          {issue.location} · {updatedLabel(issue)}
+                        </p>
+                      </div>
+                    </div>
+                    <StatusBadge status={issue.status} className="shrink-0" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* My Recent Complaints Table */}
+      <Card id="student-complaints-section">
+        <CardHeader className="gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <CardTitle>My reports</CardTitle>
+              <CardTitle>My recent complaints</CardTitle>
               <CardDescription>
-                Live tickets reported by your account.
+                Live maintenance requests submitted by your account.
                 {hiddenCount > 0
                   ? ` Showing the ${issues.length} most recent of ${issues.length + hiddenCount}.`
                   : ''}
               </CardDescription>
             </div>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/track">View All Complaints</Link>
+            </Button>
+          </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {filters.map((item) => {
-                const active = filter === item.value
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setFilter(item.value)}
-                    aria-pressed={active}
+          <div className="flex flex-wrap gap-1.5">
+            {filters.map((item) => {
+              const active = filter === item.value
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setFilter(item.value)}
+                  aria-pressed={active}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                    active
+                      ? 'border-[#2864EF] bg-[#2864EF] text-white'
+                      : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#111827] hover:border-[#BFD5F8] hover:bg-[#F3F7FF] hover:text-[#173B72]',
+                  )}
+                >
+                  {item.label}
+                  <span
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                      'rounded-full px-1.5 text-[0.65rem] font-semibold tabular-nums',
                       active
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[#F3F7FF] text-[#173B72]',
                     )}
                   >
-                    {item.label}
-                    <span
-                      className={cn(
-                        'rounded-full px-1 text-[0.65rem] tabular-nums',
-                        active
-                          ? 'bg-primary-foreground/20'
-                          : 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      {filterCounts[item.value]}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
+                    {filterCounts[item.value]}
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </CardHeader>
 
         <CardContent>
           {loading ? (
-            <IssueCardsSkeleton count={4} />
+            <>
+              <div className="hidden md:block">
+                <TableRowsSkeleton rows={5} columns={6} />
+              </div>
+              <div className="md:hidden">
+                <IssueCardsSkeleton count={3} />
+              </div>
+            </>
           ) : error ? (
             <div
               role="alert"
@@ -537,10 +754,10 @@ export default function StudentDashboard() {
               title="No reports yet"
               description="Submit your first issue and it will appear here with live status updates."
               action={
-                <Button asChild size="sm">
+                <Button asChild size="sm" className="cf-btn-primary">
                   <Link to="/report">
                     <PlusCircle />
-                    Report an issue
+                    Report an Issue
                   </Link>
                 </Button>
               }
@@ -549,7 +766,7 @@ export default function StudentDashboard() {
             <EmptyState
               icon={Search}
               title="No reports in this status"
-              description="Try a different filter, or create a new report to get started."
+              description="Try a different filter, or report a new maintenance issue to get started."
               action={
                 <Button variant="outline" size="sm" onClick={() => setFilter('All')}>
                   Show all reports
@@ -558,54 +775,43 @@ export default function StudentDashboard() {
             />
           ) : (
             <>
-              <div className="hidden md:block">
+              <div className="hidden overflow-x-auto md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Ticket</TableHead>
                       <TableHead>Issue</TableHead>
-                      <TableHead className="hidden lg:table-cell">
-                        Location
-                      </TableHead>
+                      <TableHead>Category</TableHead>
                       <TableHead>Priority</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="hidden xl:table-cell">
-                        Updated
-                      </TableHead>
+                      <TableHead>Updated</TableHead>
+                      <TableHead></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {visibleIssues.map((issue) => (
                       <TableRow key={issue.id}>
-                        <TableCell className="font-mono text-xs">
-                          <Link
-                            to={`/track?code=${encodeURIComponent(issue.id)}`}
-                            className="text-primary underline-offset-4 hover:underline"
-                          >
-                            {issue.id}
-                          </Link>
+                        <TableCell className="font-mono text-xs">{issue.id}</TableCell>
+                        <TableCell className="max-w-72">
+                          <span className="block truncate font-medium text-[#111827]">{issue.title}</span>
+                          <span className="block truncate text-xs text-[#64748B]">{issue.location}</span>
                         </TableCell>
-                        <TableCell className="max-w-64">
-                          <span className="block truncate font-medium">
-                            {issue.title}
-                          </span>
-                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                            {issue.category}
-                          </span>
-                        </TableCell>
-                        <TableCell className="hidden text-muted-foreground lg:table-cell">
-                          {issue.location}
-                        </TableCell>
+                        <TableCell className="text-xs text-[#374151]">{issue.category}</TableCell>
                         <TableCell>
-                          <span className="text-xs font-medium text-muted-foreground">
-                            {issue.priority}
-                          </span>
+                          <PriorityBadge priority={issue.priority} />
                         </TableCell>
                         <TableCell>
                           <StatusBadge status={issue.status} />
                         </TableCell>
-                        <TableCell className="hidden text-xs text-muted-foreground xl:table-cell">
+                        <TableCell className="text-xs text-[#64748B]">
                           {updatedLabel(issue)}
+                        </TableCell>
+                        <TableCell>
+                          <Button asChild size="sm" variant="outline">
+                            <Link to={`/track?code=${encodeURIComponent(issue.id)}`}>
+                              View details
+                            </Link>
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -619,9 +825,9 @@ export default function StudentDashboard() {
                     key={issue.id}
                     issue={{ ...issue, updated: updatedLabel(issue) }}
                     action={
-                      <Button asChild variant="outline" size="sm">
+                      <Button asChild variant="outline" size="sm" className="w-full">
                         <Link to={`/track?code=${encodeURIComponent(issue.id)}`}>
-                          Track {issue.id}
+                          View details
                         </Link>
                       </Button>
                     }
@@ -632,114 +838,6 @@ export default function StudentDashboard() {
           )}
         </CardContent>
       </Card>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="cf-card-3d lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Quick actions</CardTitle>
-            <CardDescription>
-              The two things students do most often.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            <Link
-              to="/report"
-              className="group flex items-start gap-3 rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4 transition-all hover:border-cyan-300/80 hover:bg-cyan-50/40"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <PlusCircle className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="flex items-center gap-1 text-sm font-medium">
-                  Report an issue
-                  <ArrowUpRight className="size-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                  Pick a category and building, add a description, and attach a
-                  photo.
-                </span>
-              </span>
-            </Link>
-
-            <Link
-              to="/track"
-              className="group flex items-start gap-3 rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4 transition-all hover:border-cyan-300/80 hover:bg-cyan-50/40"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Search className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="flex items-center gap-1 text-sm font-medium">
-                  Track a ticket
-                  <ArrowUpRight className="size-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                  Search a ticket ID to see its status timeline.
-                </span>
-              </span>
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card className="cf-card-3d">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="size-4 text-primary" />
-              Recent activity
-            </CardTitle>
-            <CardDescription>Latest updates on your tickets.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {loading ? (
-              <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="size-3.5 animate-spin" />
-                Loading activity…
-              </p>
-            ) : error ? (
-              <p className="text-xs text-muted-foreground">
-                Activity is unavailable while reports cannot be loaded.
-              </p>
-            ) : issues.length === 0 ? (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                No activity yet. New reports and status changes will appear
-                here.
-              </p>
-            ) : (
-              issues.slice(0, 4).map((issue) => (
-                <div key={issue.id} className="flex items-start gap-2.5">
-                  <span
-                    className={cn(
-                      'mt-1.5 size-1.5 shrink-0 rounded-full',
-                      issue.status === 'Closed'
-                        ? 'bg-emerald-500'
-                        : issue.status === 'Awaiting Student Confirmation'
-                          ? 'bg-cyan-500'
-                          : issue.status === 'Reopened'
-                            ? 'bg-orange-500'
-                            : issue.status === 'In progress'
-                              ? 'bg-primary'
-                              : 'bg-blue-500',
-                    )}
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-medium">
-                      <Link
-                        to={`/track?code=${encodeURIComponent(issue.id)}`}
-                        className="hover:text-primary hover:underline"
-                      >
-                        {issue.title}
-                      </Link>
-                    </p>
-                    <p className="text-[0.7rem] text-muted-foreground">
-                      {issue.status} · {updatedLabel(issue)}
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
     </div>
   )
 }

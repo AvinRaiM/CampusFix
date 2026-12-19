@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   AlertCircle,
+  Bell,
   Building2,
+  Calendar,
   CheckCircle2,
   ClipboardList,
+  Clock3,
   FilterX,
   Loader2,
   MessageSquarePlus,
@@ -17,7 +20,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import AnalyticsChart from '@/components/AnalyticsChart'
 import {
   ChartSkeleton,
@@ -29,6 +32,7 @@ import EmptyState from '@/components/EmptyState'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
 import { PriorityBadge, StatusBadge } from '@/components/StatusBadge'
+import StatusDonutChart from '@/components/StatusDonutChart'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -73,7 +77,7 @@ import {
   BeforeAfterPhotos,
   ResolutionProofPicker,
 } from '@/components/BeforeAfterPhotos'
-import { ApiError, api } from '@/services/api'
+import { ApiError, api, NOTIFICATIONS_UPDATED_EVENT } from '@/services/api'
 
 type StatusFilter = IssueStatus | 'All'
 type PriorityFilter = Priority | 'All'
@@ -106,9 +110,7 @@ const priorityFilters: PriorityFilter[] = ['All', 'Low', 'Medium', 'High', 'Urge
 const categoryFilters: CategoryFilter[] = [
   'All',
   'Electrical',
-  'Plumbing',
   'Furniture',
-  'Cleanliness',
   'IT / Network',
   'Other',
 ]
@@ -198,6 +200,9 @@ function localUpdated(issue: IssueDto): string {
 }
 
 export default function AdminDashboard() {
+  const navigate = useNavigate()
+  const [unreadCount, setUnreadCount] = useState(0)
+
   const [dashboard, setDashboard] = useState<DashboardDto | null>(null)
   const [dashboardError, setDashboardError] = useState<string | null>(null)
   const [dashboardLoading, setDashboardLoading] = useState(true)
@@ -214,16 +219,31 @@ export default function AdminDashboard() {
   const [staffError, setStaffError] = useState<string | null>(null)
   const [staffLoading, setStaffLoading] = useState(true)
 
+  const [studentUsers, setStudentUsers] = useState<UserDto[]>([])
+  const [studentsError, setStudentsError] = useState<string | null>(null)
+  const [studentsLoading, setStudentsLoading] = useState(true)
+  const [userTab, setUserTab] = useState<'staff' | 'students'>('staff')
+  const [togglingStudentId, setTogglingStudentId] = useState<string | null>(null)
+
   const [status, setStatus] = useState<StatusFilter>('All')
   const [priority, setPriority] = useState<PriorityFilter>('All')
   const [category, setCategory] = useState<CategoryFilter>('All')
   const [building, setBuilding] = useState('All')
   const [sort, setSort] = useState<SortValue>('newest')
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
 
   const [searchParams] = useSearchParams()
   const issueFromQuery = searchParams.get('issue')
+  const [prevIssueFromQuery, setPrevIssueFromQuery] = useState<string | null>(issueFromQuery)
   const [selectedId, setSelectedId] = useState<string | null>(issueFromQuery)
+
+  if (issueFromQuery !== prevIssueFromQuery) {
+    setPrevIssueFromQuery(issueFromQuery)
+    if (issueFromQuery) {
+      setSelectedId(issueFromQuery)
+    }
+  }
   const [selectedIssue, setSelectedIssue] = useState<IssueDetailDto | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
@@ -281,6 +301,22 @@ export default function AdminDashboard() {
     shortName: '',
     capacity: '6',
   })
+  const [editTeam, setEditTeam] = useState<TeamDto | null>(null)
+  const [editTeamSubmitting, setEditTeamSubmitting] = useState(false)
+  const [editTeamError, setEditTeamError] = useState<string | null>(null)
+  const [editTeamForm, setEditTeamForm] = useState({
+    name: '',
+    shortName: '',
+    capacity: '6',
+    isActive: true,
+  })
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim())
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [query])
 
   const loadDashboard = useCallback(async () => {
     setDashboardLoading(true)
@@ -309,7 +345,7 @@ export default function AdminDashboard() {
         priority: priority === 'All' ? undefined : priority,
         category: category === 'All' ? undefined : category,
         building: building === 'All' ? undefined : building,
-        q: query.trim() || undefined,
+        q: debouncedQuery || undefined,
         sort,
       })
       setIssues(data)
@@ -323,7 +359,7 @@ export default function AdminDashboard() {
     } finally {
       setIssuesLoading(false)
     }
-  }, [status, priority, category, building, query, sort])
+  }, [status, priority, category, building, debouncedQuery, sort])
 
   const loadTeams = useCallback(async () => {
     setTeamsLoading(true)
@@ -341,19 +377,24 @@ export default function AdminDashboard() {
     }
   }, [])
 
+  const fetchUsersByRole = useCallback(async (role: 'staff' | 'student') => {
+    const collected: UserDto[] = []
+    let page = 1
+    let totalPages = 1
+    do {
+      const result = await api.listUsers({ role, page, limit: 100 })
+      collected.push(...result.items)
+      totalPages = result.meta.totalPages
+      page += 1
+    } while (page <= totalPages && page <= MAX_PAGES)
+    return collected
+  }, [])
+
   const loadStaff = useCallback(async () => {
     setStaffLoading(true)
     setStaffError(null)
     try {
-      const collected: UserDto[] = []
-      let page = 1
-      let totalPages = 1
-      do {
-        const result = await api.listUsers({ role: 'staff', page, limit: 100 })
-        collected.push(...result.items)
-        totalPages = result.meta.totalPages
-        page += 1
-      } while (page <= totalPages && page <= MAX_PAGES)
+      const collected = await fetchUsersByRole('staff')
       setStaffUsers(collected)
     } catch (cause) {
       setStaffUsers([])
@@ -365,21 +406,178 @@ export default function AdminDashboard() {
     } finally {
       setStaffLoading(false)
     }
+  }, [fetchUsersByRole])
+
+  const loadStudents = useCallback(async () => {
+    setStudentsLoading(true)
+    setStudentsError(null)
+    try {
+      const collected = await fetchUsersByRole('student')
+      setStudentUsers(collected)
+    } catch (cause) {
+      setStudentUsers([])
+      setStudentsError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'Unable to load student accounts.',
+      )
+    } finally {
+      setStudentsLoading(false)
+    }
+  }, [fetchUsersByRole])
+
+  useEffect(() => {
+    let cancelled = false
+
+    void api
+      .getDashboard()
+      .then((data) => {
+        if (cancelled) return
+        setDashboard(data)
+        setDashboardError(null)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setDashboard(null)
+        setDashboardError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to load dashboard statistics.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setDashboardLoading(false)
+      })
+
+    void api
+      .listTeams()
+      .then((data) => {
+        if (cancelled) return
+        setTeams(data)
+        setTeamsError(null)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setTeams([])
+        setTeamsError(
+          cause instanceof ApiError ? cause.message : 'Unable to load teams.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setTeamsLoading(false)
+      })
+
+    void fetchUsersByRole('staff')
+      .then((data) => {
+        if (cancelled) return
+        setStaffUsers(data)
+        setStaffError(null)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setStaffUsers([])
+        setStaffError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to load staff accounts.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setStaffLoading(false)
+      })
+
+    void fetchUsersByRole('student')
+      .then((data) => {
+        if (cancelled) return
+        setStudentUsers(data)
+        setStudentsError(null)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setStudentUsers([])
+        setStudentsError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to load student accounts.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setStudentsLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [fetchUsersByRole])
+
+  useEffect(() => {
+    let cancelled = false
+    const sync = () => {
+      void api
+        .listNotifications()
+        .then((res) => {
+          if (!cancelled) setUnreadCount(res.unreadCount)
+        })
+        .catch(() => undefined)
+    }
+    sync()
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
+    return () => {
+      cancelled = true
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
+    }
   }, [])
 
   useEffect(() => {
-    void loadDashboard()
-    void loadTeams()
-    void loadStaff()
-  }, [loadDashboard, loadTeams, loadStaff])
-
-  useEffect(() => {
-    void loadIssues()
-  }, [loadIssues])
+    let cancelled = false
+    void fetchAllIssues({
+      status: status === 'All' ? undefined : status,
+      priority: priority === 'All' ? undefined : priority,
+      category: category === 'All' ? undefined : category,
+      building: building === 'All' ? undefined : building,
+      q: debouncedQuery || undefined,
+      sort,
+    })
+      .then((data) => {
+        if (cancelled) return
+        setIssues(data)
+        setIssuesError(null)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setIssues([])
+        setIssuesError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to load complaints.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setIssuesLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [status, priority, category, building, debouncedQuery, sort])
 
   const refreshAll = useCallback(async () => {
-    await Promise.all([loadDashboard(), loadIssues(), loadTeams(), loadStaff()])
-  }, [loadDashboard, loadIssues, loadTeams, loadStaff])
+    await Promise.all([
+      loadDashboard(),
+      loadIssues(),
+      loadTeams(),
+      loadStaff(),
+      loadStudents(),
+    ])
+  }, [loadDashboard, loadIssues, loadTeams, loadStaff, loadStudents])
+
+  const closeDetail = useCallback(() => {
+    setSelectedId(null)
+    setSelectedIssue(null)
+    setHistory([])
+    setComments([])
+    setDetailError(null)
+    setResolutionPhoto(null)
+  }, [])
 
   const loadDetail = useCallback(async (idOrCode: string) => {
     setDetailLoading(true)
@@ -412,16 +610,42 @@ export default function AdminDashboard() {
   }, [])
 
   useEffect(() => {
-    if (!selectedId) {
-      setSelectedIssue(null)
-      setHistory([])
-      setComments([])
-      setDetailError(null)
-      setResolutionPhoto(null)
-      return
+    if (!selectedId) return
+    let cancelled = false
+    void Promise.all([
+      api.getIssue(selectedId),
+      api.getIssueHistory(selectedId),
+      api.listComments(selectedId),
+    ])
+      .then(([issue, issueHistory, issueComments]) => {
+        if (cancelled) return
+        setSelectedIssue(issue)
+        setHistory(issueHistory)
+        setComments(issueComments)
+        setDetailError(null)
+        setStatusValue(issue.status)
+        setResolutionPhoto(null)
+        setAssignTeamId(issue.assignedTeamId ?? '')
+        setAssignStaffId(issue.assignedStaffId ?? '')
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setSelectedIssue(null)
+        setHistory([])
+        setComments([])
+        setDetailError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to load complaint details.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setDetailLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
-    void loadDetail(selectedId)
-  }, [selectedId, loadDetail])
+  }, [selectedId])
 
   useEffect(() => {
     if (!toast) return
@@ -464,34 +688,51 @@ export default function AdminDashboard() {
         issue.status === 'Reopened') &&
       isHighPriority(issue.priority),
   )
+  const awaitingCount =
+    counts.awaitingConfirmation ??
+    issues.filter((i) => i.status === 'Awaiting Student Confirmation').length
+  const reopenedCount =
+    counts.reopened ?? issues.filter((i) => i.status === 'Reopened').length
+  const closedCount = counts.closed ?? counts.resolved
+
   const resolutionRate = counts.total
-    ? Math.round((counts.resolved / counts.total) * 100)
+    ? Math.round((closedCount / counts.total) * 100)
     : 0
+  const reopenedRate = counts.total
+    ? Math.round((reopenedCount / counts.total) * 100)
+    : 0
+  const activeStaffCount = staffUsers.filter((u) => u.isActive).length
+
   const recentIssues = [...issues]
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-    .slice(0, 5)
-  const statusDistribution = [
-    { label: 'Pending / Open', count: counts.open },
-    { label: 'In progress', count: counts.inProgress },
-    {
-      label: 'Awaiting Confirmation',
-      count:
-        counts.awaitingConfirmation ??
-        issues.filter((i) => i.status === 'Awaiting Student Confirmation').length,
-    },
-    {
-      label: 'Reopened',
-      count:
-        counts.reopened ??
-        issues.filter((i) => i.status === 'Reopened').length,
-    },
-    { label: 'Closed', count: counts.closed ?? counts.resolved },
+    .slice(0, 6)
+
+  const donutSegments = [
+    { label: 'Pending', value: counts.open, color: '#2864EF', dotClass: 'bg-[#2864EF]' },
+    { label: 'In Progress', value: counts.inProgress, color: '#7C3AED', dotClass: 'bg-[#7C3AED]' },
+    { label: 'Awaiting Confirmation', value: awaitingCount, color: '#19B8C9', dotClass: 'bg-[#19B8C9]' },
+    { label: 'Reopened', value: reopenedCount, color: '#D97706', dotClass: 'bg-[#D97706]' },
+    { label: 'Closed', value: closedCount, color: '#15966B', dotClass: 'bg-[#15966B]' },
   ]
-  const priorityDistribution = distribution(issues, (issue) => issue.priority)
+
   const categoryDistribution = distribution(issues, (issue) => issue.category)
-  const buildingDistribution = distribution(
+  const classroomDistribution = distribution(
     issues,
-    (issue) => issue.location.split(' · ')[0] || 'Unknown',
+    (issue) => issue.location || 'Unspecified location',
+  ).slice(0, 6)
+
+  const scrollToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const [todayLabel] = useState(() =>
+    new Date().toLocaleDateString(undefined, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }),
   )
 
   const assignableStaff = teams.length > 0 && assignTeamId
@@ -721,31 +962,108 @@ export default function AdminDashboard() {
     }
   }
 
+  const handleToggleStudentActive = async (student: UserDto) => {
+    setTogglingStudentId(student.id)
+    try {
+      await api.updateUser(student.id, { isActive: !student.isActive })
+      setToast({
+        type: 'success',
+        message: `Student account "${student.displayName}" ${student.isActive ? 'deactivated' : 'reactivated'}.`,
+      })
+      await loadStudents()
+    } catch (cause) {
+      setToast({
+        type: 'error',
+        message:
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to update student account.',
+      })
+    } finally {
+      setTogglingStudentId(null)
+    }
+  }
+
+  const openEditTeam = (team: TeamDto) => {
+    setEditTeam(team)
+    setEditTeamError(null)
+    setEditTeamForm({
+      name: team.name,
+      shortName: team.shortName,
+      capacity: String(team.capacity),
+      isActive: team.isActive,
+    })
+  }
+
+  const handleUpdateTeam = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!editTeam) return
+    setEditTeamSubmitting(true)
+    setEditTeamError(null)
+    try {
+      await api.updateTeam(editTeam.id, {
+        name: editTeamForm.name.trim(),
+        shortName: editTeamForm.shortName.trim(),
+        capacity: Number(editTeamForm.capacity),
+        isActive: editTeamForm.isActive,
+      })
+      setEditTeam(null)
+      setToast({
+        type: 'success',
+        message: `Team "${editTeamForm.name.trim()}" updated.`,
+      })
+      await Promise.all([loadTeams(), loadDashboard()])
+    } catch (cause) {
+      setEditTeamError(
+        cause instanceof ApiError ? cause.message : 'Unable to update team.',
+      )
+    } finally {
+      setEditTeamSubmitting(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Campus operations"
-        title="Admin dashboard"
-        description="Real-time complaint operations, staff visibility, and assignment controls backed by the CampusFix API."
+        title="Welcome back, Admin"
+        description="Here's what's happening across your campus maintenance operations."
         demo={false}
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-xs font-medium text-[#374151] shadow-xs">
+              <Calendar className="size-3.5 text-[#111827]" />
+              {todayLabel}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={() => navigate('/notifications')}
+              className="relative h-9"
+            >
+              <Bell className="size-4 text-[#111827]" />
+              Notifications
+              {unreadCount > 0 ? (
+                <Badge className="ml-0.5 bg-[#2864EF] px-1.5 py-0 text-[0.65rem] text-white">
+                  {unreadCount}
+                </Badge>
+              ) : null}
+            </Button>
             <Button
               variant="outline"
+              size="lg"
+              className="h-9"
               onClick={() => void refreshAll()}
               disabled={dashboardLoading || issuesLoading || teamsLoading || staffLoading}
             >
               {dashboardLoading || issuesLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
               Refresh
             </Button>
-<<<<<<< HEAD
-            <Button className="cf-btn-primary" onClick={() => setWorkspaceMenuOpen(true)}>
-=======
-            <Button onClick={() => setWorkspaceMenuOpen(true)}>
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
+            <Button size="lg" className="cf-btn-primary h-9" onClick={() => setWorkspaceMenuOpen(true)}>
               <UserPlus /> Add to Workspace
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -759,22 +1077,131 @@ export default function AdminDashboard() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-        <StatCard label="Total complaints" value={counts.total} hint="All visible records" icon={ClipboardList} tone="primary" />
-        <StatCard label="Pending" value={counts.open} hint="Open complaints" icon={AlertCircle} tone="amber" />
-        <StatCard label="In progress" value={counts.inProgress} hint="Being handled" icon={Wrench} tone="violet" />
-        <StatCard label="Resolved" value={counts.resolved} hint="Closed fixes" icon={CheckCircle2} tone="emerald" />
-        <StatCard label="Resolution rate" value={`${resolutionRate}%`} hint="Resolved / total" icon={CheckCircle2} tone="emerald" />
-        <StatCard label="Needs attention" value={pendingAttention.length} hint="High/urgent not resolved" icon={ShieldCheck} tone="rose" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <StatCard className="h-full" label="Total Complaints" value={counts.total} hint="All recorded tickets" icon={ClipboardList} tone="primary" />
+        <StatCard className="h-full" label="Pending Complaints" value={counts.open} hint="Awaiting triage" icon={Clock3} tone="amber" />
+        <StatCard className="h-full" label="In Progress" value={counts.inProgress} hint="Active repairs" icon={Wrench} tone="violet" />
+        <StatCard className="h-full" label="Awaiting Confirmation" value={awaitingCount} hint="Student sign-off" icon={Bell} tone="cyan" />
+        <StatCard className="h-full" label="Reopened Complaints" value={reopenedCount} hint="Returned for fix" icon={RotateCcw} tone="rose" />
+        <StatCard className="h-full" label="Closed Complaints" value={closedCount} hint="Verified resolved" icon={CheckCircle2} tone="emerald" />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+      {/* Quick Actions (Admin-only operations; no Report Issue) */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold text-[#111827]">Quick actions</CardTitle>
+          <CardDescription className="text-[#374151]">
+            Direct shortcuts to manage maintenance staff, teams, and campus complaints.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <button
+            type="button"
+            onClick={() => {
+              setCreateStaffError(null)
+              setCreateStaffOpen(true)
+            }}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(40,100,239,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <UserPlus className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">Add Staff</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">Create technician</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setCreateTeamError(null)
+              setCreateTeamOpen(true)
+            }}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BAE6F5] hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <Building2 className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">Add Team</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">Create trade group</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setUserTab('staff')
+              scrollToSection('admin-accounts-section')
+            }}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9CEFA] hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <Users className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">Manage Staff</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">
+                {staffUsers.length} {staffUsers.length === 1 ? 'account' : 'accounts'}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => scrollToSection('admin-teams-section')}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5DFB0] hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <Wrench className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">Manage Teams</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">
+                {teams.length} {teams.length === 1 ? 'team' : 'teams'}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => scrollToSection('admin-complaints-section')}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-[0_6px_18px_rgba(21,150,107,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <ClipboardList className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">View All Complaints</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">{counts.total} total</p>
+            </div>
+          </button>
+        </CardContent>
+      </Card>
+
+      {/* Analytics Section (2-column layout) */}
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <Card className="h-full">
           <CardHeader>
-            <CardTitle>Weekly issue flow</CardTitle>
-            <CardDescription>Reported versus resolved complaints over the last seven days (API aggregate).</CardDescription>
+            <CardTitle>Complaint Status Distribution</CardTitle>
+            <CardDescription>Live breakdown across every stage of the maintenance lifecycle.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1">
+            {dashboardLoading ? (
+              <ChartSkeleton />
+            ) : (
+              <StatusDonutChart segments={donutSegments} total={counts.total} />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>Complaint Activity</CardTitle>
+            <CardDescription>Reported versus resolved complaints over the last seven days.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1">
             {dashboardLoading ? (
               <ChartSkeleton />
             ) : dashboard ? (
@@ -785,12 +1212,43 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="h-full">
           <CardHeader>
-            <CardTitle>Team workload</CardTitle>
-            <CardDescription>Active assignments against team capacity.</CardDescription>
+            <CardTitle>Issue Categories</CardTitle>
+            <CardDescription>Distribution of electrical, furniture, IT/network, and other complaints.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex-1">
+            {issuesLoading ? (
+              <ProgressRowsSkeleton rows={4} />
+            ) : (
+              <BarList items={categoryDistribution} emptyLabel="No category data yet." />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>Classroom Insights</CardTitle>
+            <CardDescription>Classrooms and campus locations with the most reported issues.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1">
+            {issuesLoading ? (
+              <ProgressRowsSkeleton rows={4} />
+            ) : (
+              <BarList items={classroomDistribution} emptyLabel="No classroom location data yet." />
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Maintenance Performance */}
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>Team Workload Overview</CardTitle>
+            <CardDescription>Active complaint assignments compared against each team's capacity.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1 space-y-3">
             {dashboardLoading ? (
               <ProgressRowsSkeleton rows={3} />
             ) : dashboard && dashboard.teamWorkload.length > 0 ? (
@@ -799,101 +1257,127 @@ export default function AdminDashboard() {
                 return (
                   <div key={team.team}>
                     <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium">{team.team}</span>
-                      <span className="tabular-nums text-muted-foreground">{team.assigned}/{team.capacity}</span>
+                      <span className="font-semibold text-[#111827]">{team.team}</span>
+                      <span className="tabular-nums text-[#374151]">{team.assigned}/{team.capacity} ({percent}%)</span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-muted">
-                      <div className={cn('h-full rounded-full', percent >= 80 ? 'bg-rose-500' : percent >= 60 ? 'bg-amber-500' : 'bg-primary')} style={{ width: `${percent}%` }} />
+                    <div className="h-2.5 overflow-hidden rounded-full bg-[#EEF2F8]">
+                      <div className={cn('h-full rounded-full transition-all duration-300', percent >= 80 ? 'bg-rose-500' : percent >= 60 ? 'bg-[#D97706]' : 'bg-[#2864EF]')} style={{ width: `${percent}%` }} />
                     </div>
                   </div>
                 )
               })
             ) : (
-              <p className="text-xs leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed text-[#64748B]">
                 No team workload data yet. Teams and active assignments will appear here when they exist.
               </p>
             )}
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Maintenance Performance</CardTitle>
+            <CardDescription>Key operational rates calculated directly from database records.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
+              <p className="text-xs font-semibold text-[#111827]">Resolution Rate</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#15966B]">{resolutionRate}%</p>
+              <p className="mt-0.5 text-[0.7rem] text-[#64748B]">{closedCount} closed of {counts.total} total</p>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
+              <p className="text-xs font-semibold text-[#111827]">Reopened Rate</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#D97706]">{reopenedRate}%</p>
+              <p className="mt-0.5 text-[0.7rem] text-[#64748B]">{reopenedCount} currently reopened</p>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
+              <p className="text-xs font-semibold text-[#111827]">Active Maintenance Staff</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#2864EF]">{activeStaffCount}</p>
+              <p className="mt-0.5 text-[0.7rem] text-[#64748B]">Across {teams.filter((t) => t.isActive).length} active teams</p>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
+              <p className="text-xs font-semibold text-[#111827]">High / Urgent Pending</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-rose-600">{pendingAttention.length}</p>
+              <p className="mt-0.5 text-[0.7rem] text-[#64748B]">Requires prompt triage</p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardHeader><CardTitle>Status distribution</CardTitle><CardDescription>Based on dashboard aggregates.</CardDescription></CardHeader>
-          <CardContent><BarList items={statusDistribution} emptyLabel="No complaints yet." /></CardContent>
+      {/* Attention Queue & Recent Activity Timeline */}
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>Complaints Requiring Attention</CardTitle>
+            <CardDescription>
+              High or urgent complaints that are still open, in progress, or reopened.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {issuesLoading ? (
+              <IssueListSkeleton rows={3} />
+            ) : pendingAttention.length === 0 ? (
+              <p className="text-sm text-[#64748B]">No high-priority complaints currently require attention.</p>
+            ) : (
+              <div className="space-y-2">
+                {pendingAttention.slice(0, 6).map((issue) => (
+                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] border-l-4 border-l-rose-500 bg-[#FFFFFF] p-3 text-left shadow-xs transition-colors hover:border-[#BFD5F8] hover:bg-[#F3F7FF]/50">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#111827]">{issue.id} · {issue.title}</p>
+                      <p className="truncate text-xs text-[#374151]">{issue.location} · {localUpdated(issue)}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5"><PriorityBadge priority={issue.priority} /><StatusBadge status={issue.status} /></div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardContent>
         </Card>
-        <Card>
-          <CardHeader><CardTitle>Priority distribution</CardTitle><CardDescription>Computed from loaded complaints.</CardDescription></CardHeader>
-          <CardContent><BarList items={priorityDistribution} emptyLabel="No priority data yet." /></CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Category distribution</CardTitle><CardDescription>Computed from loaded complaints.</CardDescription></CardHeader>
-          <CardContent><BarList items={categoryDistribution} emptyLabel="No category data yet." /></CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Building statistics</CardTitle><CardDescription>Computed from complaint locations.</CardDescription></CardHeader>
-          <CardContent><BarList items={buildingDistribution} emptyLabel="No building data yet." /></CardContent>
+
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>Recent Activity</CardTitle>
+            <CardDescription>Latest recorded complaint updates across campus.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {issuesLoading ? (
+              <IssueListSkeleton rows={4} />
+            ) : recentIssues.length === 0 ? (
+              <EmptyState icon={ClipboardList} title="No activity yet" description="Complaint submissions, assignments, and status updates will appear here." />
+            ) : (
+              <div className="space-y-2.5">
+                {recentIssues.map((issue) => (
+                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#F3F7FF]/50">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span
+                        className={cn(
+                          'mt-1.5 size-2 shrink-0 rounded-full',
+                          issue.status === 'Closed'
+                            ? 'bg-[#15966B]'
+                            : issue.status === 'Awaiting Student Confirmation'
+                              ? 'bg-[#19B8C9]'
+                              : issue.status === 'Reopened'
+                                ? 'bg-[#D97706]'
+                                : issue.status === 'In progress'
+                                  ? 'bg-[#7C3AED]'
+                                  : 'bg-[#2864EF]',
+                        )}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[#111827]">{issue.id} · {issue.title}</p>
+                        <p className="truncate text-xs text-[#374151]">{issue.assignee} · {issue.location} · {localUpdated(issue)}</p>
+                      </div>
+                    </div>
+                    <StatusBadge status={issue.status} className="shrink-0" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Complaints requiring attention</CardTitle>
-          <CardDescription>
-            High or urgent complaints that are still open or in progress (real loaded records).
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {issuesLoading ? (
-            <IssueListSkeleton rows={3} />
-          ) : pendingAttention.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No high-priority complaints currently require attention.</p>
-          ) : (
-            <div className="space-y-2">
-              {pendingAttention.slice(0, 8).map((issue) => (
-                <button key={issue.id} type="button" onClick={() => setSelectedId(issue.id)} className="flex w-full items-center justify-between gap-3 rounded-lg border border-rose-200/70 bg-rose-50/30 p-3 text-left transition-colors hover:bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/10">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{issue.id} · {issue.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{issue.location} · {localUpdated(issue)}</p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5"><PriorityBadge priority={issue.priority} /><StatusBadge status={issue.status} /></div>
-                </button>
-              ))}
-            </div>
-          )}
-          <p className="mt-3 text-xs text-muted-foreground">
-            Average resolution time and full monthly trend aggregates require additional backend/database reporting endpoints; current analytics use real dashboard aggregates and loaded complaint records.
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent complaints</CardTitle>
-          <CardDescription>Most recently updated records.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {issuesLoading ? (
-            <IssueListSkeleton rows={4} />
-          ) : recentIssues.length === 0 ? (
-            <EmptyState icon={ClipboardList} title="No complaints yet" description="Complaints submitted by students will appear here." />
-          ) : (
-            <div className="space-y-2">
-              {recentIssues.map((issue) => (
-                <button key={issue.id} type="button" onClick={() => setSelectedId(issue.id)} className="flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-muted/40">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{issue.id} · {issue.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{issue.reportedBy} · {issue.location} · {localUpdated(issue)}</p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5"><PriorityBadge priority={issue.priority} /><StatusBadge status={issue.status} /></div>
-                </button>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
+      <Card id="admin-complaints-section">
         <CardHeader className="gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -905,7 +1389,7 @@ export default function AdminDashboard() {
 
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-6">
             <div className="relative xl:col-span-2">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#111827]" />
               <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search ticket, title, USN…" className="h-9 pl-8" aria-label="Search complaints" />
             </div>
             <select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)} className={selectClassName} aria-label="Filter status">
@@ -990,66 +1474,168 @@ export default function AdminDashboard() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card>
+      <div className="grid items-stretch gap-4 xl:grid-cols-2">
+        <Card id="admin-accounts-section" className="h-full">
           <CardHeader>
-            <CardTitle>Staff accounts</CardTitle>
-            <CardDescription>
-              Existing staff accounts and active status. Create new staff from
-              Add to Workspace.
-            </CardDescription>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <CardTitle>{userTab === 'staff' ? 'Staff accounts' : 'Student accounts'}</CardTitle>
+                <CardDescription>
+                  {userTab === 'staff'
+                    ? 'Existing staff accounts and active status. Create new staff from Add to Workspace.'
+                    : 'Registered student accounts. Deactivate accounts without removing historical complaints.'}
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={userTab === 'staff' ? 'default' : 'outline'}
+                  onClick={() => setUserTab('staff')}
+                >
+                  Staff ({staffUsers.length})
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={userTab === 'students' ? 'default' : 'outline'}
+                  onClick={() => setUserTab('students')}
+                >
+                  Students ({studentUsers.length})
+                </Button>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            {staffError ? (
-              <div role="alert" className="mb-3 space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
-                <p>{staffError}</p>
-                <Button variant="outline" size="sm" onClick={() => void loadStaff()}>Retry</Button>
-              </div>
-            ) : null}
-            {staffLoading ? (
-              <TableRowsSkeleton rows={4} columns={4} />
-            ) : staffUsers.length === 0 ? (
-              <EmptyState icon={Users} title="No staff accounts" description="Staff accounts created by an administrator will appear here." />
+            {userTab === 'staff' ? (
+              <>
+                {staffError ? (
+                  <div role="alert" className="mb-3 space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+                    <p>{staffError}</p>
+                    <Button variant="outline" size="sm" onClick={() => void loadStaff()}>Retry</Button>
+                  </div>
+                ) : null}
+                {staffLoading ? (
+                  <TableRowsSkeleton rows={4} columns={4} />
+                ) : staffUsers.length === 0 ? (
+                  <EmptyState
+                    icon={Users}
+                    title="No staff accounts"
+                    description="Staff accounts created by an administrator will appear here."
+                    action={
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="cf-btn-primary"
+                        onClick={() => {
+                          setCreateStaffError(null)
+                          setCreateStaffOpen(true)
+                        }}
+                      >
+                        <UserPlus className="size-4" />
+                        Add staff account
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Identifier</TableHead><TableHead>Team</TableHead><TableHead>Status</TableHead><TableHead></TableHead></TableRow></TableHeader>
+                        <TableBody>
+                          {staffUsers.map((user) => (
+                            <TableRow key={user.id}>
+                              <TableCell className="text-sm font-medium">{user.displayName}</TableCell>
+                              <TableCell className="text-xs text-muted-foreground">{getAccountIdentifier(user)}</TableCell>
+                              <TableCell className="text-xs">{user.team?.name ?? '—'}</TableCell>
+                              <TableCell><Badge variant={user.isActive ? 'secondary' : 'outline'}>{user.isActive ? 'Active' : 'Inactive'}</Badge></TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  <Button type="button" size="sm" variant="outline" onClick={() => openEditStaff(user)}>
+                                    Edit
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+                                    onClick={() => setDeleteStaffTarget(user)}
+                                    aria-label={`Delete staff account ${user.displayName}`}
+                                    title="Delete staff account"
+                                  >
+                                    <Trash2 className="size-4" />
+                                    <span className="sr-only">Delete staff account</span>
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                    <div className="flex justify-end border-t border-[#E2E8F0] pt-3">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="cf-btn-primary"
+                        onClick={() => {
+                          setCreateStaffError(null)
+                          setCreateStaffOpen(true)
+                        }}
+                      >
+                        <UserPlus className="size-4" />
+                        Add staff account
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Identifier</TableHead><TableHead>Team</TableHead><TableHead>Status</TableHead><TableHead></TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {staffUsers.map((user) => (
-                      <TableRow key={user.id}>
-                        <TableCell className="text-sm font-medium">{user.displayName}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{getAccountIdentifier(user)}</TableCell>
-                        <TableCell className="text-xs">{user.team?.name ?? '—'}</TableCell>
-                        <TableCell><Badge variant={user.isActive ? 'secondary' : 'outline'}>{user.isActive ? 'Active' : 'Inactive'}</Badge></TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <Button type="button" size="sm" variant="outline" onClick={() => openEditStaff(user)}>
-                              Edit
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-                              onClick={() => setDeleteStaffTarget(user)}
-                              aria-label={`Delete staff account ${user.displayName}`}
-                              title="Delete staff account"
-                            >
-                              <Trash2 className="size-4" />
-                              <span className="sr-only">Delete staff account</span>
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <>
+                {studentsError ? (
+                  <div role="alert" className="mb-3 space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+                    <p>{studentsError}</p>
+                    <Button variant="outline" size="sm" onClick={() => void loadStudents()}>Retry</Button>
+                  </div>
+                ) : null}
+                {studentsLoading ? (
+                  <TableRowsSkeleton rows={4} columns={4} />
+                ) : studentUsers.length === 0 ? (
+                  <EmptyState icon={Users} title="No student accounts" description="Students who register with their USN will appear here." />
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader><TableRow><TableHead>Name / USN</TableHead><TableHead>Identifier</TableHead><TableHead>Status</TableHead><TableHead></TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        {studentUsers.map((student) => (
+                          <TableRow key={student.id}>
+                            <TableCell className="text-sm font-medium">{student.displayName}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{getAccountIdentifier(student)}</TableCell>
+                            <TableCell><Badge variant={student.isActive ? 'secondary' : 'outline'}>{student.isActive ? 'Active' : 'Inactive'}</Badge></TableCell>
+                            <TableCell>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={togglingStudentId === student.id}
+                                onClick={() => void handleToggleStudentActive(student)}
+                              >
+                                {togglingStudentId === student.id ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                                {student.isActive ? 'Deactivate' : 'Activate'}
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </>
             )}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card id="admin-teams-section" className="h-full">
           <CardHeader>
             <CardTitle>Teams</CardTitle>
             <CardDescription>
@@ -1076,15 +1662,20 @@ export default function AdminDashboard() {
             ) : (
               <div className="space-y-3">
                 {teams.map((team) => (
-                  <div key={team.id} className="rounded-lg border p-3">
+                  <div key={team.id} className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-medium">{team.name}</p>
-                        <p className="text-xs text-muted-foreground">{team.shortName}</p>
+                        <p className="text-sm font-semibold text-[#111827]">{team.name}</p>
+                        <p className="text-xs text-[#374151]">{team.shortName}</p>
                       </div>
-                      <Badge variant={team.isActive ? 'secondary' : 'outline'}>{team.isActive ? 'Active' : 'Inactive'}</Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={team.isActive ? 'secondary' : 'outline'}>{team.isActive ? 'Active' : 'Inactive'}</Badge>
+                        <Button type="button" size="sm" variant="outline" onClick={() => openEditTeam(team)}>
+                          Edit
+                        </Button>
+                      </div>
                     </div>
-                    <p className="mt-2 text-xs text-muted-foreground">Members: {team.memberCount ?? '—'} · Capacity: {team.capacity}</p>
+                    <p className="mt-2 text-xs text-[#374151]">Members: {team.memberCount ?? '—'} · Capacity: {team.capacity}</p>
                   </div>
                 ))}
               </div>
@@ -1093,7 +1684,7 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <Dialog open={selectedId !== null} onOpenChange={(open) => { if (!open) setSelectedId(null) }}>
+      <Dialog open={selectedId !== null} onOpenChange={(open) => { if (!open) closeDetail() }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>{selectedIssue?.id ?? selectedId ?? 'Complaint details'}</DialogTitle>
@@ -1506,6 +2097,60 @@ export default function AdminDashboard() {
             <DialogFooter>
               <Button type="submit" disabled={createTeamSubmitting}>
                 {createTeamSubmitting ? <Loader2 className="animate-spin" /> : <Building2 />} Create team
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editTeam !== null} onOpenChange={(open) => { if (!open) setEditTeam(null) }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit team</DialogTitle>
+            <DialogDescription>Update team name, capacity, or active status.</DialogDescription>
+          </DialogHeader>
+          <form className="space-y-3" onSubmit={handleUpdateTeam}>
+            <Input
+              value={editTeamForm.name}
+              onChange={(event) => setEditTeamForm((s) => ({ ...s, name: event.target.value }))}
+              placeholder="Team name"
+              required
+              minLength={2}
+              maxLength={80}
+            />
+            <Input
+              value={editTeamForm.shortName}
+              onChange={(event) => setEditTeamForm((s) => ({ ...s, shortName: event.target.value }))}
+              placeholder="Short name"
+              required
+              minLength={2}
+              maxLength={40}
+            />
+            <Input
+              type="number"
+              value={editTeamForm.capacity}
+              onChange={(event) => setEditTeamForm((s) => ({ ...s, capacity: event.target.value }))}
+              placeholder="Capacity"
+              min={1}
+              max={100}
+              required
+            />
+            <label className="flex items-center gap-2 text-xs text-[#374151]">
+              <input
+                type="checkbox"
+                checked={editTeamForm.isActive}
+                onChange={(event) => setEditTeamForm((s) => ({ ...s, isActive: event.target.checked }))}
+                className="size-4 rounded border-[#D6E2F2] accent-[#2864EF]"
+              />
+              Team is active
+            </label>
+            {editTeamError ? <p role="alert" className="text-xs text-destructive">{editTeamError}</p> : null}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditTeam(null)} disabled={editTeamSubmitting}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={editTeamSubmitting}>
+                {editTeamSubmitting ? <Loader2 className="animate-spin" /> : <Building2 />} Save team
               </Button>
             </DialogFooter>
           </form>

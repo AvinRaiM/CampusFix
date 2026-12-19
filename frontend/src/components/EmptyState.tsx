@@ -24,8 +24,8 @@ export default function EmptyState({
         className,
       )}
     >
-      <span className="flex size-11 items-center justify-center rounded-full bg-white text-slate-600 ring-1 ring-slate-200/90 shadow-xs">
-        <Icon className="size-5" />
+      <span className="flex size-11 items-center justify-center rounded-full bg-white text-[#111827] ring-1 ring-[#CBD5E1] shadow-xs">
+        <Icon className="size-5" strokeWidth={2.1} />
       </span>
       <p className="mt-1 text-sm font-medium text-[#0f172a]">{title}</p>
       {description ? (

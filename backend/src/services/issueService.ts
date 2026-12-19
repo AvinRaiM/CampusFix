@@ -176,7 +176,28 @@ export async function createIssue(
   actor: AuthenticatedUser,
   imagePath: string | null,
 ): Promise<IssueDetailDto> {
+  const normalizedRoom = input.roomNumber?.trim() || null
+
   const issue = await prisma.$transaction(async (tx) => {
+    const duplicate = await tx.issue.findFirst({
+      where: {
+        building: input.building,
+        roomNumber: normalizedRoom,
+        category: input.category,
+        title: input.title,
+        status: {
+          in: ['OPEN', 'IN_PROGRESS', 'REOPENED', 'AWAITING_CONFIRMATION'],
+        },
+      },
+      select: { ticketNumber: true },
+    })
+
+    if (duplicate) {
+      throw ApiError.conflict(
+        `A matching active complaint (${toTicketCode(duplicate.ticketNumber)}) already exists for this location. Please track that ticket instead.`,
+      )
+    }
+
     const created = await tx.issue.create({
       data: {
         title: input.title,
@@ -184,7 +205,7 @@ export async function createIssue(
         category: input.category,
         priority: input.priority,
         building: input.building,
-        roomNumber: input.roomNumber ?? null,
+        roomNumber: normalizedRoom,
         dueAt: input.dueAt ? new Date(input.dueAt) : null,
         imagePath,
         reportedById: actor.id,
@@ -689,6 +710,21 @@ export async function assignIssue(
       },
     })
 
+    if (input.staffId) {
+      const ticketCode = toTicketCode(saved.ticketNumber)
+      const location = buildLocation(saved)
+      await persistNotifications(tx, [
+        {
+          userId: input.staffId,
+          issueId: saved.id,
+          type: 'COMPLAINT_ASSIGNED',
+          title: `New task assigned: ${ticketCode}`,
+          message: `You were assigned "${saved.title}" at ${location} (${team.name}).`,
+          dedupeKey: `assigned:${saved.id}:${input.staffId}:${now.getTime()}`,
+        },
+      ])
+    }
+
     return saved
   })
 
@@ -798,6 +834,16 @@ export async function attachImage(
 ): Promise<IssueDetailDto> {
   const issue = await findAccessibleIssue(idOrCode, user)
 
+  if (user.role === 'STAFF') {
+    throw ApiError.forbidden(
+      'Staff should attach resolution proof photos when resolving an issue',
+    )
+  }
+
+  if (issue.status === 'CLOSED' || issue.status === 'RESOLVED') {
+    throw ApiError.unprocessable('Closed complaints cannot be modified')
+  }
+
   const updated = await prisma.issue.update({
     where: { id: issue.id },
     data: { imagePath: `/uploads/${filename}` },
@@ -805,4 +851,107 @@ export async function attachImage(
   })
 
   return toIssueDetailDto(updated, user.role)
+}
+
+export async function claimIssue(
+  idOrCode: string,
+  actor: AuthenticatedUser,
+): Promise<IssueDetailDto> {
+  if (actor.role !== 'STAFF') {
+    throw ApiError.forbidden('Only maintenance staff can claim a complaint')
+  }
+
+  const issue = await findAccessibleIssue(idOrCode, actor)
+  const now = new Date()
+
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM issues WHERE id = ${issue.id} FOR UPDATE`
+
+    const locked = await tx.issue.findUnique({
+      where: { id: issue.id },
+      include: issueInclude,
+    })
+
+    if (!locked) {
+      throw ApiError.notFound('Issue not found')
+    }
+
+    if (
+      locked.status === 'CLOSED' ||
+      locked.status === 'RESOLVED' ||
+      locked.status === 'AWAITING_CONFIRMATION'
+    ) {
+      throw ApiError.unprocessable(
+        'This complaint cannot be claimed in its current status',
+      )
+    }
+
+    if (locked.assignedStaffId && locked.assignedStaffId !== actor.id) {
+      throw ApiError.conflict(
+        'This complaint is already assigned to another staff member',
+      )
+    }
+
+    const nextTeamId = locked.assignedTeamId ?? actor.teamId
+    if (!nextTeamId) {
+      throw ApiError.unprocessable(
+        'You must belong to a maintenance team to claim an unassigned complaint',
+      )
+    }
+
+    const shouldStart =
+      locked.status === 'OPEN' || locked.status === 'REOPENED'
+    const nextStatus = shouldStart ? 'IN_PROGRESS' : locked.status
+
+    await tx.assignment.updateMany({
+      where: { issueId: locked.id, unassignedAt: null },
+      data: { unassignedAt: now },
+    })
+
+    await tx.assignment.create({
+      data: {
+        issueId: locked.id,
+        teamId: nextTeamId,
+        staffId: actor.id,
+        assignedById: actor.id,
+        note: 'Claimed by staff member',
+      },
+    })
+
+    const saved = await tx.issue.update({
+      where: { id: locked.id },
+      data: {
+        assignedTeamId: nextTeamId,
+        assignedStaffId: actor.id,
+        status: nextStatus,
+      },
+      include: issueInclude,
+    })
+
+    await tx.issueEvent.create({
+      data: {
+        issueId: locked.id,
+        actorId: actor.id,
+        type: 'ASSIGNED',
+        note: `Claimed by ${actor.fullName}`,
+      },
+    })
+
+    if (shouldStart) {
+      await tx.issueEvent.create({
+        data: {
+          issueId: locked.id,
+          actorId: actor.id,
+          type: 'STATUS_CHANGED',
+          fromStatus: locked.status,
+          toStatus: 'IN_PROGRESS',
+          note: `Work started by ${actor.fullName}`,
+        },
+      })
+    }
+
+    return saved
+  })
+
+  return toIssueDetailDto(updated, actor.role)
 }

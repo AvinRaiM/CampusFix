@@ -186,6 +186,7 @@ export default function PortalLoginForm({
       eyebrow={eyebrow}
       title={title}
       description={description}
+      variant={portal === 'staff' ? 'staff' : 'default'}
       footer={
         <div className="space-y-1.5 text-center text-xs">
           <p>

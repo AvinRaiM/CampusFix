@@ -49,7 +49,28 @@ export const createTeamSchema = z.object({
   capacity: z.coerce.number().int().min(1).max(100).default(6),
 })
 
+export const teamIdParamSchema = z.object({
+  id: z.uuid('Enter a valid team id'),
+})
+
+export const updateTeamSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Team name is required').max(80).optional(),
+    shortName: z.string().trim().min(2, 'Short name is required').max(40).optional(),
+    capacity: z.coerce.number().int().min(1).max(100).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.shortName !== undefined ||
+      data.capacity !== undefined ||
+      data.isActive !== undefined,
+    { message: 'Provide at least one field to update' },
+  )
+
 export type CreateUserInput = z.infer<typeof createUserSchema>
 export type UpdateUserInput = z.infer<typeof updateUserSchema>
 export type ListUsersInput = z.infer<typeof listUsersQuerySchema>
 export type CreateTeamInput = z.infer<typeof createTeamSchema>
+export type UpdateTeamInput = z.infer<typeof updateTeamSchema>

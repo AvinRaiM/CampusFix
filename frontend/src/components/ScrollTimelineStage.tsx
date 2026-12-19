@@ -441,15 +441,15 @@ export function ScrollTimelineStage({
               x2="100%"
               y2="100%"
             >
-              <stop offset="0%" stopColor="#08BCEB" />
-              <stop offset="40%" stopColor="#2864EF" />
-              <stop offset="75%" stopColor="#773EEA" />
-              <stop offset="100%" stopColor="#08BCEB" />
+              <stop offset="0%" stopColor="#0F9D9A" />
+              <stop offset="45%" stopColor="#2563EB" />
+              <stop offset="80%" stopColor="#1D4ED8" />
+              <stop offset="100%" stopColor="#0F9D9A" />
             </linearGradient>
             <radialGradient id={`${uid}-tip-glow`} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#08BCEB" stopOpacity="0.7" />
-              <stop offset="55%" stopColor="#2864EF" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#2864EF" stopOpacity="0" />
+              <stop offset="0%" stopColor="#0F9D9A" stopOpacity="0.75" />
+              <stop offset="55%" stopColor="#2563EB" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#2563EB" stopOpacity="0" />
             </radialGradient>
           </defs>
 
@@ -457,21 +457,21 @@ export function ScrollTimelineStage({
           <path
             ref={basePathRef}
             fill="none"
-            stroke="#2864EF"
-            strokeOpacity="0.14"
-            strokeWidth="2"
+            stroke="#2563EB"
+            strokeOpacity="0.22"
+            strokeWidth="2.5"
             strokeDasharray="5 7"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
 
-          {/* Soft cyan active outer glow */}
+          {/* Soft teal active outer glow */}
           <path
             ref={glowPathRef}
             fill="none"
-            stroke="#08BCEB"
-            strokeOpacity="0.24"
-            strokeWidth="9"
+            stroke="#0F9D9A"
+            strokeOpacity="0.32"
+            strokeWidth="10"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -481,7 +481,7 @@ export function ScrollTimelineStage({
             ref={activePathRef}
             fill="none"
             stroke={`url(#${uid}-zigzag-grad)`}
-            strokeWidth="3"
+            strokeWidth="3.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -496,20 +496,20 @@ export function ScrollTimelineStage({
           <circle
             ref={accentSparkRef}
             r="2.4"
-            fill="#773EEA"
+            fill="#1D4ED8"
             style={{ opacity: 0 }}
           />
           <circle
             ref={trailSparkRef}
             r="2.8"
-            fill="#E9AF39"
+            fill="#F4B942"
             style={{ opacity: 0 }}
           />
           <circle
             ref={leadCoreRef}
             r="4.4"
-            fill="#FDFEFF"
-            stroke="#08BCEB"
+            fill="#F8FAFC"
+            stroke="#0F9D9A"
             strokeWidth="2"
             style={{ opacity: 0 }}
           />
@@ -602,7 +602,7 @@ export function TimelineSection({
               <span className="cf-story-node-core size-2 rounded-full" />
             </span>
 
-            <span className="hidden rounded-md border border-[#2864EF]/20 bg-[#FDFEFF]/95 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-wider text-[#2864EF] shadow-xs md:inline-block">
+            <span className="hidden rounded-md border border-[#E2E8F0] bg-[#FFFFFF]/95 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-wider text-[#102A43] shadow-xs md:inline-block">
               {badgeNumber}
             </span>
 

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, openSync, readSync, closeSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
+import type { NextFunction, Request, RequestHandler, Response } from 'express'
 import multer from 'multer'
 import { env } from '../config/env'
 import { ApiError } from '../lib/api-error'
@@ -56,3 +57,84 @@ const uploader = multer({
 
 /** Accepts a single multipart field named "photo" (optional). */
 export const uploadSingleImage = uploader.single('photo')
+
+function hasValidImageMagicBytes(filePath: string): boolean {
+  const fd = openSync(filePath, 'r')
+  try {
+    const header = Buffer.alloc(12)
+    const bytesRead = readSync(fd, header, 0, 12, 0)
+    if (bytesRead < 3) return false
+
+    // JPEG: FF D8 FF
+    if (header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) {
+      return true
+    }
+
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (
+      bytesRead >= 8 &&
+      header[0] === 0x89 &&
+      header[1] === 0x50 &&
+      header[2] === 0x4e &&
+      header[3] === 0x47 &&
+      header[4] === 0x0d &&
+      header[5] === 0x0a &&
+      header[6] === 0x1a &&
+      header[7] === 0x0a
+    ) {
+      return true
+    }
+
+    // WebP: RIFF....WEBP
+    if (
+      bytesRead >= 12 &&
+      header.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      header.subarray(8, 12).toString('ascii') === 'WEBP'
+    ) {
+      return true
+    }
+
+    return false
+  } finally {
+    closeSync(fd)
+  }
+}
+
+/**
+ * Verifies the uploaded file's magic bytes match JPEG, PNG, or WebP so
+ * spoofed Content-Type headers are rejected and removed from disk.
+ */
+export const validateUploadedImage: RequestHandler = (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) => {
+  if (!req.file) {
+    next()
+    return
+  }
+
+  try {
+    if (!hasValidImageMagicBytes(req.file.path)) {
+      try {
+        unlinkSync(req.file.path)
+      } catch {
+        // Ignore cleanup errors.
+      }
+      next(
+        ApiError.unprocessable(
+          'Uploaded file content is not a valid JPEG, PNG, or WebP image',
+        ),
+      )
+      return
+    }
+    next()
+  } catch (error) {
+    try {
+      unlinkSync(req.file.path)
+    } catch {
+      // Ignore cleanup errors.
+    }
+    next(error)
+  }
+}

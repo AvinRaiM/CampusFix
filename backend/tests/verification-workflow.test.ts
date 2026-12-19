@@ -236,6 +236,10 @@ function installPrismaMock() {
         ),
     },
     issue: {
+      findFirst: async ({ where }: { where?: Record<string, unknown> }) => {
+        const found = store.issues.find((item) => matchesWhere(item, where))
+        return found ? hydrateIssue(found) : null
+      },
       create: async ({ data }: { data: Record<string, unknown> }) => {
         const now = new Date()
         const created: MockIssue = {

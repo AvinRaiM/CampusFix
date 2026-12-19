@@ -230,7 +230,7 @@ export function toIssueDetailDto(
     building: issue.building,
     roomNumber: issue.roomNumber,
     imageUrl: issue.imagePath,
-    reportedById: issue.reportedById,
+    reportedById: viewerRole === 'STAFF' ? '' : issue.reportedById,
     assignedTeamId: issue.assignedTeamId,
     assignedStaffId: issue.assignedStaffId,
     assignedStaffName: issue.assignedStaff?.fullName ?? null,

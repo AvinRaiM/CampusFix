@@ -255,6 +255,7 @@ export default function TrackIssue() {
   const [searchParams, setSearchParams] = useSearchParams()
   const codeParam = (searchParams.get('code') ?? '').trim()
 
+  const [prevCodeParam, setPrevCodeParam] = useState(codeParam)
   const [query, setQuery] = useState(codeParam)
   const [reloadTick, setReloadTick] = useState(0)
   const [verifyFeedback, setVerifyFeedback] = useState<{
@@ -264,9 +265,19 @@ export default function TrackIssue() {
   const [issue, setIssue] = useState<IssueDetailDto | null>(null)
   const [events, setEvents] = useState<IssueEventDto[]>([])
   const [comments, setComments] = useState<CommentDto[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(Boolean(codeParam))
   const [loadError, setLoadError] = useState<LoadError | null>(null)
   const [suggestions, setSuggestions] = useState<IssueDto[]>([])
+
+  if (codeParam !== prevCodeParam) {
+    setPrevCodeParam(codeParam)
+    setQuery(codeParam)
+    setIssue(null)
+    setEvents([])
+    setComments([])
+    setLoadError(null)
+    setLoading(Boolean(codeParam))
+  }
 
   // Recent tickets come from the live API and are already scoped to what the
   // signed-in user is allowed to see.
@@ -288,23 +299,9 @@ export default function TrackIssue() {
   }, [])
 
   useEffect(() => {
-    setQuery(codeParam)
-
-    if (!codeParam) {
-      setIssue(null)
-      setEvents([])
-      setComments([])
-      setLoadError(null)
-      setLoading(false)
-      return
-    }
+    if (!codeParam) return
 
     let cancelled = false
-    setLoading(true)
-    setLoadError(null)
-    setIssue(null)
-    setEvents([])
-    setComments([])
 
     const load = async () => {
       try {
@@ -318,8 +315,12 @@ export default function TrackIssue() {
         setEvents(history)
         // Backend already filters internal comments for students.
         setComments(issueComments)
+        setLoadError(null)
       } catch (cause) {
         if (cancelled) return
+        setIssue(null)
+        setEvents([])
+        setComments([])
         setLoadError({
           message:
             cause instanceof ApiError
@@ -395,7 +396,7 @@ export default function TrackIssue() {
             onSubmit={handleSearch}
           >
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#111827]" />
               <Input
                 name="ticket"
                 value={query}

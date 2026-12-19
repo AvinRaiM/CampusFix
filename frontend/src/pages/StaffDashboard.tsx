@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
   Bell,
+  Calendar,
   Check,
   CheckCheck,
   CheckCircle2,
@@ -13,13 +14,14 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  Timer,
+  Wrench,
 } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import EmptyState from '@/components/EmptyState'
 import {
   IssueCardsSkeleton,
   IssueListSkeleton,
+  TableRowsSkeleton,
 } from '@/components/DashboardSkeletons'
 import IssueCard from '@/components/IssueCard'
 import PageHeader from '@/components/PageHeader'
@@ -43,6 +45,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useAuth } from '@/context/AuthContext'
 import type {
   CommentDto,
@@ -79,7 +89,7 @@ const PAGE_SIZE = 100
 const MAX_PAGES = 10
 
 const selectClassName =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white/90 px-3 text-sm text-[#0f172a] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
+  'h-9 w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-sm text-[#111827] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-[#2864EF] focus-visible:ring-3 focus-visible:ring-[#2864EF]/20'
 
 function isHighPriority(priority: Priority): boolean {
   return priority === 'High' || priority === 'Urgent'
@@ -127,7 +137,7 @@ function matchesLocalSearch(issue: IssueDto, query: string): boolean {
   const needle = query.trim().toLowerCase()
   if (!needle) return true
 
-  return [issue.id, issue.title, issue.location, issue.description, issue.reportedBy, issue.category]
+  return [issue.id, issue.title, issue.location, issue.description, issue.category]
     .join(' ')
     .toLowerCase()
     .includes(needle)
@@ -139,6 +149,7 @@ function localUpdated(issue: IssueDto): string {
 
 export default function StaffDashboard() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const issueFromQuery = searchParams.get('issue')
 
@@ -152,18 +163,29 @@ export default function StaffDashboard() {
 
   const [notifications, setNotifications] = useState<NotificationDto[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
+  const [busyNotifId, setBusyNotifId] = useState<string | null>(null)
+  const [markingAllNotifs, setMarkingAllNotifs] = useState(false)
 
   const [status, setStatus] = useState<StatusFilter>('All')
   const [priority, setPriority] = useState<PriorityFilter>('All')
   const [sort, setSort] = useState<SortValue>('newest')
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
 
+  const [prevIssueFromQuery, setPrevIssueFromQuery] = useState<string | null>(issueFromQuery)
   const [selectedId, setSelectedId] = useState<string | null>(issueFromQuery)
   const [selectedIssue, setSelectedIssue] = useState<IssueDetailDto | null>(null)
   const [history, setHistory] = useState<IssueEventDto[]>([])
   const [comments, setComments] = useState<CommentDto[]>([])
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
+
+  if (issueFromQuery !== prevIssueFromQuery) {
+    setPrevIssueFromQuery(issueFromQuery)
+    if (issueFromQuery) {
+      setSelectedId(issueFromQuery)
+    }
+  }
 
   const [nextStatus, setNextStatus] = useState<IssueStatus | ''>('')
   const [resolutionPhoto, setResolutionPhoto] = useState<File | null>(null)
@@ -174,6 +196,13 @@ export default function StaffDashboard() {
   const [commentInternal, setCommentInternal] = useState(false)
   const [commenting, setCommenting] = useState(false)
   const [commentError, setCommentError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim())
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [query])
 
   const loadDashboard = useCallback(async () => {
     setDashboardLoading(true)
@@ -200,7 +229,7 @@ export default function StaffDashboard() {
       const data = await fetchAllIssues({
         status: status === 'All' ? undefined : status,
         priority: priority === 'All' ? undefined : priority,
-        q: query.trim() || undefined,
+        q: debouncedQuery || undefined,
         sort,
       })
       setIssues(data)
@@ -214,7 +243,7 @@ export default function StaffDashboard() {
     } finally {
       setIssuesLoading(false)
     }
-  }, [status, priority, sort, query])
+  }, [status, priority, sort, debouncedQuery])
 
   const loadDetail = useCallback(async (idOrCode: string) => {
     setDetailLoading(true)
@@ -245,31 +274,112 @@ export default function StaffDashboard() {
   }, [])
 
   useEffect(() => {
-    void loadDashboard()
-  }, [loadDashboard])
+    let cancelled = false
+    void api
+      .getDashboard()
+      .then((data) => {
+        if (cancelled) return
+        setDashboard(data)
+        setDashboardError(null)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setDashboard(null)
+        setDashboardError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to load dashboard statistics.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setDashboardLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
-    void loadIssues()
-  }, [loadIssues])
+    let cancelled = false
+    void fetchAllIssues({
+      status: status === 'All' ? undefined : status,
+      priority: priority === 'All' ? undefined : priority,
+      q: debouncedQuery || undefined,
+      sort,
+    })
+      .then((data) => {
+        if (cancelled) return
+        setIssues(data)
+        setIssuesError(null)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setIssues([])
+        setIssuesError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to load assigned complaints.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setIssuesLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [status, priority, sort, debouncedQuery])
 
   const refreshAll = useCallback(async () => {
     await Promise.all([loadDashboard(), loadIssues()])
   }, [loadDashboard, loadIssues])
 
+  const closeDetail = useCallback(() => {
+    setSelectedId(null)
+    setSelectedIssue(null)
+    setHistory([])
+    setComments([])
+    setDetailError(null)
+    setStatusError(null)
+    setCommentError(null)
+    setNextStatus('')
+    setResolutionPhoto(null)
+  }, [])
+
   useEffect(() => {
-    if (!selectedId) {
-      setSelectedIssue(null)
-      setHistory([])
-      setComments([])
-      setDetailError(null)
-      setStatusError(null)
-      setCommentError(null)
-      setNextStatus('')
-      setResolutionPhoto(null)
-      return
+    if (!selectedId) return
+    let cancelled = false
+    void Promise.all([
+      api.getIssue(selectedId),
+      api.getIssueHistory(selectedId),
+      api.listComments(selectedId),
+    ])
+      .then(([issue, issueHistory, issueComments]) => {
+        if (cancelled) return
+        setSelectedIssue(issue)
+        setHistory(issueHistory)
+        setComments(issueComments)
+        setDetailError(null)
+        setNextStatus('')
+        setResolutionPhoto(null)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setSelectedIssue(null)
+        setHistory([])
+        setComments([])
+        setDetailError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Unable to load complaint details.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setDetailLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
-    void loadDetail(selectedId)
-  }, [selectedId, loadDetail])
+  }, [selectedId])
 
   const visibleIssues = useMemo(
     () => issues.filter((issue) => matchesLocalSearch(issue, query)),
@@ -287,6 +397,10 @@ export default function StaffDashboard() {
   }
   const reopenedCount =
     counts.reopened ?? issues.filter((issue) => issue.status === 'Reopened').length
+  const awaitingCount =
+    counts.awaitingConfirmation ??
+    issues.filter((issue) => issue.status === 'Awaiting Student Confirmation').length
+  const closedCount = counts.closed ?? counts.resolved
   const pendingAttention = issues.filter(
     (issue) =>
       (issue.status === 'Open' ||
@@ -294,6 +408,22 @@ export default function StaffDashboard() {
         issue.status === 'Reopened') &&
       isHighPriority(issue.priority),
   )
+
+  const [todayLabel] = useState(() =>
+    new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(new Date()),
+  )
+
+  const staffName = user?.fullName?.trim() || user?.displayName?.trim() || 'Staff'
+
+  const scrollToSection = (sectionId: string) => {
+    const element = document.getElementById(sectionId)
+    element?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -326,6 +456,24 @@ export default function StaffDashboard() {
     setPriority('All')
     setSort('newest')
     setQuery('')
+  }
+
+  const handleClaimTask = async () => {
+    if (!selectedIssue) return
+    setUpdatingStatus(true)
+    setStatusError(null)
+    try {
+      await api.claimIssue(selectedIssue.id)
+      await Promise.all([loadDetail(selectedIssue.id), loadDashboard(), loadIssues()])
+    } catch (cause) {
+      setStatusError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'Unable to claim this complaint.',
+      )
+    } finally {
+      setUpdatingStatus(false)
+    }
   }
 
   const handleStatusUpdate = async () => {
@@ -382,19 +530,42 @@ export default function StaffDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={user?.team ? `${user.team.name} · staff` : 'Staff workspace'}
-        title="Staff dashboard"
-        description="Live complaints assigned to you or your team, with real status updates and activity."
+        eyebrow={user?.team ? `${user.team.name} · Maintenance staff` : 'Maintenance operations'}
+        title={`Welcome back, ${staffName}`}
+        description="Manage assigned maintenance requests and track your work."
         demo={false}
         actions={
-          <Button
-            variant="outline"
-            onClick={() => void refreshAll()}
-            disabled={dashboardLoading || issuesLoading}
-          >
-            {dashboardLoading || issuesLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-            Refresh
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-xs font-medium text-[#374151] shadow-xs">
+              <Calendar className="size-3.5 text-[#111827]" />
+              {todayLabel}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={() => navigate('/notifications')}
+              className="relative h-9"
+            >
+              <Bell className="size-4 text-[#111827]" />
+              Notifications
+              {unreadCount > 0 ? (
+                <Badge className="ml-0.5 bg-[#2864EF] px-1.5 py-0 text-[0.65rem] text-white">
+                  {unreadCount}
+                </Badge>
+              ) : null}
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-9"
+              onClick={() => void refreshAll()}
+              disabled={dashboardLoading || issuesLoading}
+            >
+              {dashboardLoading || issuesLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+              Refresh
+            </Button>
+          </div>
         }
       />
 
@@ -408,28 +579,107 @@ export default function StaffDashboard() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard label="Assigned complaints" value={counts.total} hint="Accessible to you" icon={ClipboardList} tone="primary" />
-        <StatCard label="Pending" value={counts.open} hint="Open / not started" icon={Clock3} tone="amber" />
-        <StatCard label="In progress" value={counts.inProgress} hint="Being worked on" icon={Timer} tone="violet" />
-        <StatCard label="Reopened" value={reopenedCount} hint="Needs another fix" icon={RotateCcw} tone="rose" />
-        <StatCard label="Closed" value={counts.closed ?? counts.resolved} hint="Student verified" icon={CheckCircle2} tone="emerald" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <StatCard className="h-full" label="Assigned Complaints" value={counts.total} hint="Accessible to you" icon={ClipboardList} tone="primary" />
+        <StatCard className="h-full" label="Pending Tasks" value={counts.open} hint="Open / not started" icon={Clock3} tone="amber" />
+        <StatCard className="h-full" label="In Progress" value={counts.inProgress} hint="Active repairs" icon={Wrench} tone="violet" />
+        <StatCard className="h-full" label="Awaiting Confirmation" value={awaitingCount} hint="Student sign-off" icon={Bell} tone="cyan" />
+        <StatCard className="h-full" label="Reopened Complaints" value={reopenedCount} hint="Needs another fix" icon={RotateCcw} tone="rose" />
+        <StatCard className="h-full" label="Resolved Complaints" value={closedCount} hint="Student verified" icon={CheckCircle2} tone="emerald" />
       </div>
 
+      {/* Quick Actions */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold text-[#111827]">Quick actions</CardTitle>
+          <CardDescription className="text-[#374151]">
+            Direct shortcuts to filter your assigned tasks and check maintenance notifications.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => {
+              setStatus('All')
+              scrollToSection('staff-tasks-section')
+            }}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(40,100,239,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <ClipboardList className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">View All Assigned</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">{counts.total} total</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStatus('Open')
+              scrollToSection('staff-tasks-section')
+            }}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5DFB0] hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <Clock3 className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">View Pending Tasks</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">{counts.open} pending</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStatus('In progress')
+              scrollToSection('staff-tasks-section')
+            }}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9CEFA] hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <Wrench className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">View In-Progress Tasks</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">{counts.inProgress} active</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/notifications')}
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BAE6F5] hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+              <Bell className="size-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#111827]">View Notifications</p>
+              <p className="truncate text-[0.68rem] text-[#374151]">
+                {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+              </p>
+            </div>
+          </button>
+        </CardContent>
+      </Card>
+
       {notifications.length > 0 ? (
-        <Card className="border-orange-200/85 bg-orange-50/35">
+        <Card className="border-[#E2E8F0] border-l-4 border-l-[#B7791F] bg-[#FFFFFF] shadow-[0_4px_20px_rgba(23,59,114,0.06)]">
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <CardTitle className="flex items-center gap-2 text-base text-[#142B50]">
-                  <Bell className="size-4 text-orange-600" />
+                <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#111827]">
+                  <Bell className="size-4 text-[#111827]" />
                   Team Notifications
                   {unreadCount > 0 ? (
-                    <Badge className="bg-orange-600 text-white">{unreadCount} unread</Badge>
+                    <Badge className="bg-[#B7791F] text-white">{unreadCount} unread</Badge>
                   ) : null}
                 </CardTitle>
-                <CardDescription>
-                  Student reopenings and confirmation updates for your maintenance queue.
+                <CardDescription className="text-[#374151]">
+                  New task assignments, student reopenings, and confirmation updates.
                 </CardDescription>
               </div>
               {unreadCount > 0 ? (
@@ -437,11 +687,17 @@ export default function StaffDashboard() {
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled={markingAllNotifs}
                   onClick={async () => {
-                    await api.markAllNotificationsRead()
+                    setMarkingAllNotifs(true)
+                    try {
+                      await api.markAllNotificationsRead()
+                    } finally {
+                      setMarkingAllNotifs(false)
+                    }
                   }}
                 >
-                  <CheckCheck className="size-3.5" />
+                  {markingAllNotifs ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCheck className="size-3.5" />}
                   Mark all read
                 </Button>
               ) : null}
@@ -452,18 +708,18 @@ export default function StaffDashboard() {
               <div
                 key={notif.id}
                 className={cn(
-                  'flex flex-col justify-between rounded-xl border p-3',
+                  'flex flex-col justify-between rounded-xl border bg-[#FFFFFF] p-3.5 shadow-[0_2px_10px_rgba(23,59,114,0.04)]',
                   !notif.isRead
                     ? notif.type === 'COMPLAINT_REOPENED_STAFF'
-                      ? 'border-orange-300 bg-white'
-                      : 'border-emerald-200 bg-white'
-                    : 'border-slate-200/80 bg-white/70',
+                      ? 'border-[#F5DFB0] border-l-4 border-l-[#B7791F]'
+                      : 'border-[#BFD5F8] border-l-4 border-l-[#2864EF]'
+                    : 'border-[#E2E8F0]',
                 )}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="outline" className="font-mono text-[0.68rem]">
+                      <Badge variant="outline" className="border-[#E2E8F0] bg-[#F3F7FF] font-mono text-[0.68rem] font-semibold text-[#2864EF]">
                         {notif.issue.id}
                       </Badge>
                       <StatusBadge status={notif.issue.status} />
@@ -471,20 +727,26 @@ export default function StaffDashboard() {
                     {!notif.isRead ? (
                       <button
                         type="button"
+                        disabled={busyNotifId === notif.id}
                         onClick={async () => {
-                          await api.markNotificationRead(notif.id)
+                          setBusyNotifId(notif.id)
+                          try {
+                            await api.markNotificationRead(notif.id)
+                          } finally {
+                            setBusyNotifId(null)
+                          }
                         }}
-                        className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#2864EF] hover:underline"
+                        className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#2864EF] hover:underline disabled:opacity-50"
                       >
                         <Check className="size-3" />
                         Mark read
                       </button>
                     ) : null}
                   </div>
-                  <p className="mt-1.5 text-xs font-semibold text-[#142B50]">{notif.title}</p>
-                  <p className="mt-0.5 text-xs text-slate-600">{notif.message}</p>
+                  <p className="mt-1.5 text-xs font-semibold text-[#111827]">{notif.title}</p>
+                  <p className="mt-0.5 text-xs text-[#374151]">{notif.message}</p>
                 </div>
-                <div className="mt-2.5 flex items-center justify-between text-[0.7rem] text-slate-500">
+                <div className="mt-2.5 flex items-center justify-between text-[0.7rem] text-[#374151]">
                   <span>{notif.issue.location}</span>
                   <button
                     type="button"
@@ -492,6 +754,7 @@ export default function StaffDashboard() {
                       if (!notif.isRead) {
                         await api.markNotificationRead(notif.id)
                       }
+                      setDetailLoading(true)
                       setSelectedId(notif.issue.id)
                     }}
                     className="font-semibold text-[#2864EF] hover:underline"
@@ -505,64 +768,212 @@ export default function StaffDashboard() {
         </Card>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader className="gap-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle>Assigned complaints</CardTitle>
-                <CardDescription>Search, filter, and sort complaints you are authorized to access.</CardDescription>
-              </div>
-              <Button variant="outline" size="sm" onClick={resetFilters}><FilterX /> Reset</Button>
-            </div>
-
-            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
-              <div className="relative xl:col-span-2">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search ticket, title, building, room…"
-                  className="h-9 pl-8"
-                  aria-label="Search complaints"
-                />
-              </div>
-              <select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)} className={selectClassName} aria-label="Filter by status">
-                {statusFilters.map((value) => <option key={value} value={value}>{value === 'All' ? 'All statuses' : value}</option>)}
-              </select>
-              <select value={priority} onChange={(event) => setPriority(event.target.value as PriorityFilter)} className={selectClassName} aria-label="Filter by priority">
-                {priorityFilters.map((value) => <option key={value} value={value}>{value === 'All' ? 'All priorities' : value}</option>)}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <label htmlFor="staff-sort" className="text-xs text-muted-foreground">Sort</label>
-              <select id="staff-sort" value={sort} onChange={(event) => setSort(event.target.value as SortValue)} className={cn(selectClassName, 'w-40')} aria-label="Sort complaints">
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-              </select>
-            </div>
+      {/* Work Summary & Recent Activity (2-column layout matching AdminDashboard) */}
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>Work summary</CardTitle>
+            <CardDescription>Progress and pending work across accessible complaints.</CardDescription>
           </CardHeader>
+          <CardContent className="flex-1 space-y-4">
+            <div>
+              <div className="mb-1.5 flex items-center justify-between text-sm">
+                <span className="font-semibold text-[#111827]">Completion</span>
+                <span className="text-xs font-semibold tabular-nums text-[#374151]">{completion}%</span>
+              </div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-[#EEF2F8]">
+                <div className="h-full rounded-full bg-[#15966B] transition-all duration-300" style={{ width: `${completion}%` }} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3">
+                <p className="text-xs font-semibold text-[#111827]">Pending</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-[#2864EF]">{counts.open}</p>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3">
+                <p className="text-xs font-semibold text-[#111827]">In Progress</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-[#7C3AED]">{counts.inProgress}</p>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3">
+                <p className="text-xs font-semibold text-[#111827]">Awaiting Confirm</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-[#087E9B]">{awaitingCount}</p>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3">
+                <p className="text-xs font-semibold text-[#111827]">High / Urgent</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-rose-600">{pendingAttention.length}</p>
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#F5DFB0] bg-[#FEF8EC] p-3 text-xs">
+              <p className="font-semibold text-[#92400E]">
+                Priority attention: {pendingAttention.length}
+              </p>
+              <p className="mt-0.5 text-[#92400E]/90">
+                High or urgent complaints that are still open, in progress, or reopened.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>Recent Activity</CardTitle>
+            <CardDescription>Latest updates on your assigned and team complaints.</CardDescription>
+          </CardHeader>
           <CardContent>
-            {issuesError ? (
-              <div role="alert" className="mb-4 space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-sm text-destructive">
+            {issuesLoading ? (
+              <IssueListSkeleton rows={4} />
+            ) : recentAssigned.length === 0 ? (
+              <EmptyState icon={ClipboardList} title="No activity yet" description="New assignments and status changes will appear here." />
+            ) : (
+              <div className="space-y-2.5">
+                {recentAssigned.map((issue) => (
+                  <button
+                    key={issue.id}
+                    type="button"
+                    onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }}
+                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#F3F7FF]/50"
+                  >
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span
+                        className={cn(
+                          'mt-1.5 size-2 shrink-0 rounded-full',
+                          issue.status === 'Closed'
+                            ? 'bg-[#15966B]'
+                            : issue.status === 'Awaiting Student Confirmation'
+                              ? 'bg-[#19B8C9]'
+                              : issue.status === 'Reopened'
+                                ? 'bg-[#D97706]'
+                                : issue.status === 'In progress'
+                                  ? 'bg-[#7C3AED]'
+                                  : 'bg-[#2864EF]',
+                        )}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[#111827]">{issue.id} · {issue.title}</p>
+                        <p className="truncate text-xs text-[#374151]">{issue.location} · {localUpdated(issue)}</p>
+                      </div>
+                    </div>
+                    <StatusBadge status={issue.status} className="shrink-0" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* My Assigned Tasks (Matching AdminDashboard Complaint management table) */}
+      <Card id="staff-tasks-section">
+        <CardHeader className="gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle>My assigned tasks</CardTitle>
+              <CardDescription>Search, filter, and manage complaints assigned to you or your team.</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={resetFilters}><FilterX /> Reset filters</Button>
+          </div>
+
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+            <div className="relative xl:col-span-2">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#111827]" />
+              <Input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search ticket, title, building, room…"
+                className="h-9 pl-8"
+                aria-label="Search complaints"
+              />
+            </div>
+            <select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)} className={selectClassName} aria-label="Filter by status">
+              {statusFilters.map((value) => <option key={value} value={value}>{value === 'All' ? 'All statuses' : value}</option>)}
+            </select>
+            <select value={priority} onChange={(event) => setPriority(event.target.value as PriorityFilter)} className={selectClassName} aria-label="Filter by priority">
+              {priorityFilters.map((value) => <option key={value} value={value}>{value === 'All' ? 'All priorities' : value}</option>)}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label htmlFor="staff-sort" className="text-xs text-[#374151]">Sort</label>
+            <select id="staff-sort" value={sort} onChange={(event) => setSort(event.target.value as SortValue)} className={cn(selectClassName, 'w-40')} aria-label="Sort complaints">
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+            </select>
+          </div>
+        </CardHeader>
+
+        <CardContent>
+          {issuesError ? (
+            <div role="alert" className="mb-4 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-sm text-destructive">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              <div className="space-y-2">
                 <p className="text-xs leading-relaxed">{issuesError}</p>
                 <Button variant="outline" size="sm" onClick={() => void loadIssues()}>Retry</Button>
               </div>
-            ) : null}
+            </div>
+          ) : null}
 
-            {issuesLoading ? (
-              <IssueCardsSkeleton count={4} />
-            ) : visibleIssues.length === 0 ? (
-              <EmptyState
-                icon={ClipboardList}
-                title="No complaints found"
-                description={issues.length === 0 ? 'No complaints are currently assigned or accessible to you.' : 'No complaints match the current search or filters.'}
-                action={<Button variant="outline" size="sm" onClick={resetFilters}>Reset filters</Button>}
-              />
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+          {issuesLoading ? (
+            <>
+              <div className="hidden md:block">
+                <TableRowsSkeleton rows={5} columns={6} />
+              </div>
+              <div className="md:hidden">
+                <IssueCardsSkeleton count={3} />
+              </div>
+            </>
+          ) : visibleIssues.length === 0 ? (
+            <EmptyState
+              icon={ClipboardList}
+              title="No tasks found"
+              description={issues.length === 0 ? 'No complaints are currently assigned or accessible to you.' : 'No tasks match the current search or filters.'}
+              action={<Button variant="outline" size="sm" onClick={resetFilters}>Reset filters</Button>}
+            />
+          ) : (
+            <>
+              <div className="hidden overflow-x-auto md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Ticket</TableHead>
+                      <TableHead>Issue</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Priority</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Updated</TableHead>
+                      <TableHead></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleIssues.map((issue) => (
+                      <TableRow key={issue.id}>
+                        <TableCell className="font-mono text-xs">{issue.id}</TableCell>
+                        <TableCell className="max-w-72">
+                          <span className="block truncate font-medium text-[#111827]">{issue.title}</span>
+                          <span className="block truncate text-xs text-[#64748B]">{issue.location}</span>
+                        </TableCell>
+                        <TableCell className="text-xs text-[#374151]">{issue.category}</TableCell>
+                        <TableCell><PriorityBadge priority={issue.priority} /></TableCell>
+                        <TableCell><StatusBadge status={issue.status} /></TableCell>
+                        <TableCell className="text-xs text-[#64748B]">{localUpdated(issue)}</TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setDetailLoading(true)
+                              setSelectedId(issue.id)
+                            }}
+                          >
+                            View details
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              <div className="grid gap-3 md:hidden">
                 {visibleIssues.map((issue) => (
                   <IssueCard
                     key={issue.id}
@@ -570,126 +981,30 @@ export default function StaffDashboard() {
                     className={cn(
                       isHighPriority(issue.priority) &&
                         issue.status !== 'Closed' &&
-                        'ring-1 ring-rose-300/60 dark:ring-rose-900/50',
+                        'ring-1 ring-rose-300/60',
                     )}
                     action={
-                      <Button variant="outline" size="sm" className="w-full" onClick={() => setSelectedId(issue.id)}>
-                        Open details
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => {
+                          setDetailLoading(true)
+                          setSelectedId(issue.id)
+                        }}
+                      >
+                        View details
                       </Button>
                     }
                   />
                 ))}
               </div>
-            )}
-          </CardContent>
-        </Card>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Work summary</CardTitle>
-              <CardDescription>Progress and pending work across accessible complaints.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <div className="mb-1.5 flex items-center justify-between text-sm">
-                  <span className="font-medium">Completion</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">{completion}%</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${completion}%` }} />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-center">
-                {[
-                  { label: 'Open', value: counts.open },
-                  { label: 'Active', value: counts.inProgress },
-                  { label: 'Done', value: counts.resolved },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2">
-                    <p className="text-lg font-semibold tabular-nums text-[#0f172a]">{item.value}</p>
-                    <p className="text-[0.65rem] uppercase text-slate-500">{item.label}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="rounded-lg border border-amber-200/70 bg-amber-50/40 p-2.5 text-xs dark:border-amber-900/40 dark:bg-amber-950/20">
-                <p className="font-medium text-amber-900 dark:text-amber-200">
-                  Priority attention: {pendingAttention.length}
-                </p>
-                <p className="mt-0.5 text-amber-800/90 dark:text-amber-200/80">
-                  High or urgent complaints that are still open or in progress.
-                </p>
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Status changes are saved through the API and respect backend permissions and transition rules.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Recently assigned</CardTitle>
-              <CardDescription>Most recently updated accessible complaints.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {issuesLoading ? (
-                <IssueListSkeleton rows={3} />
-              ) : recentAssigned.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No accessible complaints yet.</p>
-              ) : (
-                recentAssigned.map((issue) => (
-                  <button key={issue.id} type="button" onClick={() => setSelectedId(issue.id)} className="w-full rounded-lg border p-2.5 text-left transition-colors hover:bg-muted/40">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-medium">{issue.id} · {issue.title}</span>
-                      <StatusBadge status={issue.status} />
-                    </div>
-                    <p className="mt-1 truncate text-[0.7rem] text-muted-foreground">{issue.location} · {localUpdated(issue)}</p>
-                  </button>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent activity</CardTitle>
-              <CardDescription>Latest updates on accessible complaints.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {issuesLoading ? (
-                <p className="text-xs text-muted-foreground">Loading activity…</p>
-              ) : recentAssigned.length === 0 ? (
-                <p className="text-xs leading-relaxed text-muted-foreground">New assignments and status changes will appear here.</p>
-              ) : (
-                recentAssigned.slice(0, 4).map((issue) => (
-                  <div key={issue.id} className="flex items-start gap-2.5">
-                    <span
-                      className={cn(
-                        'mt-1.5 size-1.5 shrink-0 rounded-full',
-                        issue.status === 'Closed'
-                          ? 'bg-emerald-500'
-                          : issue.status === 'Awaiting Student Confirmation'
-                            ? 'bg-cyan-500'
-                            : issue.status === 'Reopened'
-                              ? 'bg-orange-500'
-                              : issue.status === 'In progress'
-                                ? 'bg-primary'
-                                : 'bg-blue-500',
-                      )}
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-medium">{issue.title}</p>
-                      <p className="text-[0.7rem] text-muted-foreground">{issue.status} · {localUpdated(issue)}</p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      <Dialog open={selectedId !== null} onOpenChange={(open) => { if (!open) setSelectedId(null) }}>
+      <Dialog open={selectedId !== null} onOpenChange={(open) => { if (!open) closeDetail() }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>{selectedIssue?.id ?? selectedId ?? 'Complaint details'}</DialogTitle>
@@ -743,11 +1058,11 @@ export default function StaffDashboard() {
                 <div className="grid gap-2 text-xs sm:grid-cols-2">
                   <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Location</p><p className="font-medium">{selectedIssue.location}</p></div>
                   <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Building / room</p><p className="font-medium">{selectedIssue.building}{selectedIssue.roomNumber ? ` · ${selectedIssue.roomNumber}` : ''}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Reporter</p><p className="font-medium">{selectedIssue.reportedBy}</p></div>
+                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Category</p><p className="font-medium">{selectedIssue.category}</p></div>
                   <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Current status</p><p className="font-medium">{selectedIssue.status}</p></div>
                   <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Assigned team</p><p className="font-medium">{selectedIssue.assignee}</p></div>
                   <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Assigned staff</p><p className="font-medium">{selectedIssue.assignedStaffName ?? 'Unassigned'}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Created</p><p className="font-medium">{formatDateTime(selectedIssue.createdAt)}</p></div>
+                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Reported</p><p className="font-medium">{formatDateTime(selectedIssue.createdAt)}</p></div>
                   <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Updated</p><p className="font-medium">{formatDateTime(selectedIssue.updatedAt)}</p></div>
                   <div className="rounded-lg border p-2.5 sm:col-span-2"><p className="text-muted-foreground">Due</p><p className="font-medium">{selectedIssue.dueAt ? formatDate(selectedIssue.dueAt) : (selectedIssue.due ?? 'No due date')}</p></div>
                 </div>
@@ -799,6 +1114,31 @@ export default function StaffDashboard() {
               </div>
 
               <div className="space-y-4">
+                {user?.role === 'staff' &&
+                !selectedIssue.assignedStaffId &&
+                selectedIssue.status !== 'Closed' &&
+                selectedIssue.status !== 'Awaiting Student Confirmation' ? (
+                  <Card className="border-[#BAE6F5] border-l-4 border-l-[#087E9B] bg-[#FFFFFF]">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-base">Accept task</CardTitle>
+                      <CardDescription>
+                        Claim this team complaint to assign it to yourself and start work.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <Button
+                        type="button"
+                        onClick={() => void handleClaimTask()}
+                        disabled={updatingStatus}
+                        className="cf-btn-primary w-full"
+                      >
+                        {updatingStatus ? <Loader2 className="size-4 animate-spin" /> : null}
+                        Accept & start task
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : null}
+
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-base">Update status</CardTitle>
@@ -861,7 +1201,7 @@ export default function StaffDashboard() {
                       onChange={(event) => setCommentBody(event.target.value)}
                       rows={4}
                       maxLength={2000}
-                      className="w-full rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-[#0f172a] shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="w-full rounded-lg border border-[#D6E2F2] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111827] shadow-xs outline-none focus-visible:border-[#2864EF] focus-visible:ring-3 focus-visible:ring-[#2864EF]/20"
                       placeholder="Describe progress, findings, or next steps…"
                     />
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">

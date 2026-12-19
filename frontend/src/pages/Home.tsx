@@ -65,7 +65,7 @@ const categoryCards: {
     description:
       'Report flickering LED bulbs, ceiling fan failures, faulty wall sockets, switches, and classroom split AC electrical issues.',
     spanClass: 'md:col-span-7',
-    accentTint: 'from-[#08BCEB]/12 via-[#2864EF]/6 to-transparent',
+    accentTint: 'from-[#0F9D9A]/12 via-[#2563EB]/6 to-transparent',
     threshold: '0',
   },
   {
@@ -75,7 +75,7 @@ const categoryCards: {
     description:
       'Log damaged student desks, broken classroom benches, loose chairs, and door or window latch repairs.',
     spanClass: 'md:col-span-5',
-    accentTint: 'from-[#2864EF]/12 via-[#F1F7FF] to-transparent',
+    accentTint: 'from-[#2563EB]/12 via-[#EAF2FF] to-transparent',
     threshold: '0.14',
   },
   {
@@ -85,7 +85,7 @@ const categoryCards: {
     description:
       'Report dim projector lamps, alignment faults, smart-board touch issues, and AV input cables.',
     spanClass: 'md:col-span-5',
-    accentTint: 'from-[#773EEA]/12 via-[#F1F7FF] to-transparent',
+    accentTint: 'from-[#1D4ED8]/12 via-[#EAF2FF] to-transparent',
     threshold: '0.28',
   },
   {
@@ -93,9 +93,9 @@ const categoryCards: {
     kind: 'other',
     title: 'Other Classroom Issues',
     description:
-      'Submit plumbing leaks, whiteboard replacements, ventilation problems, and general classroom infrastructure maintenance.',
+      'Submit desk and chair repairs, whiteboard replacements, ventilation problems, and general classroom infrastructure maintenance.',
     spanClass: 'md:col-span-7',
-    accentTint: 'from-[#E9AF39]/14 via-[#08BCEB]/6 to-transparent',
+    accentTint: 'from-[#F4B942]/14 via-[#0F9D9A]/6 to-transparent',
     threshold: '0.42',
   },
 ]
@@ -155,7 +155,7 @@ const workflowStages = [
     label: 'REPORT',
     description: 'A student reports a classroom problem.',
     icon: ClipboardCheck,
-    accent: 'from-[#08BCEB] to-[#2864EF]',
+    accent: 'from-[#0F9D9A] to-[#2563EB]',
     threshold: '0',
   },
   {
@@ -163,7 +163,7 @@ const workflowStages = [
     label: 'ASSIGN',
     description: 'The maintenance team receives the complaint.',
     icon: Send,
-    accent: 'from-[#2864EF] to-[#6366F1]',
+    accent: 'from-[#2563EB] to-[#0F9D9A]',
     threshold: '0.16',
   },
   {
@@ -171,7 +171,7 @@ const workflowStages = [
     label: 'REPAIR',
     description: 'Staff works on resolving the problem.',
     icon: Wrench,
-    accent: 'from-[#E9AF39] to-[#D97706]',
+    accent: 'from-[#F4B942] to-[#D97706]',
     threshold: '0.32',
   },
   {
@@ -179,7 +179,7 @@ const workflowStages = [
     label: 'CONFIRM',
     description: 'The student confirms whether the problem is fixed.',
     icon: CheckCircle2,
-    accent: 'from-[#2864EF] to-[#773EEA]',
+    accent: 'from-[#2563EB] to-[#1D4ED8]',
     threshold: '0.48',
   },
 ]
@@ -265,7 +265,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
   const isLive = Boolean(activeDashboard)
 
   return (
-    <div className="relative min-h-screen bg-[#FDFEFF] text-[#142B50]">
+    <div className="relative min-h-screen bg-[#F8FAFC] text-[#102A43]">
       <HomeFallingBackdrop />
 
       <Navbar />
@@ -278,26 +278,26 @@ export default function Home({ ready = true }: { ready?: boolean }) {
           stepLabel="01"
           nodeLabel="Hero Section"
           nodeOffsetClass="top-14 md:top-18"
-          className="border-b border-slate-200/80 bg-[#FDFEFF]"
+          className="border-b border-[#E2E8F0] bg-[#F8FAFC]"
         >
           <div
-            className="cf-blueprint-grid pointer-events-none absolute inset-0 opacity-75"
+            className="cf-blueprint-grid pointer-events-none absolute inset-0 opacity-35"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -top-28 right-0 size-[32rem] rounded-full bg-[radial-gradient(circle,rgba(8,188,235,0.16),rgba(40,100,239,0.09)_48%,transparent_75%)] blur-3xl"
+            className="pointer-events-none absolute -top-28 right-0 size-[32rem] rounded-full bg-[radial-gradient(circle,rgba(15,157,154,0.16),rgba(37,99,235,0.09)_48%,transparent_75%)] blur-3xl"
             aria-hidden="true"
           />
 
           <div className="relative pt-10 pb-20 md:pt-14 md:pb-24">
             <div className="max-w-4xl">
               <div className={ready ? 'cf-hero-enter-title' : 'opacity-0'}>
-                <div className="inline-flex items-center gap-2.5 rounded-full border border-[#2864EF]/20 bg-white/92 px-4 py-1.5 text-[0.68rem] font-bold tracking-[0.2em] text-[#142B50] uppercase shadow-[0_8px_24px_-10px_rgba(40,100,239,0.22)] backdrop-blur-md">
-                  <span className="flex size-5 items-center justify-center rounded-full bg-gradient-to-br from-[#FDE68A] via-[#E9AF39] to-[#D97706] text-[#142B50]">
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-[#2563EB]/20 bg-white/92 px-4 py-1.5 text-[0.68rem] font-bold tracking-[0.2em] text-[#102A43] uppercase shadow-[0_8px_24px_-10px_rgba(37,99,235,0.22)] backdrop-blur-md">
+                  <span className="flex size-5 items-center justify-center rounded-full bg-gradient-to-br from-[#FDE68A] via-[#F4B942] to-[#D97706] text-[#102A43]">
                     <Cog className="size-3" />
                   </span>
                   <span>CAMPUSFIX / SMART CAMPUS MAINTENANCE</span>
-                  <Sparkles className="size-3.5 text-[#08BCEB]" />
+                  <Sparkles className="size-3.5 text-[#0F9D9A]" />
                 </div>
               </div>
 
@@ -320,7 +320,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                   <Button
                     asChild
                     size="lg"
-                    className="cf-magnetic-btn h-12 rounded-xl border border-[#2864EF]/25 bg-gradient-to-r from-[#08BCEB] via-[#2864EF] to-[#773EEA] px-7 text-sm font-semibold text-white shadow-[0_14px_32px_-10px_rgba(40,100,239,0.55)] hover:brightness-105"
+                    className="cf-magnetic-btn h-12 rounded-xl border border-[#2563EB]/25 bg-gradient-to-r from-[#2563EB] to-[#0F9D9A] px-7 text-sm font-semibold text-white shadow-[0_14px_32px_-10px_rgba(37,99,235,0.45)] hover:brightness-105"
                   >
                     <Link to="/report">
                       Report an Issue
@@ -331,7 +331,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                     asChild
                     size="lg"
                     variant="outline"
-                    className="cf-magnetic-btn h-12 rounded-xl border-[#2864EF]/20 bg-white/92 px-7 text-sm font-semibold text-[#142B50] shadow-[0_8px_22px_-10px_rgba(20,43,80,0.14)] backdrop-blur-md hover:border-[#08BCEB] hover:bg-[#F1F7FF]"
+                    className="cf-magnetic-btn h-12 rounded-xl border-[#2563EB]/20 bg-white/92 px-7 text-sm font-semibold text-[#102A43] shadow-[0_8px_22px_-10px_rgba(16,42,67,0.14)] backdrop-blur-md hover:border-[#0F9D9A] hover:bg-[#EAF2FF]"
                   >
                     <Link to="/track">Track Complaint</Link>
                   </Button>
@@ -351,7 +351,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
           id="about"
           nodeLabel="Smart Campus Overview"
           nodeOffsetClass="top-18 md:top-24"
-          className="scroll-mt-24 border-b border-slate-200/80 bg-[#F1F7FF]/80 py-18 md:py-24"
+          className="scroll-mt-24 border-b border-[#E2E8F0] bg-[#EAF2FF]/80 py-18 md:py-24"
         >
           <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
             <div className="cf-story-visual order-2 lg:order-1">
@@ -359,10 +359,10 @@ export default function Home({ ready = true }: { ready?: boolean }) {
             </div>
 
             <div className="order-1 lg:order-2 lg:text-right">
-              <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2864EF] uppercase">
+              <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2563EB] uppercase">
                 02 // SMART CAMPUS ARCHITECTURE
               </p>
-              <h2 className="cf-story-heading font-heading mt-2.5 text-3xl font-bold tracking-tight text-balance text-[#142B50] md:text-4xl">
+              <h2 className="cf-story-heading font-heading mt-2.5 text-3xl font-bold tracking-tight text-balance text-[#102A43] md:text-4xl">
                 One Smarter Campus. Better Everyday Experiences.
               </h2>
               <p className="cf-story-desc mt-4 text-sm leading-relaxed text-[#64748B] md:text-base">
@@ -381,12 +381,12 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                   <div
                     key={spec.label}
                     style={{ '--cf-stagger': idx } as CSSProperties}
-                    className="cf-story-card rounded-2xl border border-[#2864EF]/12 bg-white/90 p-3.5 shadow-xs backdrop-blur-md"
+                    className="cf-story-card rounded-2xl border border-[#2563EB]/12 bg-white/90 p-3.5 shadow-xs backdrop-blur-md"
                   >
-                    <p className="text-[0.62rem] font-bold tracking-[0.18em] text-[#08BCEB] uppercase">
+                    <p className="text-[0.62rem] font-bold tracking-[0.18em] text-[#0F9D9A] uppercase">
                       {spec.label}
                     </p>
-                    <p className="mt-1 text-xs font-bold text-[#142B50]">
+                    <p className="mt-1 text-xs font-bold text-[#102A43]">
                       {spec.value}
                     </p>
                   </div>
@@ -404,14 +404,14 @@ export default function Home({ ready = true }: { ready?: boolean }) {
           id="features"
           nodeLabel="Maintenance Categories"
           nodeOffsetClass="top-18 md:top-24"
-          className="scroll-mt-24 border-b border-slate-200/80 bg-[#FDFEFF] py-18 md:py-24"
+          className="scroll-mt-24 border-b border-[#E2E8F0] bg-[#F8FAFC] py-18 md:py-24"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2864EF] uppercase">
+              <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2563EB] uppercase">
                 03 // MAINTENANCE CATEGORIES
               </p>
-              <h2 className="cf-story-heading font-heading mt-2 text-3xl font-bold tracking-tight text-balance text-[#142B50] md:text-4xl">
+              <h2 className="cf-story-heading font-heading mt-2 text-3xl font-bold tracking-tight text-balance text-[#102A43] md:text-4xl">
                 Targeted categories for rapid classroom triage
               </h2>
             </div>
@@ -427,7 +427,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                 key={card.num}
                 data-step-threshold={card.threshold}
                 data-step-reached="false"
-                className={`${card.spanClass} cf-step-item cf-card-3d cf-card-3d-tilt group relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white/92 p-7 shadow-[0_18px_46px_-22px_rgba(20,43,80,0.14)] backdrop-blur-xl hover:border-[#08BCEB]/65`}
+                className={`${card.spanClass} cf-step-item cf-card-3d cf-card-3d-tilt group relative overflow-hidden rounded-3xl border border-[#E2E8F0] bg-white/92 p-7 shadow-[0_18px_46px_-22px_rgba(16,42,67,0.14)] backdrop-blur-xl hover:border-[#0F9D9A]/65`}
               >
                 <div
                   className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${card.accentTint} opacity-75 transition-opacity duration-300 group-hover:opacity-100`}
@@ -436,7 +436,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
 
                 <div className="relative flex h-full flex-col justify-between gap-6">
                   <div className="flex items-start justify-between gap-4">
-                    <span className="rounded-xl border border-[#2864EF]/15 bg-[#F1F7FF] px-3 py-1 text-xs font-bold tracking-[0.18em] text-[#2864EF]">
+                    <span className="rounded-xl border border-[#2563EB]/15 bg-[#EAF2FF] px-3 py-1 text-xs font-bold tracking-[0.18em] text-[#2563EB]">
                       {card.num}
                     </span>
                     <div className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105">
@@ -445,7 +445,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                   </div>
 
                   <div>
-                    <h3 className="font-heading text-xl font-bold text-[#142B50]">
+                    <h3 className="font-heading text-xl font-bold text-[#102A43]">
                       {card.num} — {card.title}
                     </h3>
                     <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#64748B]">
@@ -453,15 +453,15 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-slate-200/75 pt-4">
+                  <div className="flex items-center justify-between border-t border-[#E2E8F0] pt-4">
                     <Link
                       to="/report"
-                      className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#2864EF] uppercase transition-colors hover:text-[#773EEA]"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#2563EB] uppercase transition-colors hover:text-[#1D4ED8]"
                     >
                       Explore & report
                       <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </Link>
-                    <span className="h-1 w-10 rounded-full bg-gradient-to-r from-[#08BCEB] to-[#2864EF] opacity-60 transition-all group-hover:w-16 group-hover:opacity-100" />
+                    <span className="h-1 w-10 rounded-full bg-gradient-to-r from-[#0F9D9A] to-[#2563EB] opacity-60 transition-all group-hover:w-16 group-hover:opacity-100" />
                   </div>
                 </div>
               </div>
@@ -476,13 +476,13 @@ export default function Home({ ready = true }: { ready?: boolean }) {
           stepLabel="04"
           nodeLabel="Three User Portals"
           nodeOffsetClass="top-18 md:top-24"
-          className="border-b border-slate-200/80 bg-[#F1F7FF]/80 py-18 md:py-24"
+          className="border-b border-[#E2E8F0] bg-[#EAF2FF]/80 py-18 md:py-24"
         >
           <div className="ml-auto max-w-2xl lg:text-right">
-            <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2864EF] uppercase">
+            <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2563EB] uppercase">
               04 // THREE USER PORTALS
             </p>
-            <h2 className="cf-story-heading font-heading mt-2 text-3xl font-bold tracking-tight text-balance text-[#142B50] md:text-4xl">
+            <h2 className="cf-story-heading font-heading mt-2 text-3xl font-bold tracking-tight text-balance text-[#102A43] md:text-4xl">
               One Platform. Three Connected Experiences.
             </h2>
           </div>
@@ -492,27 +492,27 @@ export default function Home({ ready = true }: { ready?: boolean }) {
               <Card
                 key={portal.num}
                 style={{ '--cf-stagger': idx } as CSSProperties}
-                className="cf-story-card cf-card-3d cf-card-3d-tilt group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/90 bg-white/92 backdrop-blur-xl hover:border-[#2864EF]/45"
+                className="cf-story-card cf-card-3d cf-card-3d-tilt group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E2E8F0] bg-white/92 backdrop-blur-xl hover:border-[#2563EB]/45"
               >
                 <CardHeader className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="rounded-xl bg-[#F1F7FF] px-3 py-1 text-xs font-bold tracking-[0.16em] text-[#2864EF]">
+                    <span className="rounded-xl bg-[#EAF2FF] px-3 py-1 text-xs font-bold tracking-[0.16em] text-[#2563EB]">
                       {portal.num} — {portal.title}
                     </span>
                     <div className="transition-transform duration-300 group-hover:scale-105">
                       <PortalIllustration3D role={portal.roleKey} />
                     </div>
                   </div>
-                  <CardTitle className="font-heading text-lg font-bold text-[#142B50]">
+                  <CardTitle className="font-heading text-lg font-bold text-[#102A43]">
                     {portal.description}
                   </CardTitle>
                 </CardHeader>
 
                 <CardContent className="flex flex-1 flex-col justify-between gap-6">
-                  <ul className="space-y-2.5 border-t border-slate-200/75 pt-4 text-xs font-medium text-[#64748B]">
+                  <ul className="space-y-2.5 border-t border-[#E2E8F0] pt-4 text-xs font-medium text-[#64748B]">
                     {portal.highlights.map((item) => (
                       <li key={item} className="flex items-center gap-2">
-                        <CheckCircle2 className="size-4 shrink-0 text-[#08BCEB]" />
+                        <CheckCircle2 className="size-4 shrink-0 text-[#0F9D9A]" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -522,7 +522,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                     <Button
                       asChild
                       variant="outline"
-                      className="cf-magnetic-btn w-full justify-between rounded-xl border-[#2864EF]/20 bg-[#F1F7FF]/70 text-xs font-bold text-[#142B50] hover:border-[#2864EF] hover:bg-[#2864EF] hover:text-white"
+                      className="cf-magnetic-btn w-full justify-between rounded-xl border-[#2563EB]/20 bg-[#EAF2FF]/70 text-xs font-bold text-[#102A43] hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white"
                     >
                       <Link to={portal.to}>
                         {portal.cta}
@@ -544,13 +544,13 @@ export default function Home({ ready = true }: { ready?: boolean }) {
           id="how-it-works"
           nodeLabel="How CampusFix Works"
           nodeOffsetClass="top-18 md:top-24"
-          className="scroll-mt-24 border-b border-slate-200/80 bg-[#FDFEFF] py-18 md:py-24"
+          className="scroll-mt-24 border-b border-[#E2E8F0] bg-[#F8FAFC] py-18 md:py-24"
         >
           <div className="max-w-2xl">
-            <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2864EF] uppercase">
+            <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2563EB] uppercase">
               05 // HOW CAMPUSFIX WORKS
             </p>
-            <h2 className="cf-story-heading font-heading mt-2 text-3xl font-bold tracking-tight text-balance text-[#142B50] md:text-4xl">
+            <h2 className="cf-story-heading font-heading mt-2 text-3xl font-bold tracking-tight text-balance text-[#102A43] md:text-4xl">
               Every Report Starts a Better Campus.
             </h2>
           </div>
@@ -562,7 +562,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
             />
             <span
               data-step-connector=""
-              className="pointer-events-none absolute top-11 right-[12%] left-[12%] hidden h-0.5 origin-left rounded-full bg-gradient-to-r from-[#08BCEB] via-[#2864EF] to-[#773EEA] shadow-[0_0_14px_rgba(8,188,235,0.5)] transition-transform duration-150 ease-out lg:block"
+              className="pointer-events-none absolute top-11 right-[12%] left-[12%] hidden h-0.5 origin-left rounded-full bg-gradient-to-r from-[#0F9D9A] via-[#2563EB] to-[#1D4ED8] shadow-[0_0_14px_rgba(15,157,154,0.5)] transition-transform duration-150 ease-out lg:block"
               style={{ transform: 'scaleX(0)' }}
               aria-hidden="true"
             />
@@ -574,20 +574,20 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                   key={stage.num}
                   data-step-threshold={stage.threshold}
                   data-step-reached="false"
-                  className="cf-step-item cf-card-3d cf-card-3d-tilt relative flex flex-col items-start rounded-3xl border border-slate-200/90 bg-white/92 p-6 backdrop-blur-xl lg:items-center lg:text-center"
+                  className="cf-step-item cf-card-3d cf-card-3d-tilt relative flex flex-col items-start rounded-3xl border border-[#E2E8F0] bg-white/92 p-6 backdrop-blur-xl lg:items-center lg:text-center"
                 >
                   <div className="relative flex items-center justify-center">
                     <span
-                      className={`cf-step-badge flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br ${stage.accent} text-white ring-4 ring-[#FDFEFF] transition-shadow duration-300`}
+                      className={`cf-step-badge flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br ${stage.accent} text-white ring-4 ring-[#F8FAFC] transition-shadow duration-300`}
                     >
                       <Icon className="size-6" />
                     </span>
-                    <span className="absolute -top-2 -right-3 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[0.65rem] font-bold tracking-wider text-[#142B50] shadow-xs">
+                    <span className="absolute -top-2 -right-3 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[0.65rem] font-bold tracking-wider text-[#102A43] shadow-xs">
                       {stage.num}
                     </span>
                   </div>
 
-                  <h3 className="font-heading mt-5 text-sm font-bold tracking-[0.14em] text-[#142B50] uppercase">
+                  <h3 className="font-heading mt-5 text-sm font-bold tracking-[0.14em] text-[#102A43] uppercase">
                     {stage.num} {stage.label}
                   </h3>
                   <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
@@ -606,7 +606,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
           stepLabel="06"
           nodeLabel="Dashboard Showcase"
           nodeOffsetClass="top-18 md:top-24"
-          className="border-b border-slate-200/80 bg-[#F1F7FF]/80 py-18 md:py-24"
+          className="border-b border-[#E2E8F0] bg-[#EAF2FF]/80 py-18 md:py-24"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <Badge
@@ -614,17 +614,17 @@ export default function Home({ ready = true }: { ready?: boolean }) {
               className={
                 isLive
                   ? 'cf-story-heading border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700'
-                  : 'cf-story-heading border-[#2864EF]/25 bg-white text-xs font-semibold text-[#2864EF]'
+                  : 'cf-story-heading border-[#2563EB]/25 bg-white text-xs font-semibold text-[#2563EB]'
               }
             >
               {isLive ? 'Live CampusFix API data' : 'Illustrative Sample Preview'}
             </Badge>
 
             <div className="max-w-2xl lg:text-right">
-              <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2864EF] uppercase">
+              <p className="cf-story-heading text-xs font-bold tracking-[0.2em] text-[#2563EB] uppercase">
                 06 // DASHBOARD SHOWCASE
               </p>
-              <h2 className="cf-story-heading font-heading mt-2 text-3xl font-bold tracking-tight text-balance text-[#142B50] md:text-4xl">
+              <h2 className="cf-story-heading font-heading mt-2 text-3xl font-bold tracking-tight text-balance text-[#102A43] md:text-4xl">
                 Making Classroom Maintenance More Transparent.
               </h2>
             </div>
@@ -634,17 +634,17 @@ export default function Home({ ready = true }: { ready?: boolean }) {
             className="cf-story-visual cf-scroll-parallax mt-10 grid gap-6 lg:grid-cols-[1.25fr_0.75fr]"
             data-scroll-parallax=""
           >
-            <Card className="rounded-3xl border border-slate-200/90 bg-white/92 shadow-[0_24px_60px_-24px_rgba(20,43,80,0.18)] backdrop-blur-xl">
+            <Card className="rounded-3xl border border-[#E2E8F0] bg-white/92 shadow-[0_24px_60px_-24px_rgba(16,42,67,0.18)] backdrop-blur-xl">
               <CardHeader className="flex flex-row items-center justify-between pb-3">
                 <div>
-                  <CardTitle className="font-heading text-base font-bold text-[#142B50]">
+                  <CardTitle className="font-heading text-base font-bold text-[#102A43]">
                     Campus Complaint Overview & Activity
                   </CardTitle>
                   <p className="text-xs text-[#64748B]">
                     Weekly reported vs. resolved volume and active status totals
                   </p>
                 </div>
-                <span className="flex size-9 items-center justify-center rounded-xl bg-[#F1F7FF] text-[#2864EF]">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-[#EAF2FF] text-[#2563EB]">
                   <Activity className="size-4" />
                 </span>
               </CardHeader>
@@ -654,8 +654,8 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                     {
                       label: 'Total',
                       val: counts.total,
-                      tone: 'text-[#142B50]',
-                      bg: 'bg-[#F1F7FF]',
+                      tone: 'text-[#102A43]',
+                      bg: 'bg-[#EAF2FF]',
                     },
                     {
                       label: 'Open',
@@ -666,7 +666,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                     {
                       label: 'In Progress',
                       val: counts.inProgress,
-                      tone: 'text-[#2864EF]',
+                      tone: 'text-[#2563EB]',
                       bg: 'bg-blue-50/80',
                     },
                     {
@@ -678,7 +678,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                   ].map((stat) => (
                     <div
                       key={stat.label}
-                      className={`rounded-2xl border border-slate-200/75 ${stat.bg} p-3`}
+                      className={`rounded-2xl border border-[#E2E8F0] ${stat.bg} p-3`}
                     >
                       <p className="text-[0.65rem] font-bold tracking-wider text-slate-500 uppercase">
                         {stat.label}
@@ -695,7 +695,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                   ))}
                 </div>
 
-                <div className="rounded-2xl border border-slate-200/80 bg-[#FDFEFF] p-3">
+                <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
                   <AnalyticsChart
                     data={chartData}
                     animateBars={analyticsReached}
@@ -704,13 +704,13 @@ export default function Home({ ready = true }: { ready?: boolean }) {
               </CardContent>
             </Card>
 
-            <Card className="flex flex-col gap-3 rounded-3xl border border-slate-200/90 bg-white/92 shadow-[0_24px_60px_-24px_rgba(20,43,80,0.18)] backdrop-blur-xl lg:self-start">
+            <Card className="flex flex-col gap-3 rounded-3xl border border-[#E2E8F0] bg-white/92 shadow-[0_24px_60px_-24px_rgba(16,42,67,0.18)] backdrop-blur-xl lg:self-start">
               <CardHeader className="pb-1">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="font-heading text-base font-bold text-[#142B50]">
+                  <CardTitle className="font-heading text-base font-bold text-[#102A43]">
                     Resolution & Team Workload
                   </CardTitle>
-                  <span className="rounded-full bg-[#F1F7FF] px-2.5 py-1 text-[0.7rem] font-bold text-[#2864EF]">
+                  <span className="rounded-full bg-[#EAF2FF] px-2.5 py-1 text-[0.7rem] font-bold text-[#2563EB]">
                     <AnimatedNumber
                       value={resolutionRate}
                       active={analyticsReached}
@@ -735,7 +735,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                     return (
                       <div key={team.team}>
                         <div className="mb-1.5 flex items-center justify-between text-xs">
-                          <span className="font-semibold text-[#142B50]">
+                          <span className="font-semibold text-[#102A43]">
                             {team.team}
                           </span>
                           <span className="font-semibold tabular-nums text-[#64748B]">
@@ -744,7 +744,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                         </div>
                         <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#08BCEB] via-[#2864EF] to-[#773EEA] transition-[width] duration-700 ease-out"
+                            className="h-full rounded-full bg-gradient-to-r from-[#0F9D9A] via-[#2563EB] to-[#1D4ED8] transition-[width] duration-700 ease-out"
                             style={{ width: analyticsReached ? `${pct}%` : '0%' }}
                           />
                         </div>
@@ -753,8 +753,8 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                   })}
                 </div>
 
-                <div className="rounded-2xl border border-[#08BCEB]/25 bg-[#F1F7FF]/90 p-3.5 text-xs">
-                  <p className="font-bold text-[#142B50]">
+                <div className="rounded-2xl border border-[#0F9D9A]/25 bg-[#EAF2FF]/90 p-3.5 text-xs">
+                  <p className="font-bold text-[#102A43]">
                     {isLive
                       ? 'Synced with your live CampusFix workspace'
                       : 'Illustrative preview metrics'}
@@ -781,29 +781,29 @@ export default function Home({ ready = true }: { ready?: boolean }) {
           stepLabel="07"
           nodeLabel="Final Call to Action"
           nodeOffsetClass="top-18 md:top-24"
-          className="bg-[#FDFEFF] py-18 md:py-24"
+          className="bg-[#F8FAFC] py-18 md:py-24"
         >
-          <div className="cf-story-card cf-card-3d relative overflow-hidden rounded-[2rem] border border-[#2864EF]/18 bg-gradient-to-br from-[#FDFEFF] via-[#F1F7FF] to-[#E6F0FF] px-6 py-12 shadow-[0_28px_70px_-24px_rgba(20,43,80,0.18)] md:px-12 md:py-16">
+          <div className="cf-story-card cf-card-3d relative overflow-hidden rounded-[2rem] border border-[#2563EB]/18 bg-gradient-to-br from-[#F8FAFC] via-[#EAF2FF] to-[#EAF2FF] px-6 py-12 shadow-[0_28px_70px_-24px_rgba(16,42,67,0.18)] md:px-12 md:py-16">
             <div
-              className="cf-blueprint-grid pointer-events-none absolute inset-0 opacity-65"
+              className="cf-blueprint-grid pointer-events-none absolute inset-0 opacity-30"
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute -top-24 -left-24 size-72 rounded-full bg-[#08BCEB]/18 blur-3xl"
+              className="pointer-events-none absolute -top-24 -left-24 size-72 rounded-full bg-[#0F9D9A]/18 blur-3xl"
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full bg-[#773EEA]/15 blur-3xl"
+              className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full bg-[#1D4ED8]/15 blur-3xl"
               aria-hidden="true"
             />
 
             <div className="relative grid items-center gap-8 md:grid-cols-[1.2fr_0.8fr]">
               <div>
-                <span className="cf-story-heading inline-flex items-center gap-2 rounded-full border border-[#E9AF39]/45 bg-white/90 px-3.5 py-1 text-[0.68rem] font-bold tracking-[0.18em] text-[#142B50] uppercase">
-                  <Sparkles className="size-3 text-[#E9AF39]" />
+                <span className="cf-story-heading inline-flex items-center gap-2 rounded-full border border-[#F4B942]/45 bg-white/90 px-3.5 py-1 text-[0.68rem] font-bold tracking-[0.18em] text-[#102A43] uppercase">
+                  <Sparkles className="size-3 text-[#F4B942]" />
                   07 // GET STARTED
                 </span>
-                <h2 className="cf-story-heading font-heading mt-4 text-3xl font-bold tracking-tight text-balance text-[#142B50] md:text-4xl">
+                <h2 className="cf-story-heading font-heading mt-4 text-3xl font-bold tracking-tight text-balance text-[#102A43] md:text-4xl">
                   Let&apos;s Build a Smarter Campus Together.
                 </h2>
                 <p className="cf-story-desc mt-3 max-w-xl text-sm leading-relaxed text-[#64748B] md:text-base">
@@ -815,7 +815,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                   <Button
                     asChild
                     size="lg"
-                    className="cf-magnetic-btn h-12 rounded-xl border border-[#2864EF]/20 bg-gradient-to-r from-[#08BCEB] via-[#2864EF] to-[#773EEA] px-7 font-semibold text-white shadow-[0_12px_28px_-8px_rgba(40,100,239,0.5)] hover:brightness-105"
+                    className="cf-magnetic-btn h-12 rounded-xl border border-[#2563EB]/20 bg-gradient-to-r from-[#2563EB] to-[#0F9D9A] px-7 font-semibold text-white shadow-[0_12px_28px_-8px_rgba(37,99,235,0.45)] hover:brightness-105"
                   >
                     <Link to="/register">
                       Get Started
@@ -826,7 +826,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                     asChild
                     size="lg"
                     variant="outline"
-                    className="cf-magnetic-btn h-12 rounded-xl border-[#2864EF]/20 bg-white/92 px-7 font-semibold text-[#142B50] hover:border-[#08BCEB] hover:bg-[#F1F7FF]"
+                    className="cf-magnetic-btn h-12 rounded-xl border-[#2563EB]/20 bg-white/92 px-7 font-semibold text-[#102A43] hover:border-[#0F9D9A] hover:bg-[#EAF2FF]"
                   >
                     <a href="#about">Explore CampusFix</a>
                   </Button>
@@ -841,16 +841,15 @@ export default function Home({ ready = true }: { ready?: boolean }) {
         </TimelineSection>
       </ScrollTimelineStage>
 
-<<<<<<< HEAD
-      <footer className="relative z-10 overflow-x-clip border-t border-slate-200/80 bg-[#F1F7FF]/75">
+      <footer className="relative z-10 overflow-x-clip border-t border-[#E2E8F0] bg-[#EAF2FF]/75">
         <RevealGroup threshold={0.05}>
           <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-12 md:grid-cols-[1.5fr_1fr_1fr_1fr] md:px-6">
             <ScrollReveal variant="text" grouped delayMs={0} className="space-y-3">
               <Link to="/" className="flex w-fit items-center gap-2.5">
-                <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-indigo-500 text-primary-foreground shadow-sm shadow-primary/30">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#0F9D9A] text-primary-foreground shadow-sm shadow-[#2563EB]/25">
                   <Wrench className="size-4" />
                 </span>
-                <span className="font-semibold tracking-tight text-[#142B50]">
+                <span className="font-semibold tracking-tight text-[#102A43]">
                   CampusFix
                 </span>
               </Link>
@@ -867,27 +866,27 @@ export default function Home({ ready = true }: { ready?: boolean }) {
             </ScrollReveal>
 
             <ScrollReveal variant="text" grouped delayMs={90}>
-              <p className="text-xs font-semibold tracking-[0.14em] text-[#142B50] uppercase">
+              <p className="text-xs font-semibold tracking-[0.14em] text-[#102A43] uppercase">
                 Product
               </p>
               <ul className="mt-3 space-y-2 text-xs text-[#64748B]">
                 <li>
-                  <Link className="transition-colors hover:text-[#142B50]" to="/report">
+                  <Link className="transition-colors hover:text-[#102A43]" to="/report">
                     Report an issue
                   </Link>
                 </li>
                 <li>
-                  <Link className="transition-colors hover:text-[#142B50]" to="/track">
+                  <Link className="transition-colors hover:text-[#102A43]" to="/track">
                     Track a ticket
                   </Link>
                 </li>
                 <li>
-                  <Link className="transition-colors hover:text-[#142B50]" to="/student">
+                  <Link className="transition-colors hover:text-[#102A43]" to="/student">
                     Student dashboard
                   </Link>
                 </li>
                 <li>
-                  <Link className="transition-colors hover:text-[#142B50]" to="/admin">
+                  <Link className="transition-colors hover:text-[#102A43]" to="/admin">
                     Admin dashboard
                   </Link>
                 </li>
@@ -895,13 +894,13 @@ export default function Home({ ready = true }: { ready?: boolean }) {
             </ScrollReveal>
 
             <ScrollReveal variant="text" grouped delayMs={170}>
-              <p className="text-xs font-semibold tracking-[0.14em] text-[#142B50] uppercase">
+              <p className="text-xs font-semibold tracking-[0.14em] text-[#102A43] uppercase">
                 Operations
               </p>
               <ul className="mt-3 space-y-2 text-xs text-[#64748B]">
                 <li>
                   <Link
-                    className="transition-colors hover:text-[#142B50]"
+                    className="transition-colors hover:text-[#102A43]"
                     to="/staff/login"
                   >
                     Staff portal
@@ -909,14 +908,14 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                 </li>
                 <li>
                   <Link
-                    className="transition-colors hover:text-[#142B50]"
+                    className="transition-colors hover:text-[#102A43]"
                     to="/admin/login"
                   >
                     Administrator portal
                   </Link>
                 </li>
                 <li>
-                  <Link className="transition-colors hover:text-[#142B50]" to="/staff">
+                  <Link className="transition-colors hover:text-[#102A43]" to="/staff">
                     Staff dashboard
                   </Link>
                 </li>
@@ -926,7 +925,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
             </ScrollReveal>
 
             <ScrollReveal variant="text" grouped delayMs={250}>
-              <p className="text-xs font-semibold tracking-[0.14em] text-[#142B50] uppercase">
+              <p className="text-xs font-semibold tracking-[0.14em] text-[#102A43] uppercase">
                 Contact
               </p>
               <ul className="mt-3 space-y-2 text-xs text-[#64748B]">
@@ -938,7 +937,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                 <li>Emergency: campus security</li>
                 <li>
                   <Link
-                    className="transition-colors hover:text-[#142B50]"
+                    className="transition-colors hover:text-[#102A43]"
                     to="/student/login"
                   >
                     Sign in
@@ -948,187 +947,13 @@ export default function Home({ ready = true }: { ready?: boolean }) {
             </ScrollReveal>
           </div>
 
-          <ScrollReveal variant="text" grouped delayMs={320} className="border-t border-slate-200/80">
+          <ScrollReveal variant="text" grouped delayMs={320} className="border-t border-[#E2E8F0]">
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-[#64748B] sm:flex-row sm:items-center sm:justify-between md:px-6">
               <p>© 2026 CampusFix · Smart campus maintenance</p>
               <p>Live reporting · Tracked maintenance</p>
             </div>
           </ScrollReveal>
         </RevealGroup>
-=======
-      <footer className="relative overflow-hidden border-t border-[#16D9FF]/20 bg-[#050B2E] text-white">
-        {/* Ambient navy, electric-blue, cyan, and purple glow backdrop */}
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(circle at 12% 18%, rgba(7, 91, 255, 0.24) 0%, transparent 45%), radial-gradient(circle at 88% 82%, rgba(138, 53, 255, 0.26) 0%, transparent 48%), radial-gradient(circle at 50% 0%, rgba(22, 217, 255, 0.12) 0%, transparent 50%), linear-gradient(160deg, #050B2E 0%, #07164A 52%, #050B2E 100%)',
-          }}
-          aria-hidden="true"
-        />
-        <div
-          className="cf-preloader-grid pointer-events-none absolute inset-0 opacity-60"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#16D9FF]/70 to-transparent"
-          aria-hidden="true"
-        />
-
-        <div className="relative mx-auto w-full max-w-7xl px-4 py-12 md:px-6 md:py-14">
-          {/* Frosted glassmorphism container */}
-          <div className="rounded-3xl border border-white/12 bg-[#07164A]/45 p-6 shadow-[0_24px_64px_rgba(5,11,46,0.65)] ring-1 ring-[#16D9FF]/15 backdrop-blur-xl sm:p-8 lg:p-10">
-            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-              <div className="space-y-4 sm:col-span-2 lg:col-span-1">
-                <Link
-                  to="/"
-                  className="inline-block w-fit transition-transform duration-200 hover:scale-[1.02]"
-                >
-                  <img
-                    src="/campusfix-logo.png"
-                    alt="CampusFix official logo"
-                    width={1536}
-                    height={1024}
-                    style={{
-                      maskImage:
-                        'radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, rgba(0, 0, 0, 0.55) 86%, transparent 99%)',
-                      WebkitMaskImage:
-                        'radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, rgba(0, 0, 0, 0.55) 86%, transparent 99%)',
-                    }}
-                    className="aspect-[3/2] h-20 w-auto object-contain drop-shadow-[0_8px_24px_rgba(7,91,255,0.28)] sm:h-24"
-                  />
-                </Link>
-
-                <div className="space-y-1.5">
-                  <p className="text-sm font-semibold tracking-tight text-white sm:text-base">
-                    CampusFix –{' '}
-                    <span className="bg-gradient-to-r from-[#16D9FF] to-[#B66BFF] bg-clip-text text-transparent">
-                      Smart Campus Maintenance System
-                    </span>
-                  </p>
-                  <p className="text-xs font-medium tracking-wide text-slate-300 sm:text-sm">
-                    Making every{' '}
-                    <span className="text-[#16D9FF]">classroom</span> better.
-                  </p>
-                </div>
-
-                <Badge
-                  variant="outline"
-                  className="border-[#16D9FF]/30 bg-[#050B2E]/60 text-[0.65rem] font-medium text-[#16D9FF]"
-                >
-                  Connected to the CampusFix API
-                </Badge>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold tracking-[0.16em] text-[#16D9FF] uppercase">
-                  Product
-                </p>
-                <ul className="mt-3.5 space-y-2.5 text-xs text-slate-300">
-                  <li>
-                    <Link
-                      className="transition-colors hover:text-[#16D9FF]"
-                      to="/report"
-                    >
-                      Report an issue
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      className="transition-colors hover:text-[#16D9FF]"
-                      to="/track"
-                    >
-                      Track a ticket
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      className="transition-colors hover:text-[#16D9FF]"
-                      to="/student"
-                    >
-                      Student dashboard
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      className="transition-colors hover:text-[#16D9FF]"
-                      to="/admin"
-                    >
-                      Admin dashboard
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold tracking-[0.16em] text-[#16D9FF] uppercase">
-                  Operations
-                </p>
-                <ul className="mt-3.5 space-y-2.5 text-xs text-slate-300">
-                  <li>
-                    <Link
-                      className="transition-colors hover:text-[#B66BFF]"
-                      to="/staff/login"
-                    >
-                      Staff portal
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      className="transition-colors hover:text-[#B66BFF]"
-                      to="/admin/login"
-                    >
-                      Administrator portal
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      className="transition-colors hover:text-[#B66BFF]"
-                      to="/staff"
-                    >
-                      Staff dashboard
-                    </Link>
-                  </li>
-                  <li className="text-slate-400">Maintenance teams</li>
-                  <li className="text-slate-400">Facilities planning</li>
-                  <li className="text-slate-400">Campus security</li>
-                </ul>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold tracking-[0.16em] text-[#16D9FF] uppercase">
-                  Contact
-                </p>
-                <ul className="mt-3.5 space-y-2.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">
-                    <Mail className="size-3.5 text-[#16D9FF]" />
-                    <span>support@campusfix.demo</span>
-                  </li>
-                  <li className="text-slate-400">Mon–Fri · 8:00–18:00</li>
-                  <li className="text-slate-400">Emergency: campus security</li>
-                  <li>
-                    <Link
-                      className="transition-colors hover:text-[#16D9FF]"
-                      to="/student/login"
-                    >
-                      Sign in
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-slate-300">
-                © 2026 CampusFix. All rights reserved.
-              </p>
-              <p className="text-slate-400">
-                Live reporting · Tracked maintenance
-              </p>
-            </div>
-          </div>
-        </div>
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
       </footer>
     </div>
   )

@@ -140,7 +140,7 @@ export default function ReportIssue() {
     null,
   )
   const [apiError, setApiError] = useState<string | null>(null)
-  const [suggestionDismissed, setSuggestionDismissed] = useState(false)
+  const [dismissedSignature, setDismissedSignature] = useState<string | null>(null)
 
   // Keep the latest attachments available to the unmount cleanup without
   // re-registering the effect every time a file is added or removed.
@@ -169,9 +169,8 @@ export default function ReportIssue() {
     return suggestComplaint(title, description, category)
   }, [title, description, category])
 
-  useEffect(() => {
-    setSuggestionDismissed(false)
-  }, [title, description, category])
+  const suggestionSignature = `${category}|${title}|${description}`
+  const suggestionDismissed = dismissedSignature === suggestionSignature
 
   const resetFeedback = () => {
     setSubmittedIssue(null)
@@ -401,7 +400,7 @@ export default function ReportIssue() {
 
               <div className="space-y-3 rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-3.5">
                 <p className="flex items-center gap-2 text-sm font-medium">
-                  <MapPin className="size-4 text-primary" />
+                  <MapPin className="size-4 text-[#111827]" />
                   Location
                 </p>
 
@@ -581,7 +580,7 @@ export default function ReportIssue() {
                           type="button"
                           size="sm"
                           variant="ghost"
-                          onClick={() => setSuggestionDismissed(true)}
+                          onClick={() => setDismissedSignature(suggestionSignature)}
                         >
                           Dismiss
                         </Button>

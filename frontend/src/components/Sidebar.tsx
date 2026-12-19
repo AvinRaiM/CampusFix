@@ -1,18 +1,19 @@
 import { useEffect } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
-  ArrowUpRight,
+  Bell,
   GraduationCap,
   Home,
   Info,
   LogOut,
   PlusCircle,
   Search,
+  Settings,
   Shield,
   Wrench,
   X,
 } from 'lucide-react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import Brand from '@/components/Brand'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
@@ -36,6 +37,8 @@ const workspaceNav: NavItem[] = [
   { label: 'Home', to: '/', icon: Home },
   { label: 'Report issue', to: '/report', icon: PlusCircle },
   { label: 'Track issue', to: '/track', icon: Search },
+  { label: 'Notifications', to: '/notifications', icon: Bell },
+  { label: 'Profile & settings', to: '/settings', icon: Settings },
 ]
 
 const dashboardNavByRole: Record<UiRole, NavItem[]> = {
@@ -46,10 +49,10 @@ const dashboardNavByRole: Record<UiRole, NavItem[]> = {
 
 function navItemClass({ isActive }: { isActive: boolean }) {
   return cn(
-    'group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200',
+    'group flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-200',
     isActive
-      ? 'cf-nav-active text-white'
-      : 'text-slate-700 hover:bg-[#F7F8FC] hover:text-[#0f172a]',
+      ? 'cf-nav-active font-semibold text-[#FFFFFF]'
+      : 'bg-transparent font-medium text-[var(--cf-sidebar-text)] hover:bg-[var(--cf-sidebar-hover)] hover:text-[#FFFFFF]',
   )
 }
 
@@ -64,10 +67,10 @@ function NavGroup({
 }) {
   return (
     <div>
-      <p className="px-3 pb-2 text-[0.65rem] font-semibold tracking-[0.16em] text-slate-500 uppercase">
+      <p className="px-3 pt-1 pb-2 text-[0.65rem] font-semibold tracking-[0.14em] text-[var(--cf-sidebar-muted)] uppercase">
         {title}
       </p>
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-1">
         {items.map((item) => {
           const Icon = item.icon
           return (
@@ -82,18 +85,18 @@ function NavGroup({
                 <>
                   <span
                     className={cn(
-                      'flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors',
+                      'flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
                       isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-[#F7F8FC] text-slate-600 ring-1 ring-slate-200/70 group-hover:bg-white group-hover:text-primary',
+                        ? 'bg-white/20 text-[#FFFFFF]'
+                        : 'bg-white/5 text-[var(--cf-sidebar-icon)] group-hover:bg-white/10 group-hover:text-[var(--cf-cyan)]',
                     )}
                   >
-                    <Icon className="size-3.5" />
+                    <Icon className="size-4" />
                   </span>
                   <span className="truncate">{item.label}</span>
                   {isActive ? (
                     <span
-                      className="ml-auto size-1.5 rounded-full bg-white/80"
+                      className="ml-auto size-2 rounded-full bg-[var(--cf-cyan)]"
                       aria-hidden="true"
                     />
                   ) : null}
@@ -133,19 +136,19 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <nav
-      className="flex flex-1 flex-col gap-5 overflow-y-auto p-3.5"
+      className="flex flex-1 flex-col gap-4 overflow-y-auto bg-[var(--cf-sidebar-bg)] p-3.5"
       aria-label="Dashboard navigation"
     >
-      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/90 p-3 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 via-blue-600 to-violet-600 text-xs font-semibold text-white shadow-sm shadow-blue-600/20">
+      <div className="rounded-xl border border-[var(--cf-sidebar-border)] bg-[var(--cf-sidebar-secondary)] p-3.5 shadow-xs">
+        <div className="flex items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--cf-primary)] text-xs font-semibold text-[#FFFFFF]">
             {initials}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[#0f172a]">
+            <p className="truncate text-sm font-semibold text-[#FFFFFF]">
               {user?.displayName ?? 'CampusFix user'}
             </p>
-            <p className="truncate text-[0.7rem] text-slate-500">
+            <p className="truncate text-[0.7rem] text-[var(--cf-sidebar-muted)]">
               {user ? `${roleLabel(user.role)} account` : 'Signed in'}
             </p>
           </div>
@@ -162,31 +165,20 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         />
       ) : null}
 
-<<<<<<< HEAD
-      <div className="space-y-2.5 border-t border-slate-200/80 pt-4">
-        {user?.role === 'student' ? (
-          <Button asChild className="cf-btn-primary w-full justify-between">
-=======
-      <div className="mt-auto space-y-2">
-        {user?.role === 'student' ? (
-          <Button asChild className="w-full justify-between">
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
-            <Link to="/report" onClick={onNavigate}>
-              <span className="flex items-center gap-2">
-                <PlusCircle className="size-4" />
-                New report
-              </span>
-              <ArrowUpRight className="size-3.5 opacity-80" />
-            </Link>
-          </Button>
-        ) : null}
-
-        <div className="rounded-xl border border-dashed border-slate-200 bg-[#F7F8FC]/85 p-3">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-[#0f172a]">
-            <Info className="size-3.5 text-primary" />
-            Live session
-          </p>
-          <p className="mt-1 truncate text-[0.7rem] leading-relaxed text-slate-500">
+      <div className="mt-auto space-y-2.5 border-t border-[var(--cf-sidebar-border)] pt-4">
+        <div className="rounded-xl border border-[var(--cf-sidebar-border)] bg-[var(--cf-sidebar-secondary)] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#FFFFFF]">
+              <Info className="size-3.5 text-[var(--cf-cyan)]" />
+              Live session
+            </p>
+            <span
+              className="size-2 rounded-full bg-[var(--cf-success)]"
+              title="Online"
+              aria-label="Online"
+            />
+          </div>
+          <p className="mt-1 truncate text-[0.7rem] leading-relaxed text-[var(--cf-sidebar-muted)]">
             {user
               ? getAccountIdentifier(user)
               : 'Your account is connected to CampusFix.'}
@@ -196,10 +188,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Button
           type="button"
           variant="ghost"
-          className="h-9 w-full justify-start gap-3 rounded-xl px-3 text-sm font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+          className="group h-9 w-full justify-start gap-3 rounded-xl px-3 text-sm font-medium text-[var(--cf-sidebar-text)] transition-colors duration-200 hover:bg-[#3A1D2A] hover:text-[var(--cf-danger)]"
           onClick={handleSignOut}
         >
-          <LogOut className="size-4" />
+          <LogOut className="size-4 text-[var(--cf-sidebar-icon)] transition-colors duration-200 group-hover:text-[var(--cf-danger)]" />
           Sign out
         </Button>
       </div>
@@ -227,7 +219,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
   return (
     <>
-      <aside className="cf-sidebar sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 flex-col border-r border-slate-200/80 lg:flex">
+      <aside className="cf-sidebar sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 flex-col border-r border-[var(--cf-sidebar-border)] bg-[var(--cf-sidebar-bg)] lg:flex">
         <SidebarContent />
       </aside>
 
@@ -239,17 +231,18 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           aria-label="Navigation menu"
         >
           <div
-            className="absolute inset-0 bg-slate-900/20 backdrop-blur-xs transition-opacity"
+            className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
             onClick={onClose}
             aria-hidden="true"
           />
-          <aside className="animate-in slide-in-from-left-4 fade-in-0 absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white/95 backdrop-blur-xl shadow-2xl duration-200">
-            <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-4">
-              <Brand onClick={onClose} subtitle="Operations console" />
+          <aside className="animate-in slide-in-from-left-4 fade-in-0 absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-[var(--cf-sidebar-border)] bg-[var(--cf-sidebar-bg)] shadow-2xl duration-200">
+            <div className="flex h-16 items-center justify-between border-b border-[var(--cf-sidebar-border)] bg-[var(--cf-sidebar-bg)] px-4">
+              <Brand onClick={onClose} subtitle="Operations console" tone="dark" />
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
+                className="text-[var(--cf-sidebar-muted)] hover:bg-[var(--cf-sidebar-hover)] hover:text-[#FFFFFF]"
                 onClick={onClose}
                 aria-label="Close navigation menu"
               >

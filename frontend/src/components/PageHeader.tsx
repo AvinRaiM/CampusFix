@@ -31,19 +31,19 @@ export default function PageHeader({
     >
       <div className="min-w-0 space-y-1.5">
         {eyebrow ? (
-          <p className="flex items-center gap-2 text-[0.7rem] font-semibold tracking-[0.14em] text-primary uppercase">
-            <span className="h-1 w-6 rounded-full bg-primary/60" aria-hidden="true" />
+          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D6E2F2] bg-[#F3F7FF] px-3 py-0.5 text-[0.68rem] font-semibold tracking-[0.14em] text-[#2864EF] uppercase">
+            <span className="size-1.5 rounded-full bg-[#087E9B]" aria-hidden="true" />
             {eyebrow}
           </p>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2.5">
           {Icon ? (
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#F3F7FF] text-[#2864EF] ring-1 ring-[#E2EAF5]">
               <Icon className="size-4.5" />
             </span>
           ) : null}
-          <h1 className="text-2xl font-semibold tracking-tight text-balance text-[#0f172a] md:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance text-[#173B72] md:text-3xl">
             {title}
           </h1>
           {demo ? (
@@ -57,7 +57,7 @@ export default function PageHeader({
         </div>
 
         {description ? (
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          <p className="max-w-2xl text-sm leading-relaxed text-[#374151]">
             {description}
           </p>
         ) : null}

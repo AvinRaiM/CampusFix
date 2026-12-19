@@ -12,9 +12,11 @@ import { signAuthToken } from '../lib/jwt'
 import { hashPassword, verifyPassword } from '../lib/password'
 import { normalizeUsn } from '../utils/usn'
 import type {
+  ChangePasswordInput,
   FirebaseLoginInput,
   LoginInput,
   RegisterInput,
+  UpdateProfileInput,
 } from '../validators/auth.schema'
 
 export type AuthResult = {
@@ -191,4 +193,83 @@ export async function getProfile(userId: string): Promise<UserDto> {
   }
 
   return toUserDto(user)
+}
+
+export async function updateProfile(
+  userId: string,
+  input: UpdateProfileInput,
+): Promise<UserDto> {
+  const existing = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { team: true },
+  })
+
+  if (!existing || !existing.isActive) {
+    throw ApiError.unauthorized('This account is inactive or no longer exists')
+  }
+
+  const data: { fullName?: string | null; email?: string | null } = {}
+
+  if (input.fullName !== undefined) {
+    data.fullName = input.fullName
+  }
+
+  if (input.email !== undefined) {
+    if (existing.role !== 'STUDENT') {
+      throw ApiError.forbidden(
+        'Staff and administrator email addresses can only be changed by an administrator',
+      )
+    }
+
+    const nextEmail = input.email ? input.email.trim().toLowerCase() : null
+    if (nextEmail && nextEmail !== existing.email) {
+      const conflict = await prisma.user.findUnique({
+        where: { email: nextEmail },
+        select: { id: true },
+      })
+      if (conflict) {
+        throw ApiError.conflict('An account with this email already exists')
+      }
+    }
+    data.email = nextEmail
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data,
+    include: { team: true },
+  })
+
+  return toUserDto(updated)
+}
+
+export async function changePassword(
+  userId: string,
+  input: ChangePasswordInput,
+): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, isActive: true, passwordHash: true },
+  })
+
+  if (!user || !user.isActive) {
+    throw ApiError.unauthorized('This account is inactive or no longer exists')
+  }
+
+  const matches = await verifyPassword(input.currentPassword, user.passwordHash)
+  if (!matches) {
+    throw ApiError.unauthorized('Current password is incorrect')
+  }
+
+  if (input.currentPassword === input.newPassword) {
+    throw ApiError.unprocessable(
+      'New password must be different from your current password',
+    )
+  }
+
+  const nextHash = await hashPassword(input.newPassword)
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash: nextHash },
+  })
 }

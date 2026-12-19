@@ -25,8 +25,8 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
     'rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200',
     isActive
-      ? 'bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] text-white shadow-[0_6px_16px_-6px_rgba(79,70,229,0.5)]'
-      : 'text-slate-600 hover:-translate-y-0.5 hover:bg-[#F7F8FC] hover:text-[#0f172a]',
+      ? 'bg-[#2563EB] text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.45)]'
+      : 'text-[#102A43] hover:-translate-y-0.5 hover:bg-[#EAF2FF] hover:text-[#1D4ED8]',
   )
 }
 
@@ -65,15 +65,21 @@ export default function Navbar({
     <header
       className={
         isDashboard
-          ? 'sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75'
+          ? 'sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/90 backdrop-blur-xl supports-[backdrop-filter]:bg-white/85'
           : 'sticky top-3 z-40 mx-auto w-full max-w-7xl px-3 sm:px-4 md:px-6'
       }
     >
+      {isDashboard ? (
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#2864EF] via-[#087E9B] to-[#6941C6]"
+          aria-hidden="true"
+        />
+      ) : null}
       <div
         className={
           isDashboard
             ? 'flex h-16 w-full items-center gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6'
-            : 'flex h-16 w-full items-center gap-2 rounded-2xl border border-slate-200/85 bg-white/78 px-3 shadow-[0_12px_36px_-14px_rgba(15,23,42,0.12)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/72 sm:gap-4 sm:px-5'
+            : 'flex h-16 w-full items-center gap-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF]/95 px-3 shadow-[0_12px_36px_-14px_rgba(16,42,67,0.10)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FFFFFF]/90 sm:gap-4 sm:px-5'
         }
       >
         <Brand subtitle={isDashboard ? 'Operations console' : undefined} />

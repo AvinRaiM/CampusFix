@@ -29,6 +29,7 @@ export type DbNotificationInput = {
     | 'COMPLAINT_REOPENED_CONFIRMATION'
     | 'COMPLAINT_REOPENED_STAFF'
     | 'COMPLAINT_CONFIRMED_CLOSED'
+    | 'COMPLAINT_ASSIGNED'
   title: string
   message: string
   dedupeKey: string

@@ -66,6 +66,13 @@ export async function assignIssue(req: Request, res: Response): Promise<void> {
   res.json({ data: issue })
 }
 
+/** POST /api/issues/:id/claim — staff claims an available complaint. */
+export async function claimIssue(req: Request, res: Response): Promise<void> {
+  const { id } = req.validatedParams as { id: string }
+  const issue = await issueService.claimIssue(id, req.user!)
+  res.json({ data: issue })
+}
+
 /** GET /api/issues/:id/comments */
 export async function listComments(req: Request, res: Response): Promise<void> {
   const { id } = req.validatedParams as { id: string }

@@ -2,6 +2,7 @@ import { Router } from 'express'
 import {
   addComment,
   assignIssue,
+  claimIssue,
   createIssue,
   getIssue,
   getIssueHistory,
@@ -13,7 +14,7 @@ import {
   verifyResolution,
 } from '../controllers/issueController'
 import { authenticate, requireRole } from '../middleware/authMiddleware'
-import { uploadSingleImage } from '../middleware/upload'
+import { uploadSingleImage, validateUploadedImage } from '../middleware/upload'
 import { validateBody, validateParams, validateQuery } from '../middleware/validate'
 import {
   addCommentSchema,
@@ -39,6 +40,7 @@ router.post(
   '/',
   requireRole('STUDENT'),
   uploadSingleImage,
+  validateUploadedImage,
   validateBody(createIssueSchema),
   createIssue,
 )
@@ -52,6 +54,7 @@ router.patch(
   requireRole('STAFF', 'ADMIN'),
   validateParams(issueIdParamSchema),
   uploadSingleImage,
+  validateUploadedImage,
   validateBody(updateIssueSchema),
   updateIssue,
 )
@@ -61,6 +64,12 @@ router.post(
   validateParams(issueIdParamSchema),
   validateBody(assignIssueSchema),
   assignIssue,
+)
+router.post(
+  '/:id/claim',
+  requireRole('STAFF'),
+  validateParams(issueIdParamSchema),
+  claimIssue,
 )
 router.get(
   '/:id/comments',
@@ -87,8 +96,10 @@ router.post(
 )
 router.post(
   '/:id/attachment',
+  requireRole('STUDENT', 'ADMIN'),
   validateParams(issueIdParamSchema),
   uploadSingleImage,
+  validateUploadedImage,
   uploadAttachment,
 )
 

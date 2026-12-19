@@ -149,6 +149,7 @@ export type NotificationType =
   | 'COMPLAINT_REOPENED_CONFIRMATION'
   | 'COMPLAINT_REOPENED_STAFF'
   | 'COMPLAINT_CONFIRMED_CLOSED'
+  | 'COMPLAINT_ASSIGNED'
 
 export type NotificationDto = {
   id: string

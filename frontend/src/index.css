@@ -49,38 +49,59 @@
 }
 
 :root {
+    --cf-sidebar-bg: #101D35;
+    --cf-sidebar-secondary: #172B4D;
+    --cf-sidebar-hover: #233957;
+
+    --cf-primary: #2864EF;
+    --cf-primary-hover: #1F53D4;
+    --cf-cyan: #19B8C9;
+
+    --cf-sidebar-text: #E8EEF8;
+    --cf-sidebar-muted: #A8B6CC;
+    --cf-sidebar-icon: #A8B6CC;
+
+    --cf-gold: #E8B44C;
+    --cf-success: #34D399;
+    --cf-danger: #F87171;
+
+    --cf-sidebar-border: rgba(255, 255, 255, 0.09);
+
+    --cf-page-bg: #F5F7FB;
+    --cf-content-bg: #FFFFFF;
+
     --background: #ffffff;
-    --foreground: #0f172a;
-    --card: rgba(255, 255, 255, 0.84);
-    --card-foreground: #0f172a;
-    --popover: rgba(255, 255, 255, 0.96);
-    --popover-foreground: #0f172a;
-    --primary: #2563eb;
+    --foreground: #34445b;
+    --card: rgba(255, 255, 255, 0.94);
+    --card-foreground: #34445b;
+    --popover: #ffffff;
+    --popover-foreground: #34445b;
+    --primary: #2864ef;
     --primary-foreground: #ffffff;
-    --secondary: #f7f8fc;
-    --secondary-foreground: #0f172a;
-    --muted: #f7f8fc;
-    --muted-foreground: #475569;
-    --accent: #f1f5f9;
-    --accent-foreground: #0f172a;
+    --secondary: #f3f7ff;
+    --secondary-foreground: #173b72;
+    --muted: #f5f8fd;
+    --muted-foreground: #374151;
+    --accent: #f3f7ff;
+    --accent-foreground: #173b72;
     --destructive: #dc2626;
-    --border: #e5e7eb;
-    --input: #e2e8f0;
-    --ring: #2563eb;
-    --chart-1: #2563eb;
-    --chart-2: #06b6d4;
-    --chart-3: #d97706;
+    --border: #e2eaf5;
+    --input: #d6e2f2;
+    --ring: #2864ef;
+    --chart-1: #2864ef;
+    --chart-2: #087e9b;
+    --chart-3: #b7791f;
     --chart-4: #10b981;
-    --chart-5: #8b5cf6;
+    --chart-5: #6941c6;
     --radius: 0.75rem;
-    --sidebar: rgba(255, 255, 255, 0.86);
-    --sidebar-foreground: #0f172a;
-    --sidebar-primary: #2563eb;
+    --sidebar: rgba(255, 255, 255, 0.96);
+    --sidebar-foreground: #34445b;
+    --sidebar-primary: #2864ef;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #f7f8fc;
-    --sidebar-accent-foreground: #0f172a;
-    --sidebar-border: #e5e7eb;
-    --sidebar-ring: #2563eb;
+    --sidebar-accent: #f3f7ff;
+    --sidebar-accent-foreground: #173b72;
+    --sidebar-border: #e2eaf5;
+    --sidebar-ring: #2864ef;
 }
 
 .dark {
@@ -215,35 +236,22 @@ body {
 /* --- White translucent glassmorphic card system --- */
 .cf-card-3d {
   position: relative;
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 1.25rem;
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.03),
-    0 8px 24px -12px rgba(15, 23, 42, 0.08),
-    0 20px 44px -24px rgba(124, 58, 237, 0.08);
+    0 1px 2px rgba(23, 59, 114, 0.04),
+    0 6px 20px -6px rgba(23, 59, 114, 0.08);
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
               border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .cf-card-3d:hover {
   transform: translateY(-2px);
-  border-color: rgba(6, 182, 212, 0.35);
+  border-color: #bfd5f8;
   box-shadow:
-    0 2px 6px rgba(15, 23, 42, 0.04),
-    0 14px 32px -14px rgba(37, 99, 235, 0.14),
-    0 24px 48px -24px rgba(124, 58, 237, 0.12);
-}
-.cf-card-3d::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.65) 0%, transparent 45%);
-  pointer-events: none;
-  opacity: 0.7;
+    0 2px 6px rgba(23, 59, 114, 0.04),
+    0 14px 32px -12px rgba(40, 100, 239, 0.14);
 }
 
 /* Glassmorphism variant */
@@ -255,20 +263,20 @@ body {
   box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.06);
 }
 
-/* Premium accent gradient button */
+/* Premium royal blue primary button */
 .cf-btn-primary {
-  background: linear-gradient(135deg, #06b6d4 0%, #2563eb 52%, #7c3aed 100%);
+  background: linear-gradient(135deg, #2864ef 0%, #1d4ed8 55%, #087e9b 100%);
   color: #ffffff;
-  border: 1px solid rgba(37, 99, 235, 0.35);
-  box-shadow: 0 4px 14px -4px rgba(37, 99, 235, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(29, 78, 216, 0.6);
+  box-shadow: 0 6px 18px -4px rgba(40, 100, 239, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
               filter 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .cf-btn-primary:hover {
+  filter: brightness(1.06);
   transform: translateY(-1px);
-  filter: brightness(1.05);
-  box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  box-shadow: 0 10px 24px -6px rgba(40, 100, 239, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 .cf-btn-primary:active {
   transform: translateY(0);
@@ -287,20 +295,17 @@ body {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14), 0 0 0 1px rgba(6, 182, 212, 0.28);
 }
 
-/* White glassmorphic sidebar */
+/* Midnight Navy enterprise sidebar */
 .cf-sidebar {
-  background: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border-right: 1px solid #e5e7eb;
-  box-shadow: 4px 0 24px -12px rgba(15, 23, 42, 0.06);
+  background: var(--cf-sidebar-bg);
+  border-right: 1px solid var(--cf-sidebar-border);
 }
 
 /* Nav item active accent */
 .cf-nav-active {
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  background: var(--cf-primary);
   color: #ffffff;
-  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 6px 16px -4px rgba(40, 100, 239, 0.45);
 }
 
 /* Stat card icon container gradient */
@@ -720,10 +725,8 @@ body {
 
 .cf-preloader-backdrop {
   background:
-    radial-gradient(circle at 14% 16%, rgba(22, 217, 255, 0.13) 0%, transparent 44%),
-    radial-gradient(circle at 86% 20%, rgba(147, 197, 253, 0.16) 0%, transparent 46%),
-    radial-gradient(circle at 82% 84%, rgba(167, 139, 250, 0.15) 0%, transparent 48%),
-    radial-gradient(circle at 18% 82%, rgba(191, 219, 254, 0.12) 0%, transparent 44%),
+    radial-gradient(circle at 8% 10%, rgba(22, 217, 255, 0.07) 0%, transparent 32%),
+    radial-gradient(circle at 92% 90%, rgba(167, 139, 250, 0.07) 0%, transparent 34%),
     #ffffff;
   animation: cf-preloader-fade-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -780,9 +783,8 @@ body {
 .cf-preloader-progress-fill {
   background: linear-gradient(
     90deg,
-    #16D9FF 0%,
-    #075BFF 52%,
-    #8A35FF 100%
+    #2864EF 0%,
+    #06B6D4 100%
   );
   box-shadow:
     0 0 12px rgba(22, 217, 255, 0.5),
@@ -936,19 +938,10 @@ body {
   }
 }
 
-.cf-preloader-backdrop {
-  background:
-    radial-gradient(circle at 18% 18%, rgba(7, 91, 255, 0.24) 0%, transparent 45%),
-    radial-gradient(circle at 84% 82%, rgba(138, 53, 255, 0.26) 0%, transparent 48%),
-    radial-gradient(circle at 50% 45%, rgba(22, 217, 255, 0.1) 0%, transparent 56%),
-    linear-gradient(155deg, #050B2E 0%, #07164A 52%, #050B2E 100%);
-  animation: cf-preloader-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 .cf-preloader-grid {
   background-image:
-    linear-gradient(to right, rgba(22, 217, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(138, 53, 255, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(22, 217, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(167, 139, 250, 0.04) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 85% 80% at 50% 50%, black 25%, transparent 92%);
 }
@@ -1152,9 +1145,9 @@ body {
   }
 }
 
-/* Ensure no horizontal overflow */
+/* Ensure no horizontal overflow without breaking position: sticky */
 html, body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Interactive cursor-based hero heading reveal */

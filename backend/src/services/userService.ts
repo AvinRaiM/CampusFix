@@ -16,6 +16,7 @@ import type {
   CreateTeamInput,
   CreateUserInput,
   ListUsersInput,
+  UpdateTeamInput,
   UpdateUserInput,
 } from '../validators/user.schema'
 import type { Prisma } from '../generated/prisma/client'
@@ -199,6 +200,30 @@ export async function createTeam(input: CreateTeamInput): Promise<TeamDto> {
       name: input.name,
       shortName: input.shortName,
       capacity: input.capacity,
+    },
+    include: { _count: { select: { members: true } } },
+  })
+
+  return toTeamDto(team)
+}
+
+export async function updateTeam(
+  teamId: string,
+  input: UpdateTeamInput,
+): Promise<TeamDto> {
+  const existing = await prisma.team.findUnique({
+    where: { id: teamId },
+    select: { id: true },
+  })
+  if (!existing) throw ApiError.notFound('Team not found')
+
+  const team = await prisma.team.update({
+    where: { id: teamId },
+    data: {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.shortName !== undefined ? { shortName: input.shortName } : {}),
+      ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
     },
     include: { _count: { select: { members: true } } },
   })

@@ -15,6 +15,7 @@ type AuthLayoutProps = {
   title: string
   description: string
   eyebrow?: string
+  variant?: 'default' | 'staff'
   children: ReactNode
   footer?: ReactNode
 }
@@ -35,38 +36,65 @@ export default function AuthLayout({
   title,
   description,
   eyebrow,
+  variant = 'default',
   children,
   footer,
 }: AuthLayoutProps) {
+  const isStaff = variant === 'staff'
+
   return (
-<<<<<<< HEAD
     <div className="cf-ambient-bg grid min-h-dvh overflow-hidden bg-white lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-x-hidden overflow-y-auto border-r border-slate-200/80 bg-[#F7F8FC] p-8 text-[#0f172a] lg:flex lg:h-dvh lg:flex-col xl:p-10">
-        {/* Soft cyan & lavender ambient gradients over subtle light grey surface. */}
-=======
-    <div className="cf-ambient-bg grid min-h-dvh overflow-hidden lg:grid-cols-[1.05fr_1fr]">
-      <aside className="cf-sidebar relative hidden overflow-x-hidden overflow-y-auto p-8 text-white lg:flex lg:h-dvh lg:flex-col xl:p-10">
-        {/* Calm blue gradient with soft light shapes, kept low-contrast. */}
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
+      <aside
+        className={`relative hidden overflow-x-hidden overflow-y-auto border-r border-slate-200/80 p-8 text-[#0f172a] lg:flex lg:h-dvh lg:flex-col xl:p-10 ${
+          isStaff ? 'bg-[#F4F7FF]' : 'bg-[#F7F8FC]'
+        }`}
+        style={
+          isStaff
+            ? {
+                backgroundImage:
+                  'radial-gradient(ellipse 75% 60% at 8% 8%, #DDF7FF 0%, transparent 62%), radial-gradient(ellipse 70% 60% at 50% 48%, #EAF2FF 0%, transparent 68%), radial-gradient(ellipse 75% 60% at 92% 92%, #EDE7FF 0%, transparent 64%), linear-gradient(135deg, #DDF7FF 0%, #EAF2FF 48%, #EDE7FF 100%)',
+              }
+            : undefined
+        }
+      >
+        {/* Soft cyan & lavender ambient gradients over light surface. */}
         <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_12%_8%,rgba(22,217,255,0.12)_0%,transparent_60%),radial-gradient(ellipse_70%_55%_at_90%_90%,rgba(167,139,250,0.14)_0%,transparent_60%)]"
+          className={
+            isStaff
+              ? 'pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_10%_8%,rgba(22,217,255,0.18)_0%,transparent_60%),radial-gradient(ellipse_70%_55%_at_90%_90%,rgba(167,139,250,0.22)_0%,transparent_62%)]'
+              : 'pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_12%_8%,rgba(22,217,255,0.12)_0%,transparent_60%),radial-gradient(ellipse_70%_55%_at_90%_90%,rgba(167,139,250,0.14)_0%,transparent_60%)]'
+          }
           aria-hidden="true"
         />
         <div className="bg-grid absolute inset-0 opacity-35" aria-hidden="true" />
         <div
-          className="absolute -top-24 -left-24 size-96 rounded-full bg-cyan-300/20 blur-3xl"
+          className={
+            isStaff
+              ? 'absolute -top-24 -left-24 size-[26rem] rounded-full bg-[#7CE8FF]/30 blur-3xl'
+              : 'absolute -top-24 -left-24 size-96 rounded-full bg-cyan-300/20 blur-3xl'
+          }
           aria-hidden="true"
         />
         <div
-          className="absolute -right-28 -bottom-20 size-[26rem] rounded-full bg-violet-300/20 blur-3xl"
+          className={
+            isStaff
+              ? 'absolute -right-28 -bottom-20 size-[28rem] rounded-full bg-[#C4B5FD]/32 blur-3xl'
+              : 'absolute -right-28 -bottom-20 size-[26rem] rounded-full bg-violet-300/20 blur-3xl'
+          }
+          aria-hidden="true"
+        />
+        {isStaff ? (
+          <div
+            className="pointer-events-none absolute top-1/3 right-6 size-48 rounded-full bg-[#93C5FD]/25 blur-2xl"
+            aria-hidden="true"
+          />
+        ) : null}
+        <div
+          className="absolute top-1/3 right-10 size-40 rounded-full border border-cyan-500/20"
           aria-hidden="true"
         />
         <div
-          className="absolute top-1/3 right-10 size-40 rounded-full border border-cyan-500/15"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute top-1/3 right-16 size-24 rounded-full border border-violet-500/15"
+          className="absolute top-1/3 right-16 size-24 rounded-full border border-violet-500/20"
           aria-hidden="true"
         />
 
@@ -77,24 +105,15 @@ export default function AuthLayout({
         </div>
 
         <div className="relative my-auto max-w-md space-y-5 py-8">
-<<<<<<< HEAD
           <Badge className="border border-cyan-200/80 bg-white/85 text-[#0f172a] shadow-xs backdrop-blur-sm">
             <ShieldCheck className="size-3.5 text-cyan-600" />
             Smart campus maintenance
           </Badge>
 
-          <h2 className="text-2xl font-semibold tracking-tight text-balance text-[#0f172a] xl:text-3xl">
-=======
-          <Badge className="border-white/25 bg-white/15 text-white backdrop-blur-sm">
-            <ShieldCheck className="size-3.5" />
-            Smart campus maintenance
-          </Badge>
-
-          <h2 className="text-2xl font-semibold tracking-tight text-balance xl:text-3xl">
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
+          <h2 className="text-2xl font-semibold tracking-tight text-balance text-[#173B72] xl:text-3xl">
             Every campus issue, tracked to the fix.
           </h2>
-          <p className="text-sm leading-relaxed text-slate-600">
+          <p className="text-sm leading-relaxed text-[#34445B]">
             CampusFix gives students, maintenance staff, and administrators one
             shared workflow — so nothing gets lost between departments.
           </p>
@@ -111,11 +130,7 @@ export default function AuthLayout({
           </ul>
         </div>
 
-<<<<<<< HEAD
         <div className="relative mt-4 grid grid-cols-3 gap-3 border-t border-slate-200/80 pt-5">
-=======
-        <div className="relative mt-4 grid grid-cols-3 gap-3 border-t border-white/15 pt-5">
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
           {brandStats.map((stat) => (
             <div key={stat.label}>
               <p className="text-xl font-semibold tabular-nums text-[#0f172a]">
@@ -164,10 +179,10 @@ export default function AuthLayout({
                     {eyebrow}
                   </Badge>
                 ) : null}
-                <h1 className="font-heading text-2xl leading-snug font-semibold tracking-tight text-[#0f172a]">
+                <h1 className="font-heading text-2xl leading-snug font-semibold tracking-tight text-[#173B72]">
                   {title}
                 </h1>
-                <CardDescription className="leading-relaxed text-slate-600">
+                <CardDescription className="leading-relaxed text-[#64748B]">
                   {description}
                 </CardDescription>
               </CardHeader>

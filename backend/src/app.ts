@@ -25,6 +25,7 @@ app.use(
   helmet({
     // Uploaded issue photos are served cross-origin to the Vite dev server.
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }),
 )
 
@@ -68,11 +69,13 @@ function expandLocalDevOrigins(origins: string[]): string[] {
   return [...expanded]
 }
 
-const allowedOrigins = expandLocalDevOrigins(
-  env.CLIENT_ORIGIN.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
-)
+const configuredOrigins = env.CLIENT_ORIGIN.split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+
+const allowedOrigins = isProduction
+  ? configuredOrigins
+  : expandLocalDevOrigins(configuredOrigins)
 
 app.use(
   cors({
@@ -91,7 +94,16 @@ app.use(isProduction ? morgan('combined') : morgan('dev'))
 // storage; the API still returns ordinary URLs either way.
 app.use(
   '/uploads',
-  express.static(path.resolve(uploadRoot), { maxAge: '1d', fallthrough: true }),
+  express.static(path.resolve(uploadRoot), {
+    maxAge: '1d',
+    fallthrough: true,
+    dotfiles: 'deny',
+    index: false,
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Content-Security-Policy', "default-src 'none'")
+    },
+  }),
 )
 
 app.get('/', (_req, res) => {
@@ -105,15 +117,25 @@ app.get('/', (_req, res) => {
 })
 
 app.get('/api/health', async (_req, res) => {
-  await checkDatabaseConnection()
-  res.json({
-    data: {
-      status: 'ok',
-      service: 'campusfix-api',
-      time: new Date().toISOString(),
-      uptimeSeconds: Math.round(process.uptime()),
-    },
-  })
+  try {
+    await checkDatabaseConnection()
+    res.json({
+      data: {
+        status: 'ok',
+        service: 'campusfix-api',
+        database: 'connected',
+        time: new Date().toISOString(),
+        uptimeSeconds: Math.round(process.uptime()),
+      },
+    })
+  } catch {
+    res.status(503).json({
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Database connection is currently unavailable',
+      },
+    })
+  }
 })
 
 app.use('/api', apiRateLimiter, apiRouter)

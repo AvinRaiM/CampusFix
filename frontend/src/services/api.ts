@@ -734,4 +734,51 @@ export const api = {
     })
     return response.data
   },
+
+  async updateTeam(
+    id: string,
+    input: {
+      name?: string
+      shortName?: string
+      capacity?: number
+      isActive?: boolean
+    },
+  ): Promise<TeamDto> {
+    const response = await request<TeamDto>(`/teams/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: input,
+    })
+    return response.data
+  },
+
+  async updateProfile(input: {
+    fullName?: string | null
+    email?: string | null
+  }): Promise<ApiUser> {
+    const response = await request<ApiUser>('/auth/me', {
+      method: 'PATCH',
+      body: input,
+    })
+    return response.data
+  },
+
+  async changePassword(input: {
+    currentPassword: string
+    newPassword: string
+  }): Promise<{ message: string }> {
+    const response = await request<{ message: string }>('/auth/change-password', {
+      method: 'POST',
+      body: input,
+    })
+    return response.data
+  },
+
+  async claimIssue(idOrCode: string): Promise<IssueDetailDto> {
+    const response = await request<IssueDetailDto>(
+      `/issues/${encodeURIComponent(idOrCode)}/claim`,
+      { method: 'POST' },
+    )
+    emitNotificationsUpdated()
+    return response.data
+  },
 }

@@ -1,26 +1,35 @@
-<<<<<<< HEAD
-import { useState } from 'react'
-=======
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
+import { Suspense, lazy, useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Preloader from '@/components/Preloader'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import { AuthProvider, useAuth } from '@/context/AuthContext'
 import DashboardLayout from '@/layouts/DashboardLayout'
-import AdminDashboard from '@/pages/AdminDashboard'
-import AdminLogin from '@/pages/AdminLogin'
 import Home from '@/pages/Home'
-import PreloaderDemo from '@/pages/PreloaderDemo'
-import Register from '@/pages/Register'
-import ReportIssue from '@/pages/ReportIssue'
-import StaffDashboard from '@/pages/StaffDashboard'
-import StaffLogin from '@/pages/StaffLogin'
-import StudentDashboard from '@/pages/StudentDashboard'
-import StudentLogin from '@/pages/StudentLogin'
-import TrackIssue from '@/pages/TrackIssue'
+
+const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'))
+const AdminLogin = lazy(() => import('@/pages/AdminLogin'))
+const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'))
+const PreloaderDemo = lazy(() => import('@/pages/PreloaderDemo'))
+const ProfileSettings = lazy(() => import('@/pages/ProfileSettings'))
+const Register = lazy(() => import('@/pages/Register'))
+const ReportIssue = lazy(() => import('@/pages/ReportIssue'))
+const StaffDashboard = lazy(() => import('@/pages/StaffDashboard'))
+const StaffLogin = lazy(() => import('@/pages/StaffLogin'))
+const StudentDashboard = lazy(() => import('@/pages/StudentDashboard'))
+const StudentLogin = lazy(() => import('@/pages/StudentLogin'))
+const TrackIssue = lazy(() => import('@/pages/TrackIssue'))
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center p-8 text-sm text-slate-500">
+      <Loader2 className="mr-2 size-4 animate-spin text-primary" />
+      Loading workspace…
+    </div>
+  )
+}
 
 function AppRoutes() {
-<<<<<<< HEAD
   const { initializing, initError, retryInitialization, dismissInitError } =
     useAuth()
   const location = useLocation()
@@ -36,85 +45,62 @@ function AppRoutes() {
           onRetry={retryInitialization}
           onContinueAnyway={dismissInitError}
           onComplete={() => setHomePreloaderDone(true)}
-=======
-  const location = useLocation()
-  const {
-    initializing,
-    initProgress,
-    initError,
-    retryInitialization,
-    dismissInitError,
-  } = useAuth()
-
-  const skipPreloader =
-    location.pathname.startsWith('/admin') ||
-    location.pathname.startsWith('/staff')
-
-  return (
-    <>
-      {!skipPreloader ? (
-        <Preloader
-          active={initializing || Boolean(initError)}
-          progress={initProgress}
-          error={initError}
-          onRetry={retryInitialization}
-          onContinueAnyway={dismissInitError}
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
         />
       ) : null}
 
-      <Routes>
-<<<<<<< HEAD
-        <Route path="/" element={<Home ready={!showHomePreloader} />} />
-=======
-        <Route path="/" element={<Home />} />
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
-        <Route path="/login" element={<Navigate to="/student/login" replace />} />
-        <Route path="/student/login" element={<StudentLogin />} />
-        <Route path="/staff/login" element={<StaffLogin />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/register" element={<Register />} />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<Home ready={!showHomePreloader} />} />
+          <Route path="/preloader-demo" element={<PreloaderDemo />} />
+          <Route path="/login" element={<Navigate to="/student/login" replace />} />
+          <Route path="/student/login" element={<StudentLogin />} />
+          <Route path="/staff/login" element={<StaffLogin />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/register" element={<Register />} />
 
-        <Route element={<ProtectedRoute />}>
-          <Route element={<DashboardLayout />}>
-            <Route
-              path="/student"
-              element={
-                <ProtectedRoute roles={['student']}>
-                  <StudentDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute roles={['admin']}>
-                  <AdminDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/staff"
-              element={
-                <ProtectedRoute roles={['staff', 'admin']}>
-                  <StaffDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/report"
-              element={
-                <ProtectedRoute roles={['student']}>
-                  <ReportIssue />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="/track" element={<TrackIssue />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<DashboardLayout />}>
+              <Route
+                path="/student"
+                element={
+                  <ProtectedRoute roles={['student']}>
+                    <StudentDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute roles={['admin']}>
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/staff"
+                element={
+                  <ProtectedRoute roles={['staff', 'admin']}>
+                    <StaffDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/report"
+                element={
+                  <ProtectedRoute roles={['student']}>
+                    <ReportIssue />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/track" element={<TrackIssue />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/settings" element={<ProfileSettings />} />
+            </Route>
           </Route>
-        </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </>
   )
 }
@@ -122,23 +108,9 @@ function AppRoutes() {
 function App() {
   return (
     <BrowserRouter>
-<<<<<<< HEAD
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>
-=======
-      <Routes>
-        <Route path="/preloader-demo" element={<PreloaderDemo />} />
-        <Route
-          path="*"
-          element={
-            <AuthProvider>
-              <AppRoutes />
-            </AuthProvider>
-          }
-        />
-      </Routes>
->>>>>>> e1841ee9b35722a3bce1b8399408c5d65d39b657
     </BrowserRouter>
   )
 }
