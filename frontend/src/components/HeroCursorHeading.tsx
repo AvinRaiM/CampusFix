@@ -451,7 +451,7 @@ export default function HeroCursorHeading({
   }, [autoMode, completed, ready])
 
   const h1Class =
-    'font-heading text-4xl font-bold tracking-tight text-balance text-[#102A43] sm:text-5xl md:text-6xl lg:text-[4.1rem] lg:leading-[1.04]'
+    'font-heading text-4xl font-bold tracking-tight text-balance text-[#FFFFFF] sm:text-5xl md:text-6xl lg:text-[4.1rem] lg:leading-[1.04]'
 
   const autoAnimationClass =
     autoMode && ready && !motionState.reducedMotion ? 'cf-hero-enter-title' : ''
@@ -465,7 +465,7 @@ export default function HeroCursorHeading({
     >
       {/* Subtle pearl-white ambient highlight behind the interactive reveal stage */}
       <div
-        className={`pointer-events-none absolute inset-0 -z-10 rounded-3xl bg-[radial-gradient(ellipse_at_50%_45%,rgba(37,99,235,0.06),rgba(15,157,154,0.04)_52%,transparent_80%)] transition-opacity duration-500 ${
+        className={`pointer-events-none absolute inset-0 -z-10 rounded-3xl bg-[radial-gradient(ellipse_at_50%_45%,rgba(67,56,202,0.06),rgba(37,99,235,0.04)_52%,transparent_80%)] transition-opacity duration-500 ${
           !isFullyVisible && ready ? 'opacity-100' : 'opacity-0'
         }`}
         aria-hidden="true"
@@ -480,10 +480,10 @@ export default function HeroCursorHeading({
           aria-hidden="true"
         >
           <span className="cf-explore-cursor-dot relative flex size-4 items-center justify-center">
-            <span className="cf-explore-cursor-ping absolute inset-0 rounded-full bg-[#0F9D9A]/35" />
-            <span className="size-1.5 rounded-full bg-[#2563EB] shadow-[0_0_8px_rgba(15,157,154,0.65)]" />
+            <span className="cf-explore-cursor-ping absolute inset-0 rounded-full bg-[#2563EB]/35" />
+            <span className="size-1.5 rounded-full bg-[#4338CA] shadow-[0_0_8px_rgba(37,99,235,0.65)]" />
           </span>
-          <span className="text-[0.65rem] font-semibold tracking-[0.22em] text-[#64748B] uppercase">
+          <span className="text-[0.65rem] font-semibold tracking-[0.22em] text-[#94A3B8] uppercase">
             MOVE YOUR CURSOR TO EXPLORE
           </span>
         </div>
@@ -505,7 +505,7 @@ export default function HeroCursorHeading({
           <span
             ref={dotRef}
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 z-20 size-2.5 rounded-full bg-white opacity-0 ring-2 ring-[#2563EB] shadow-[0_0_12px_rgba(15,157,154,0.75)]"
+            className="pointer-events-none absolute top-0 left-0 z-20 size-2.5 rounded-full bg-white opacity-0 ring-2 ring-[#4338CA] shadow-[0_0_12px_rgba(37,99,235,0.75)]"
           />
         </>
       ) : null}
@@ -518,7 +518,7 @@ export default function HeroCursorHeading({
           ref={(el) => {
             phraseRefs.current[0] = el
           }}
-          className="text-[#102A43]"
+          className="text-[#FFFFFF]"
         >
           Campus issues,
         </span>{' '}
@@ -526,7 +526,7 @@ export default function HeroCursorHeading({
           ref={(el) => {
             phraseRefs.current[1] = el
           }}
-          className="bg-gradient-to-r from-[#2563EB] to-[#0F9D9A] bg-clip-text text-transparent"
+          className="text-[#60A5FA]"
         >
           reported and
         </span>{' '}
@@ -534,7 +534,7 @@ export default function HeroCursorHeading({
           ref={(el) => {
             phraseRefs.current[2] = el
           }}
-          className="bg-gradient-to-r from-[#0F9D9A] to-[#1D4ED8] bg-clip-text text-transparent"
+          className="bg-gradient-to-r from-[#67E8F9] to-[#818CF8] bg-clip-text text-transparent"
         >
           resolved
         </span>{' '}
@@ -542,7 +542,7 @@ export default function HeroCursorHeading({
           ref={(el) => {
             phraseRefs.current[3] = el
           }}
-          className="text-[#102A43]"
+          className="text-[#FFFFFF]"
         >
           in one place.
         </span>

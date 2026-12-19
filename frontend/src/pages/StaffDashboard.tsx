@@ -89,7 +89,7 @@ const PAGE_SIZE = 100
 const MAX_PAGES = 10
 
 const selectClassName =
-  'h-9 w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-sm text-[#111827] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-[#2864EF] focus-visible:ring-3 focus-visible:ring-[#2864EF]/20'
+  'h-9 w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-sm text-[#111827] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-[#4338CA] focus-visible:ring-3 focus-visible:ring-[#4338CA]/20'
 
 function isHighPriority(priority: Priority): boolean {
   return priority === 'High' || priority === 'Urgent'
@@ -550,7 +550,7 @@ export default function StaffDashboard() {
               <Bell className="size-4 text-[#111827]" />
               Notifications
               {unreadCount > 0 ? (
-                <Badge className="ml-0.5 bg-[#2864EF] px-1.5 py-0 text-[0.65rem] text-white">
+                <Badge className="ml-0.5 bg-[#4338CA] px-1.5 py-0 text-[0.65rem] text-white">
                   {unreadCount}
                 </Badge>
               ) : null}
@@ -603,9 +603,9 @@ export default function StaffDashboard() {
               setStatus('All')
               scrollToSection('staff-tasks-section')
             }}
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(40,100,239,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(67,56,202,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <ClipboardList className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -622,7 +622,7 @@ export default function StaffDashboard() {
             }}
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5DFB0] hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <Clock3 className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -639,7 +639,7 @@ export default function StaffDashboard() {
             }}
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9CEFA] hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <Wrench className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -653,7 +653,7 @@ export default function StaffDashboard() {
             onClick={() => navigate('/notifications')}
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BAE6F5] hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <Bell className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -667,7 +667,7 @@ export default function StaffDashboard() {
       </Card>
 
       {notifications.length > 0 ? (
-        <Card className="border-[#E2E8F0] border-l-4 border-l-[#B7791F] bg-[#FFFFFF] shadow-[0_4px_20px_rgba(23,59,114,0.06)]">
+        <Card className="border-[#E2E8F0] border-l-4 border-l-[#D97706] bg-[#FFFFFF] shadow-[0_4px_20px_rgba(23,37,84,0.06)]">
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -675,7 +675,7 @@ export default function StaffDashboard() {
                   <Bell className="size-4 text-[#111827]" />
                   Team Notifications
                   {unreadCount > 0 ? (
-                    <Badge className="bg-[#B7791F] text-white">{unreadCount} unread</Badge>
+                    <Badge className="bg-[#D97706] text-white">{unreadCount} unread</Badge>
                   ) : null}
                 </CardTitle>
                 <CardDescription className="text-[#374151]">
@@ -708,18 +708,18 @@ export default function StaffDashboard() {
               <div
                 key={notif.id}
                 className={cn(
-                  'flex flex-col justify-between rounded-xl border bg-[#FFFFFF] p-3.5 shadow-[0_2px_10px_rgba(23,59,114,0.04)]',
+                  'flex flex-col justify-between rounded-xl border bg-[#FFFFFF] p-3.5 shadow-[0_2px_10px_rgba(23,37,84,0.04)]',
                   !notif.isRead
                     ? notif.type === 'COMPLAINT_REOPENED_STAFF'
-                      ? 'border-[#F5DFB0] border-l-4 border-l-[#B7791F]'
-                      : 'border-[#BFD5F8] border-l-4 border-l-[#2864EF]'
+                      ? 'border-[#F5DFB0] border-l-4 border-l-[#D97706]'
+                      : 'border-[#BFD5F8] border-l-4 border-l-[#4338CA]'
                     : 'border-[#E2E8F0]',
                 )}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="outline" className="border-[#E2E8F0] bg-[#F3F7FF] font-mono text-[0.68rem] font-semibold text-[#2864EF]">
+                      <Badge variant="outline" className="border-[#E2E8F0] bg-[#EFF6FF] font-mono text-[0.68rem] font-semibold text-[#4338CA]">
                         {notif.issue.id}
                       </Badge>
                       <StatusBadge status={notif.issue.status} />
@@ -736,7 +736,7 @@ export default function StaffDashboard() {
                             setBusyNotifId(null)
                           }
                         }}
-                        className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#2864EF] hover:underline disabled:opacity-50"
+                        className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#4338CA] hover:underline disabled:opacity-50"
                       >
                         <Check className="size-3" />
                         Mark read
@@ -757,7 +757,7 @@ export default function StaffDashboard() {
                       setDetailLoading(true)
                       setSelectedId(notif.issue.id)
                     }}
-                    className="font-semibold text-[#2864EF] hover:underline"
+                    className="font-semibold text-[#4338CA] hover:underline"
                   >
                     Inspect complaint →
                   </button>
@@ -781,14 +781,14 @@ export default function StaffDashboard() {
                 <span className="font-semibold text-[#111827]">Completion</span>
                 <span className="text-xs font-semibold tabular-nums text-[#374151]">{completion}%</span>
               </div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-[#EEF2F8]">
-                <div className="h-full rounded-full bg-[#15966B] transition-all duration-300" style={{ width: `${completion}%` }} />
+              <div className="h-2.5 overflow-hidden rounded-full bg-[#F8FAFF]">
+                <div className="h-full rounded-full bg-[#16A34A] transition-all duration-300" style={{ width: `${completion}%` }} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3">
                 <p className="text-xs font-semibold text-[#111827]">Pending</p>
-                <p className="mt-1 text-xl font-bold tabular-nums text-[#2864EF]">{counts.open}</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-[#4338CA]">{counts.open}</p>
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3">
                 <p className="text-xs font-semibold text-[#111827]">In Progress</p>
@@ -796,7 +796,7 @@ export default function StaffDashboard() {
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3">
                 <p className="text-xs font-semibold text-[#111827]">Awaiting Confirm</p>
-                <p className="mt-1 text-xl font-bold tabular-nums text-[#087E9B]">{awaitingCount}</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-[#0891B2]">{awaitingCount}</p>
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3">
                 <p className="text-xs font-semibold text-[#111827]">High / Urgent</p>
@@ -831,21 +831,21 @@ export default function StaffDashboard() {
                     key={issue.id}
                     type="button"
                     onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }}
-                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#F3F7FF]/50"
+                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#EFF6FF]/50"
                   >
                     <div className="flex min-w-0 items-start gap-2.5">
                       <span
                         className={cn(
                           'mt-1.5 size-2 shrink-0 rounded-full',
                           issue.status === 'Closed'
-                            ? 'bg-[#15966B]'
+                            ? 'bg-[#16A34A]'
                             : issue.status === 'Awaiting Student Confirmation'
-                              ? 'bg-[#19B8C9]'
+                              ? 'bg-[#0891B2]'
                               : issue.status === 'Reopened'
                                 ? 'bg-[#D97706]'
                                 : issue.status === 'In progress'
                                   ? 'bg-[#7C3AED]'
-                                  : 'bg-[#2864EF]',
+                                  : 'bg-[#4338CA]',
                         )}
                       />
                       <div className="min-w-0">
@@ -1118,7 +1118,7 @@ export default function StaffDashboard() {
                 !selectedIssue.assignedStaffId &&
                 selectedIssue.status !== 'Closed' &&
                 selectedIssue.status !== 'Awaiting Student Confirmation' ? (
-                  <Card className="border-[#BAE6F5] border-l-4 border-l-[#087E9B] bg-[#FFFFFF]">
+                  <Card className="border-[#BAE6F5] border-l-4 border-l-[#0891B2] bg-[#FFFFFF]">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-base">Accept task</CardTitle>
                       <CardDescription>
@@ -1201,7 +1201,7 @@ export default function StaffDashboard() {
                       onChange={(event) => setCommentBody(event.target.value)}
                       rows={4}
                       maxLength={2000}
-                      className="w-full rounded-lg border border-[#D6E2F2] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111827] shadow-xs outline-none focus-visible:border-[#2864EF] focus-visible:ring-3 focus-visible:ring-[#2864EF]/20"
+                      className="w-full rounded-lg border border-[#D6E2F2] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111827] shadow-xs outline-none focus-visible:border-[#4338CA] focus-visible:ring-3 focus-visible:ring-[#4338CA]/20"
                       placeholder="Describe progress, findings, or next steps…"
                     />
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">

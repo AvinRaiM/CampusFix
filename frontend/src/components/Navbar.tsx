@@ -25,8 +25,8 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
     'rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200',
     isActive
-      ? 'bg-[#2563EB] text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.45)]'
-      : 'text-[#102A43] hover:-translate-y-0.5 hover:bg-[#EAF2FF] hover:text-[#1D4ED8]',
+      ? 'bg-[#4338CA] text-white shadow-[0_6px_16px_-6px_rgba(67,56,202,0.45)]'
+      : 'text-[#172554] hover:-translate-y-0.5 hover:bg-[#EFF6FF] hover:text-[#2563EB]',
   )
 }
 
@@ -71,7 +71,7 @@ export default function Navbar({
     >
       {isDashboard ? (
         <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#2864EF] via-[#087E9B] to-[#6941C6]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#4338CA] via-[#2563EB] to-[#8B5CF6]"
           aria-hidden="true"
         />
       ) : null}
@@ -79,7 +79,7 @@ export default function Navbar({
         className={
           isDashboard
             ? 'flex h-16 w-full items-center gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6'
-            : 'flex h-16 w-full items-center gap-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF]/95 px-3 shadow-[0_12px_36px_-14px_rgba(16,42,67,0.10)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FFFFFF]/90 sm:gap-4 sm:px-5'
+            : 'flex h-16 w-full items-center gap-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF]/95 px-3 shadow-[0_12px_36px_-14px_rgba(23,37,84,0.10)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FFFFFF]/90 sm:gap-4 sm:px-5'
         }
       >
         <Brand subtitle={isDashboard ? 'Operations console' : undefined} />
@@ -187,16 +187,19 @@ export default function Navbar({
                 asChild
                 variant="ghost"
                 size="sm"
-                className="whitespace-nowrap rounded-xl px-2.5 text-[0.7rem] text-slate-700 transition-all hover:bg-[#F7F8FC] hover:text-[#0f172a] sm:px-3.5 sm:text-sm"
+                className="rounded-xl px-2 text-[0.7rem] whitespace-nowrap text-[#172554] transition-all hover:bg-[#EFF6FF] hover:text-[#2563EB] sm:px-3.5 sm:text-sm"
               >
                 <Link to="/student/login">Sign In</Link>
               </Button>
               <Button
                 asChild
                 size="sm"
-                className="whitespace-nowrap rounded-xl border border-indigo-500/20 bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] px-3 text-[0.7rem] font-semibold text-white shadow-[0_6px_18px_-6px_rgba(79,70,229,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 sm:px-4 sm:text-sm"
+                className="rounded-xl bg-[#4338CA] px-2.5 text-[0.7rem] font-semibold whitespace-nowrap text-white shadow-[0_6px_18px_-6px_rgba(67,56,202,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3730A3] sm:px-4 sm:text-sm"
               >
-                <Link to="/register">Create Account</Link>
+                <Link to="/register">
+                  <span className="sm:hidden">Sign Up</span>
+                  <span className="hidden sm:inline">Create Account</span>
+                </Link>
               </Button>
             </>
           )}
@@ -205,7 +208,7 @@ export default function Navbar({
             type="button"
             variant="outline"
             size="icon"
-            className={isDashboard ? 'lg:hidden' : 'md:hidden'}
+            className={isDashboard ? 'shrink-0 lg:hidden' : 'shrink-0 md:hidden'}
             onClick={toggleNavigation}
             aria-expanded={isDashboard ? undefined : mobileOpen}
             aria-label={
@@ -238,6 +241,16 @@ export default function Navbar({
                 {link.label}
               </NavLink>
             ))}
+
+            {user ? (
+              <NavLink
+                to={homeForRole(user.role)}
+                className={navLinkClass}
+                onClick={() => setMobileOpen(false)}
+              >
+                Dashboard
+              </NavLink>
+            ) : null}
 
             {user ? (
               <div className="mt-2 flex items-center justify-between gap-3 border-t pt-3">

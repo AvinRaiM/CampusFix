@@ -5,22 +5,22 @@ import { cn } from '@/lib/utils'
 type AnyIssueStatus = IssueStatus | 'Resolved'
 
 const statusStyles: Record<AnyIssueStatus, string> = {
-  Open: 'bg-[#EFF4FF] text-[#173B72] ring-[#BFD5F8]',
-  'In progress': 'bg-[#F4F1FF] text-[#6941C6] ring-[#D9CEFA]',
+  Open: 'bg-amber-50 text-[#D97706] ring-amber-200',
+  'In progress': 'bg-violet-50 text-[#7C3AED] ring-violet-200',
   'Awaiting Student Confirmation':
-    'bg-[#ECFAFE] text-[#087E9B] ring-[#BAE6F5]',
-  Reopened: 'bg-[#FEF8EC] text-[#B7791F] ring-[#F5DFB0]',
-  Closed: 'bg-emerald-50 text-emerald-700 ring-emerald-200/90',
-  Resolved: 'bg-emerald-50 text-emerald-700 ring-emerald-200/90',
+    'bg-cyan-50 text-[#0891B2] ring-cyan-200',
+  Reopened: 'bg-orange-50 text-[#EA580C] ring-orange-200',
+  Closed: 'bg-green-50 text-[#16A34A] ring-green-200',
+  Resolved: 'bg-green-50 text-[#16A34A] ring-green-200',
 }
 
 const statusDotStyles: Record<AnyIssueStatus, string> = {
-  Open: 'bg-[#2864EF]',
-  'In progress': 'bg-[#6941C6]',
-  'Awaiting Student Confirmation': 'bg-[#087E9B]',
-  Reopened: 'bg-[#B7791F]',
-  Closed: 'bg-emerald-600',
-  Resolved: 'bg-emerald-600',
+  Open: 'bg-[#D97706]',
+  'In progress': 'bg-[#7C3AED]',
+  'Awaiting Student Confirmation': 'bg-[#0891B2]',
+  Reopened: 'bg-[#EA580C]',
+  Closed: 'bg-[#16A34A]',
+  Resolved: 'bg-[#16A34A]',
 }
 
 const priorityStyles: Record<Priority, string> = {

@@ -1,12 +1,8 @@
-import { useRef, useState } from 'react'
-import type { PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   ClipboardCheck,
-  GripHorizontal,
   Layers3,
   ShieldCheck,
   Wrench,
@@ -81,86 +77,293 @@ const GALLERY_SLIDES: {
   },
 ]
 
+const STICKY_TOP_OFFSET = 96
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, n))
+}
+
 export default function HorizontalFeatureGallery() {
-  const scrollerRef = useRef<HTMLDivElement | null>(null)
-  const dragStateRef = useRef<{
-    dragging: boolean
-    startX: number
-    startScrollLeft: number
-  }>({ dragging: false, startX: 0, startScrollLeft: 0 })
+  const runwayRef = useRef<HTMLDivElement | null>(null)
+  const stickyRef = useRef<HTMLDivElement | null>(null)
+  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  const progressBarRef = useRef<HTMLDivElement | null>(null)
+
+  const maxTranslateRef = useRef(0)
+  const runwayHeightRef = useRef<number | null>(null)
 
   const [activeIndex, setActiveIndex] = useState(0)
-  const [draggingUi, setDraggingUi] = useState(false)
+  const [runwayHeight, setRunwayHeight] = useState<number | undefined>(undefined)
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false,
+  )
 
-  const scrollToSlide = (idx: number) => {
-    const clamped = Math.max(0, Math.min(GALLERY_SLIDES.length - 1, idx))
-    setActiveIndex(clamped)
-    const el = scrollerRef.current
-    if (!el) return
-    const child = el.children[clamped] as HTMLElement | undefined
-    if (child) {
-      el.scrollTo({
-        left: child.offsetLeft,
-        behavior: 'smooth',
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => setReducedMotion(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+
+  const applyTransform = useCallback(() => {
+    const runwayEl = runwayRef.current
+    const trackEl = trackRef.current
+    if (!runwayEl || !trackEl) return
+
+    const maxTranslate = maxTranslateRef.current
+    if (maxTranslate <= 0) {
+      trackEl.style.transform = 'translate3d(0, 0, 0)'
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = 'scaleX(0)'
+      }
+      setActiveIndex(0)
+      return
+    }
+
+    const rect = runwayEl.getBoundingClientRect()
+    const totalScrollable = Math.max(1, runwayEl.offsetHeight - (stickyRef.current?.offsetHeight ?? 480) - 48)
+    const scrolled = clamp(STICKY_TOP_OFFSET - rect.top, 0, totalScrollable)
+    const progress = clamp(scrolled / totalScrollable, 0, 1)
+    const translateX = progress * maxTranslate
+
+    trackEl.style.transform = `translate3d(-${translateX.toFixed(1)}px, 0, 0)`
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`
+    }
+
+    const nextIdx = Math.min(
+      GALLERY_SLIDES.length - 1,
+      Math.round(progress * (GALLERY_SLIDES.length - 1)),
+    )
+    setActiveIndex((prev) => (prev === nextIdx ? prev : nextIdx))
+  }, [])
+
+  useEffect(() => {
+    if (reducedMotion) return
+    const runwayEl = runwayRef.current
+    const stickyEl = stickyRef.current
+    const viewportEl = viewportRef.current
+    const trackEl = trackRef.current
+    if (!runwayEl || !stickyEl || !viewportEl || !trackEl) return
+
+    let rafId = 0
+
+    const measure = () => {
+      const maxTranslate = Math.max(0, trackEl.scrollWidth - viewportEl.clientWidth)
+      maxTranslateRef.current = maxTranslate
+
+      const stickyHeight = stickyEl.offsetHeight
+      const desiredHeight = Math.ceil(stickyHeight + maxTranslate + 48)
+
+      if (runwayHeightRef.current !== desiredHeight) {
+        runwayHeightRef.current = desiredHeight
+        setRunwayHeight(desiredHeight)
+      }
+
+      applyTransform()
+    }
+
+    const scheduleSync = () => {
+      if (rafId) return
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0
+        applyTransform()
       })
     }
-  }
 
-  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'touch') return
-    const target = event.target as HTMLElement | null
-    if (target?.closest('a, button')) return
-    const el = scrollerRef.current
-    if (!el) return
-    dragStateRef.current = {
-      dragging: true,
-      startX: event.clientX,
-      startScrollLeft: el.scrollLeft,
+    measure()
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => measure())
+        : null
+    resizeObserver?.observe(viewportEl)
+    resizeObserver?.observe(trackEl)
+
+    window.addEventListener('scroll', scheduleSync, { passive: true })
+    window.addEventListener('resize', measure, { passive: true })
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId)
+      resizeObserver?.disconnect()
+      window.removeEventListener('scroll', scheduleSync)
+      window.removeEventListener('resize', measure)
     }
-    setDraggingUi(true)
-    el.setPointerCapture(event.pointerId)
-  }
+  }, [reducedMotion, applyTransform])
 
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!dragStateRef.current.dragging) return
-    const el = scrollerRef.current
-    if (!el) return
-    const delta = event.clientX - dragStateRef.current.startX
-    el.scrollLeft = dragStateRef.current.startScrollLeft - delta
-  }
+  const scrollToSlide = useCallback(
+    (idx: number) => {
+      const clamped = clamp(idx, 0, GALLERY_SLIDES.length - 1)
+      setActiveIndex(clamped)
 
-  const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
-    if (!dragStateRef.current.dragging) return
-    dragStateRef.current.dragging = false
-    setDraggingUi(false)
-    const el = scrollerRef.current
-    if (el && el.hasPointerCapture(event.pointerId)) {
-      el.releasePointerCapture(event.pointerId)
-    }
-    handleScrollSync()
-  }
+      if (reducedMotion) return
+      const runwayEl = runwayRef.current
+      const stickyEl = stickyRef.current
+      if (!runwayEl || !stickyEl) return
 
-  const handleScrollSync = () => {
-    const el = scrollerRef.current
-    if (!el) return
-    const center = el.scrollLeft + el.clientWidth * 0.35
-    let bestIdx = 0
-    let bestDist = Number.POSITIVE_INFINITY
-    for (let i = 0; i < el.children.length; i += 1) {
-      const child = el.children[i] as HTMLElement
-      const dist = Math.abs(child.offsetLeft - center + child.offsetWidth * 0.25)
-      if (dist < bestDist) {
-        bestDist = dist
-        bestIdx = i
+      const progress = clamped / Math.max(1, GALLERY_SLIDES.length - 1)
+      const totalScrollable = Math.max(1, runwayEl.offsetHeight - stickyEl.offsetHeight - 48)
+      const runwayTop = runwayEl.getBoundingClientRect().top + window.scrollY
+      const targetY = runwayTop - STICKY_TOP_OFFSET + progress * totalScrollable
+
+      window.scrollTo({ top: targetY, behavior: 'smooth' })
+    },
+    [reducedMotion],
+  )
+
+  const renderCardContent = (slide: (typeof GALLERY_SLIDES)[number]) => (
+    <article
+      key={slide.id}
+      className={
+        reducedMotion
+          ? 'flex flex-col justify-between rounded-3xl border border-[rgba(148,163,184,0.25)] bg-[#1E2B4A] p-6 shadow-[0_18px_46px_-22px_rgba(0,0,0,0.5)]'
+          : 'flex w-[82vw] max-w-[460px] shrink-0 flex-col justify-between rounded-3xl border border-[rgba(148,163,184,0.25)] bg-[#1E2B4A] p-6 shadow-[0_18px_46px_-22px_rgba(0,0,0,0.5)] transition-colors duration-300 hover:border-[#06B6D4]/60 sm:w-[430px] lg:w-[460px]'
       }
-    }
-    setActiveIndex(bestIdx)
-  }
+    >
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="rounded-full border border-[#60A5FA]/25 bg-[#172554] px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-[#60A5FA] uppercase">
+            {slide.indexLabel} · {slide.tag}
+          </span>
+          <span className="size-2 rounded-full bg-[#06B6D4]" />
+        </div>
 
-  return (
-    <div className="space-y-5">
-      {/* Top interactive navigation pills & drag hint */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-heading mt-4 text-lg font-bold text-[#FFFFFF]">
+          {slide.title}
+        </h3>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
+          {slide.summary}
+        </p>
+
+        {/* Dedicated slide preview visual */}
+        <div className="mt-5 rounded-2xl border border-[rgba(148,163,184,0.2)] bg-[#172554]/80 p-4">
+          {slide.id === 'student' ? (
+            <div className="flex items-center gap-4">
+              <PortalIllustration3D role="student" />
+              <div className="flex-1 space-y-2 text-xs">
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#243456] px-3 py-2 shadow-xs">
+                  <span className="font-semibold text-[#FFFFFF]">
+                    Submit Issue
+                  </span>
+                  <span className="text-[0.65rem] font-semibold text-[#67E8F9]">
+                    Photo + Room
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#243456] px-3 py-2 shadow-xs">
+                  <span className="font-semibold text-[#FFFFFF]">
+                    Status Timeline
+                  </span>
+                  <span className="text-[0.65rem] font-semibold text-[#34D399]">
+                    Confirmed
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {slide.id === 'staff' ? (
+            <div className="flex items-center gap-4">
+              <PortalIllustration3D role="staff" />
+              <div className="flex-1 space-y-2 text-xs">
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#243456] px-3 py-2 shadow-xs">
+                  <span className="flex items-center gap-1.5 font-semibold text-[#FFFFFF]">
+                    <Wrench className="size-3.5 text-[#F4B942]" />
+                    Assigned Queue
+                  </span>
+                  <span className="text-[0.65rem] font-semibold text-[#60A5FA]">
+                    Prioritized
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#243456] px-3 py-2 shadow-xs">
+                  <span className="font-semibold text-[#FFFFFF]">
+                    Resolution Update
+                  </span>
+                  <span className="text-[0.65rem] font-semibold text-[#C4B5FD]">
+                    Field Notes
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {slide.id === 'admin' ? (
+            <div className="flex items-center gap-4">
+              <PortalIllustration3D role="admin" />
+              <div className="flex-1 space-y-2 text-xs">
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#243456] px-3 py-2 shadow-xs">
+                  <span className="flex items-center gap-1.5 font-semibold text-[#FFFFFF]">
+                    <ShieldCheck className="size-3.5 text-[#60A5FA]" />
+                    Team Dispatch
+                  </span>
+                  <span className="text-[0.65rem] font-semibold text-[#60A5FA]">
+                    Role Control
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#243456] px-3 py-2 shadow-xs">
+                  <span className="font-semibold text-[#FFFFFF]">
+                    Campus Analytics
+                  </span>
+                  <span className="text-[0.65rem] font-semibold text-[#67E8F9]">
+                    Overview
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {slide.id === 'classroom' ? (
+            <div className="flex max-h-44 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#243456]/70 p-2">
+              <div className="scale-90">
+                <CtaCampusMiniScene />
+              </div>
+            </div>
+          ) : null}
+
+          {slide.id === 'workflow' ? (
+            <div className="grid grid-cols-2 gap-2 text-[0.7rem] font-semibold text-[#FFFFFF]">
+              {[
+                { label: '01 Report', icon: ClipboardCheck },
+                { label: '02 Assign', icon: Layers3 },
+                { label: '03 Repair', icon: Wrench },
+                { label: '04 Confirm', icon: CheckCircle2 },
+              ].map((st) => {
+                const StIcon = st.icon
+                return (
+                  <div
+                    key={st.label}
+                    className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#243456] px-2.5 py-2 shadow-xs"
+                  >
+                    <StIcon className="size-3.5 text-[#60A5FA]" />
+                    <span>{st.label}</span>
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {slide.to && slide.cta ? (
+        <div className="mt-5 flex items-center justify-end border-t border-white/10 pt-3">
+          <Link
+            to={slide.to}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#60A5FA] transition-colors hover:text-[#67E8F9]"
+          >
+            {slide.cta}
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      ) : null}
+    </article>
+  )
+
+  if (reducedMotion) {
+    return (
+      <div className="space-y-5">
         <div className="flex flex-wrap gap-1.5">
           {GALLERY_SLIDES.map((slide, idx) => {
             const active = idx === activeIndex
@@ -171,8 +374,8 @@ export default function HorizontalFeatureGallery() {
                 onClick={() => scrollToSlide(idx)}
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                   active
-                    ? 'bg-gradient-to-r from-[#2563EB] to-[#0F9D9A] text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.45)]'
-                    : 'border border-[#E2E8F0] bg-[#FFFFFF] text-[#102A43] hover:border-[#0F9D9A] hover:bg-[#EAF2FF]'
+                    ? 'bg-[#4338CA] text-white shadow-[0_6px_16px_-6px_rgba(67,56,202,0.45)]'
+                    : 'border border-[#E2E8F0] bg-[#FFFFFF] text-[#172554] hover:border-[#2563EB] hover:bg-[#EFF6FF]'
                 }`}
               >
                 <span className="mr-1.5 opacity-75">{slide.indexLabel}</span>
@@ -182,186 +385,69 @@ export default function HorizontalFeatureGallery() {
             )
           })}
         </div>
-
-        <div className="flex items-center gap-2">
-          <span className="hidden items-center gap-1.5 text-[0.7rem] font-medium text-[#64748B] md:inline-flex">
-            <GripHorizontal className="size-3.5 text-[#2563EB]" />
-            Drag or scroll horizontally
-          </span>
-          <button
-            type="button"
-            onClick={() => scrollToSlide(activeIndex - 1)}
-            disabled={activeIndex === 0}
-            aria-label="Previous feature preview"
-            className="flex size-8 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] text-[#102A43] transition-colors hover:border-[#0F9D9A] hover:bg-[#EAF2FF] disabled:opacity-40"
-          >
-            <ChevronLeft className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSlide(activeIndex + 1)}
-            disabled={activeIndex === GALLERY_SLIDES.length - 1}
-            aria-label="Next feature preview"
-            className="flex size-8 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] text-[#102A43] transition-colors hover:border-[#0F9D9A] hover:bg-[#EAF2FF] disabled:opacity-40"
-          >
-            <ChevronRight className="size-4" />
-          </button>
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {GALLERY_SLIDES.map(renderCardContent)}
         </div>
       </div>
+    )
+  }
 
-      {/* Horizontal pointer-draggable track */}
+  return (
+    <div
+      ref={runwayRef}
+      style={runwayHeight ? { height: `${runwayHeight}px` } : undefined}
+      className="relative"
+    >
       <div
-        ref={scrollerRef}
-        onScroll={handleScrollSync}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        className={`flex gap-5 overflow-x-auto pb-4 [scrollbar-width:thin] ${
-          draggingUi
-            ? 'cursor-grabbing select-none'
-            : 'cursor-grab snap-x snap-mandatory'
-        }`}
+        ref={stickyRef}
+        className="sticky top-24 space-y-5 py-2"
       >
-        {GALLERY_SLIDES.map((slide) => (
-          <article
-            key={slide.id}
-            className="flex w-[84vw] shrink-0 snap-start flex-col justify-between rounded-3xl border border-[#E2E8F0] bg-white/92 p-6 shadow-[0_18px_46px_-22px_rgba(16,42,67,0.16)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#0F9D9A]/60 sm:w-[430px] lg:w-[460px]"
+        {/* Synchronized navigation pills (no manual horizontal scroll hints or arrows) */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {GALLERY_SLIDES.map((slide, idx) => {
+              const active = idx === activeIndex
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => scrollToSlide(idx)}
+                  aria-pressed={active}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
+                    active
+                      ? 'bg-[#4338CA] text-white shadow-[0_6px_16px_-6px_rgba(67,56,202,0.45)]'
+                      : 'border border-[#E2E8F0] bg-[#FFFFFF] text-[#172554] hover:border-[#2563EB] hover:bg-[#EFF6FF]'
+                  }`}
+                >
+                  <span className="mr-1.5 opacity-75">{slide.indexLabel}</span>
+                  <span className="hidden sm:inline">
+                    {slide.title.replace(' Preview', '')}
+                  </span>
+                  <span className="sm:hidden">{slide.title.split(' ')[0]}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              ref={progressBarRef}
+              className="h-full origin-left rounded-full bg-gradient-to-r from-[#06B6D4] via-[#2563EB] to-[#8B5CF6] will-change-transform"
+              style={{ transform: 'scaleX(0)' }}
+            />
+          </div>
+        </div>
+
+        {/* Scroll-driven horizontal track (clipped, no scrollbar) */}
+        <div ref={viewportRef} className="overflow-hidden">
+          <div
+            ref={trackRef}
+            className="flex w-max gap-5 will-change-transform"
+            style={{ transform: 'translate3d(0, 0, 0)' }}
           >
-            <div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="rounded-full bg-[#EAF2FF] px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-[#2563EB] uppercase">
-                  {slide.indexLabel} · {slide.tag}
-                </span>
-                <span className="size-2 rounded-full bg-[#0F9D9A]" />
-              </div>
-
-              <h3 className="font-heading mt-4 text-lg font-bold text-[#102A43]">
-                {slide.title}
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#64748B]">
-                {slide.summary}
-              </p>
-
-              {/* Dedicated slide preview visual */}
-              <div className="mt-5 rounded-2xl border border-[#2563EB]/12 bg-[#EAF2FF]/80 p-4">
-                {slide.id === 'student' ? (
-                  <div className="flex items-center gap-4">
-                    <PortalIllustration3D role="student" />
-                    <div className="flex-1 space-y-2 text-xs">
-                      <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 shadow-xs">
-                        <span className="font-semibold text-[#102A43]">
-                          Submit Issue
-                        </span>
-                        <span className="text-[0.65rem] font-semibold text-[#0F9D9A]">
-                          Photo + Room
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 shadow-xs">
-                        <span className="font-semibold text-[#102A43]">
-                          Status Timeline
-                        </span>
-                        <span className="text-[0.65rem] font-semibold text-emerald-600">
-                          Confirmed
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {slide.id === 'staff' ? (
-                  <div className="flex items-center gap-4">
-                    <PortalIllustration3D role="staff" />
-                    <div className="flex-1 space-y-2 text-xs">
-                      <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 shadow-xs">
-                        <span className="flex items-center gap-1.5 font-semibold text-[#102A43]">
-                          <Wrench className="size-3.5 text-[#F4B942]" />
-                          Assigned Queue
-                        </span>
-                        <span className="text-[0.65rem] font-semibold text-[#2563EB]">
-                          Prioritized
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 shadow-xs">
-                        <span className="font-semibold text-[#102A43]">
-                          Resolution Update
-                        </span>
-                        <span className="text-[0.65rem] font-semibold text-[#1D4ED8]">
-                          Field Notes
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {slide.id === 'admin' ? (
-                  <div className="flex items-center gap-4">
-                    <PortalIllustration3D role="admin" />
-                    <div className="flex-1 space-y-2 text-xs">
-                      <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 shadow-xs">
-                        <span className="flex items-center gap-1.5 font-semibold text-[#102A43]">
-                          <ShieldCheck className="size-3.5 text-[#1D4ED8]" />
-                          Team Dispatch
-                        </span>
-                        <span className="text-[0.65rem] font-semibold text-[#2563EB]">
-                          Role Control
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 shadow-xs">
-                        <span className="font-semibold text-[#102A43]">
-                          Campus Analytics
-                        </span>
-                        <span className="text-[0.65rem] font-semibold text-[#0F9D9A]">
-                          Overview
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {slide.id === 'classroom' ? (
-                  <div className="flex max-h-44 items-center justify-center overflow-hidden rounded-xl bg-white/80 p-2">
-                    <div className="scale-90">
-                      <CtaCampusMiniScene />
-                    </div>
-                  </div>
-                ) : null}
-
-                {slide.id === 'workflow' ? (
-                  <div className="grid grid-cols-2 gap-2 text-[0.7rem] font-semibold text-[#102A43]">
-                    {[
-                      { label: '01 Report', icon: ClipboardCheck },
-                      { label: '02 Assign', icon: Layers3 },
-                      { label: '03 Repair', icon: Wrench },
-                      { label: '04 Confirm', icon: CheckCircle2 },
-                    ].map((st) => {
-                      const StIcon = st.icon
-                      return (
-                        <div
-                          key={st.label}
-                          className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-xs"
-                        >
-                          <StIcon className="size-3.5 text-[#2563EB]" />
-                          <span>{st.label}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-
-            {slide.to && slide.cta ? (
-              <Link
-                to={slide.to}
-                className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] transition-colors hover:text-[#1D4ED8]"
-              >
-                {slide.cta}
-                <ArrowRight className="size-3.5" />
-              </Link>
-            ) : null}
-          </article>
-        ))}
+            {GALLERY_SLIDES.map(renderCardContent)}
+          </div>
+        </div>
       </div>
     </div>
   )

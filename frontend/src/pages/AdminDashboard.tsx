@@ -708,11 +708,11 @@ export default function AdminDashboard() {
     .slice(0, 6)
 
   const donutSegments = [
-    { label: 'Pending', value: counts.open, color: '#2864EF', dotClass: 'bg-[#2864EF]' },
+    { label: 'Pending', value: counts.open, color: '#4338CA', dotClass: 'bg-[#4338CA]' },
     { label: 'In Progress', value: counts.inProgress, color: '#7C3AED', dotClass: 'bg-[#7C3AED]' },
-    { label: 'Awaiting Confirmation', value: awaitingCount, color: '#19B8C9', dotClass: 'bg-[#19B8C9]' },
+    { label: 'Awaiting Confirmation', value: awaitingCount, color: '#0891B2', dotClass: 'bg-[#0891B2]' },
     { label: 'Reopened', value: reopenedCount, color: '#D97706', dotClass: 'bg-[#D97706]' },
-    { label: 'Closed', value: closedCount, color: '#15966B', dotClass: 'bg-[#15966B]' },
+    { label: 'Closed', value: closedCount, color: '#16A34A', dotClass: 'bg-[#16A34A]' },
   ]
 
   const categoryDistribution = distribution(issues, (issue) => issue.category)
@@ -1045,7 +1045,7 @@ export default function AdminDashboard() {
               <Bell className="size-4 text-[#111827]" />
               Notifications
               {unreadCount > 0 ? (
-                <Badge className="ml-0.5 bg-[#2864EF] px-1.5 py-0 text-[0.65rem] text-white">
+                <Badge className="ml-0.5 bg-[#4338CA] px-1.5 py-0 text-[0.65rem] text-white">
                   {unreadCount}
                 </Badge>
               ) : null}
@@ -1101,9 +1101,9 @@ export default function AdminDashboard() {
               setCreateStaffError(null)
               setCreateStaffOpen(true)
             }}
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(40,100,239,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(67,56,202,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <UserPlus className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -1120,7 +1120,7 @@ export default function AdminDashboard() {
             }}
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BAE6F5] hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <Building2 className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -1137,7 +1137,7 @@ export default function AdminDashboard() {
             }}
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9CEFA] hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <Users className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -1153,7 +1153,7 @@ export default function AdminDashboard() {
             onClick={() => scrollToSection('admin-teams-section')}
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5DFB0] hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <Wrench className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -1169,7 +1169,7 @@ export default function AdminDashboard() {
             onClick={() => scrollToSection('admin-complaints-section')}
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-[0_6px_18px_rgba(21,150,107,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <ClipboardList className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -1260,8 +1260,8 @@ export default function AdminDashboard() {
                       <span className="font-semibold text-[#111827]">{team.team}</span>
                       <span className="tabular-nums text-[#374151]">{team.assigned}/{team.capacity} ({percent}%)</span>
                     </div>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-[#EEF2F8]">
-                      <div className={cn('h-full rounded-full transition-all duration-300', percent >= 80 ? 'bg-rose-500' : percent >= 60 ? 'bg-[#D97706]' : 'bg-[#2864EF]')} style={{ width: `${percent}%` }} />
+                    <div className="h-2.5 overflow-hidden rounded-full bg-[#F8FAFF]">
+                      <div className={cn('h-full rounded-full transition-all duration-300', percent >= 80 ? 'bg-rose-500' : percent >= 60 ? 'bg-[#D97706]' : 'bg-[#4338CA]')} style={{ width: `${percent}%` }} />
                     </div>
                   </div>
                 )
@@ -1282,7 +1282,7 @@ export default function AdminDashboard() {
           <CardContent className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
               <p className="text-xs font-semibold text-[#111827]">Resolution Rate</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#15966B]">{resolutionRate}%</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#16A34A]">{resolutionRate}%</p>
               <p className="mt-0.5 text-[0.7rem] text-[#64748B]">{closedCount} closed of {counts.total} total</p>
             </div>
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
@@ -1292,7 +1292,7 @@ export default function AdminDashboard() {
             </div>
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
               <p className="text-xs font-semibold text-[#111827]">Active Maintenance Staff</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#2864EF]">{activeStaffCount}</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#4338CA]">{activeStaffCount}</p>
               <p className="mt-0.5 text-[0.7rem] text-[#64748B]">Across {teams.filter((t) => t.isActive).length} active teams</p>
             </div>
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
@@ -1321,7 +1321,7 @@ export default function AdminDashboard() {
             ) : (
               <div className="space-y-2">
                 {pendingAttention.slice(0, 6).map((issue) => (
-                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] border-l-4 border-l-rose-500 bg-[#FFFFFF] p-3 text-left shadow-xs transition-colors hover:border-[#BFD5F8] hover:bg-[#F3F7FF]/50">
+                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] border-l-4 border-l-rose-500 bg-[#FFFFFF] p-3 text-left shadow-xs transition-colors hover:border-[#BFD5F8] hover:bg-[#EFF6FF]/50">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[#111827]">{issue.id} · {issue.title}</p>
                       <p className="truncate text-xs text-[#374151]">{issue.location} · {localUpdated(issue)}</p>
@@ -1347,20 +1347,20 @@ export default function AdminDashboard() {
             ) : (
               <div className="space-y-2.5">
                 {recentIssues.map((issue) => (
-                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#F3F7FF]/50">
+                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#EFF6FF]/50">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <span
                         className={cn(
                           'mt-1.5 size-2 shrink-0 rounded-full',
                           issue.status === 'Closed'
-                            ? 'bg-[#15966B]'
+                            ? 'bg-[#16A34A]'
                             : issue.status === 'Awaiting Student Confirmation'
-                              ? 'bg-[#19B8C9]'
+                              ? 'bg-[#0891B2]'
                               : issue.status === 'Reopened'
                                 ? 'bg-[#D97706]'
                                 : issue.status === 'In progress'
                                   ? 'bg-[#7C3AED]'
-                                  : 'bg-[#2864EF]',
+                                  : 'bg-[#4338CA]',
                         )}
                       />
                       <div className="min-w-0">
@@ -2140,7 +2140,7 @@ export default function AdminDashboard() {
                 type="checkbox"
                 checked={editTeamForm.isActive}
                 onChange={(event) => setEditTeamForm((s) => ({ ...s, isActive: event.target.checked }))}
-                className="size-4 rounded border-[#D6E2F2] accent-[#2864EF]"
+                className="size-4 rounded border-[#D6E2F2] accent-[#4338CA]"
               />
               Team is active
             </label>

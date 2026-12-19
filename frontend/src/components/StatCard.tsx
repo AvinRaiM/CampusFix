@@ -38,12 +38,12 @@ const trendIcons = {
 }
 
 const toneBarStyles: Record<StatTone, string> = {
-  primary: 'from-[#2864EF] to-[#087E9B]',
+  primary: 'from-[#4338CA] to-[#2563EB]',
   amber: 'from-[#D97706] to-[#F59E0B]',
-  emerald: 'from-[#059669] to-[#10B981]',
-  rose: 'from-[#E11D48] to-[#F43F5E]',
-  violet: 'from-[#6941C6] to-[#8B5CF6]',
-  cyan: 'from-[#087E9B] to-[#19B8C9]',
+  emerald: 'from-[#16A34A] to-[#22C55E]',
+  rose: 'from-[#EA580C] to-[#F97316]',
+  violet: 'from-[#7C3AED] to-[#8B5CF6]',
+  cyan: 'from-[#0891B2] to-[#06B6D4]',
 }
 
 const toneGlowStyles: Record<StatTone, string> = {

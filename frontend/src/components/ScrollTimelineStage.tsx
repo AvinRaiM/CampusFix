@@ -441,15 +441,15 @@ export function ScrollTimelineStage({
               x2="100%"
               y2="100%"
             >
-              <stop offset="0%" stopColor="#0F9D9A" />
-              <stop offset="45%" stopColor="#2563EB" />
-              <stop offset="80%" stopColor="#1D4ED8" />
-              <stop offset="100%" stopColor="#0F9D9A" />
+              <stop offset="0%" stopColor="#2563EB" />
+              <stop offset="45%" stopColor="#4338CA" />
+              <stop offset="80%" stopColor="#06B6D4" />
+              <stop offset="100%" stopColor="#2563EB" />
             </linearGradient>
             <radialGradient id={`${uid}-tip-glow`} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#0F9D9A" stopOpacity="0.75" />
+              <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.72" />
               <stop offset="55%" stopColor="#2563EB" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#2563EB" stopOpacity="0" />
+              <stop offset="100%" stopColor="#4338CA" stopOpacity="0" />
             </radialGradient>
           </defs>
 
@@ -469,8 +469,8 @@ export function ScrollTimelineStage({
           <path
             ref={glowPathRef}
             fill="none"
-            stroke="#0F9D9A"
-            strokeOpacity="0.32"
+            stroke="#2563EB"
+            strokeOpacity="0.28"
             strokeWidth="10"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -496,20 +496,20 @@ export function ScrollTimelineStage({
           <circle
             ref={accentSparkRef}
             r="2.4"
-            fill="#1D4ED8"
+            fill="#8B5CF6"
             style={{ opacity: 0 }}
           />
           <circle
             ref={trailSparkRef}
             r="2.8"
-            fill="#F4B942"
+            fill="#06B6D4"
             style={{ opacity: 0 }}
           />
           <circle
             ref={leadCoreRef}
             r="4.4"
-            fill="#F8FAFC"
-            stroke="#0F9D9A"
+            fill="#FFFFFF"
+            stroke="#4338CA"
             strokeWidth="2"
             style={{ opacity: 0 }}
           />
@@ -530,6 +530,7 @@ type TimelineSectionProps = {
   className?: string
   nodeLabel?: string
   nodeOffsetClass?: string
+  dark?: boolean
 }
 
 export function TimelineSection({
@@ -541,6 +542,7 @@ export function TimelineSection({
   className,
   nodeLabel,
   nodeOffsetClass = 'top-14 md:top-18',
+  dark = false,
 }: TimelineSectionProps) {
   const ctx = useContext(TimelineContext)
   const sectionRef = useRef<HTMLElement | null>(null)
@@ -578,8 +580,8 @@ export function TimelineSection({
           className={cn(
             'relative',
             isRight
-              ? 'pr-8 pl-2 sm:pr-12 sm:pl-0 md:pr-16'
-              : 'pr-2 pl-8 sm:pr-0 sm:pl-12 md:pl-16',
+              ? 'pr-10 pl-2 sm:pr-14 sm:pl-0 md:pr-20'
+              : 'pr-2 pl-10 sm:pr-0 sm:pl-14 md:pl-20',
           )}
         >
           {/* Glowing alternating node + numbered badge + directional inward arrow */}
@@ -602,7 +604,14 @@ export function TimelineSection({
               <span className="cf-story-node-core size-2 rounded-full" />
             </span>
 
-            <span className="hidden rounded-md border border-[#E2E8F0] bg-[#FFFFFF]/95 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-wider text-[#102A43] shadow-xs md:inline-block">
+            <span
+              className={cn(
+                'hidden rounded-md border px-1.5 py-0.5 text-[0.58rem] font-bold tracking-wider shadow-xs md:inline-block',
+                dark
+                  ? 'border-white/20 bg-[#1E293B] text-[#E2E8F0]'
+                  : 'border-[#E2E8F0] bg-[#FFFFFF]/95 text-[#172554]',
+              )}
+            >
               {badgeNumber}
             </span>
 
@@ -611,6 +620,7 @@ export function TimelineSection({
               viewBox="0 0 20 10"
               className={cn(
                 'cf-story-node-arrow hidden h-2.5 w-4 sm:block',
+                dark && 'text-[#67E8F9]',
                 isRight && 'rotate-180',
               )}
             >

@@ -31,19 +31,19 @@ export default function PageHeader({
     >
       <div className="min-w-0 space-y-1.5">
         {eyebrow ? (
-          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D6E2F2] bg-[#F3F7FF] px-3 py-0.5 text-[0.68rem] font-semibold tracking-[0.14em] text-[#2864EF] uppercase">
-            <span className="size-1.5 rounded-full bg-[#087E9B]" aria-hidden="true" />
+          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E2E8F0] bg-[#EFF6FF] px-3 py-0.5 text-[0.68rem] font-semibold tracking-[0.14em] text-[#4338CA] uppercase">
+            <span className="size-1.5 rounded-full bg-[#2563EB]" aria-hidden="true" />
             {eyebrow}
           </p>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2.5">
           {Icon ? (
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#F3F7FF] text-[#2864EF] ring-1 ring-[#E2EAF5]">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <Icon className="size-4.5" />
             </span>
           ) : null}
-          <h1 className="text-2xl font-semibold tracking-tight text-balance text-[#173B72] md:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance text-[#172554] md:text-3xl">
             {title}
           </h1>
           {demo ? (
@@ -64,7 +64,9 @@ export default function PageHeader({
       </div>
 
       {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
+          {actions}
+        </div>
       ) : null}
     </header>
   )

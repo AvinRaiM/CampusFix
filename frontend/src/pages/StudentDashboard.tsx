@@ -271,7 +271,7 @@ export default function StudentDashboard() {
               <Bell className="size-4 text-[#111827]" />
               Notifications
               {unreadCount > 0 ? (
-                <Badge className="ml-0.5 bg-[#2864EF] px-1.5 py-0 text-[0.65rem] text-white">
+                <Badge className="ml-0.5 bg-[#4338CA] px-1.5 py-0 text-[0.65rem] text-white">
                   {unreadCount}
                 </Badge>
               ) : null}
@@ -358,9 +358,9 @@ export default function StudentDashboard() {
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Link
             to="/report"
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(40,100,239,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(67,56,202,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <PlusCircle className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -374,7 +374,7 @@ export default function StudentDashboard() {
             onClick={() => scrollToSection('student-complaints-section')}
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9CEFA] hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <ClipboardList className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -387,7 +387,7 @@ export default function StudentDashboard() {
             to="/track"
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BAE6F5] hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <Search className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -400,7 +400,7 @@ export default function StudentDashboard() {
             to="/notifications"
             className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5DFB0] hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F8] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
               <Bell className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -442,7 +442,7 @@ export default function StudentDashboard() {
       ) : null}
 
       {awaitingVerification.length > 0 ? (
-        <Card className="border-[#BAE6F5] border-l-4 border-l-[#087E9B] bg-[#FFFFFF] shadow-[0_4px_20px_rgba(23,59,114,0.06)]">
+        <Card className="border-[#BAE6F5] border-l-4 border-l-[#0891B2] bg-[#FFFFFF] shadow-[0_4px_20px_rgba(23,37,84,0.06)]">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#111827]">
               <Bell className="size-4 text-[#111827]" />
@@ -455,10 +455,10 @@ export default function StudentDashboard() {
           </CardHeader>
           <CardContent className="space-y-3">
             {awaitingVerification.map((issue) => (
-              <div key={issue.id} className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 shadow-[0_2px_10px_rgba(23,59,114,0.04)]">
+              <div key={issue.id} className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 shadow-[0_2px_10px_rgba(23,37,84,0.04)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="border-[#E2E8F0] bg-[#F3F7FF] font-mono text-xs font-semibold text-[#2864EF]">
+                    <Badge variant="outline" className="border-[#E2E8F0] bg-[#EFF6FF] font-mono text-xs font-semibold text-[#4338CA]">
                       {issue.id}
                     </Badge>
                     <span className="text-sm font-semibold text-[#111827]">
@@ -467,7 +467,7 @@ export default function StudentDashboard() {
                   </div>
                   <Link
                     to={`/track?code=${encodeURIComponent(issue.id)}`}
-                    className="text-xs font-semibold text-[#2864EF] hover:text-[#1D54D6] hover:underline"
+                    className="text-xs font-semibold text-[#4338CA] hover:text-[#3730A3] hover:underline"
                   >
                     View full ticket
                   </Link>
@@ -500,7 +500,7 @@ export default function StudentDashboard() {
                 <CardTitle className="flex items-center gap-2">
                   Notifications
                   {unreadCount > 0 ? (
-                    <Badge className="bg-[#2864EF] text-white">{unreadCount} unread</Badge>
+                    <Badge className="bg-[#4338CA] text-white">{unreadCount} unread</Badge>
                   ) : null}
                 </CardTitle>
                 <CardDescription>
@@ -548,7 +548,7 @@ export default function StudentDashboard() {
                         !notif.isRead
                           ? isReopened
                             ? 'border-[#F5DFB0] border-l-4 border-l-[#D97706]'
-                            : 'border-[#BFD5F8] border-l-4 border-l-[#2864EF]'
+                            : 'border-[#BFD5F8] border-l-4 border-l-[#4338CA]'
                           : 'border-[#E2E8F0]',
                       )}
                     >
@@ -558,13 +558,13 @@ export default function StudentDashboard() {
                             <span
                               className={cn(
                                 'size-2 rounded-full',
-                                isReopened ? 'bg-[#D97706]' : 'bg-[#2864EF]',
+                                isReopened ? 'bg-[#D97706]' : 'bg-[#4338CA]',
                               )}
                             />
                           ) : null}
                           <Badge
                             variant="outline"
-                            className="border-[#E2E8F0] bg-[#F3F7FF] font-mono text-[0.68rem] font-semibold text-[#2864EF]"
+                            className="border-[#E2E8F0] bg-[#EFF6FF] font-mono text-[0.68rem] font-semibold text-[#4338CA]"
                           >
                             {notif.issue.id}
                           </Badge>
@@ -577,7 +577,7 @@ export default function StudentDashboard() {
                               await api.markNotificationRead(notif.id)
                               await loadNotifications()
                             }}
-                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.68rem] font-semibold text-[#2864EF] transition-colors hover:bg-[#F3F7FF]"
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.68rem] font-semibold text-[#4338CA] transition-colors hover:bg-[#EFF6FF]"
                           >
                             <Check className="size-3" />
                             Mark read
@@ -593,7 +593,7 @@ export default function StudentDashboard() {
                         </span>
                         <Link
                           to={`/track?code=${encodeURIComponent(notif.issue.id)}`}
-                          className="font-semibold text-[#2864EF] hover:text-[#1D54D6] hover:underline"
+                          className="font-semibold text-[#4338CA] hover:text-[#3730A3] hover:underline"
                         >
                           View details →
                         </Link>
@@ -630,21 +630,21 @@ export default function StudentDashboard() {
                   <Link
                     key={issue.id}
                     to={`/track?code=${encodeURIComponent(issue.id)}`}
-                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#F3F7FF]/50"
+                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#EFF6FF]/50"
                   >
                     <div className="flex min-w-0 items-start gap-2.5">
                       <span
                         className={cn(
                           'mt-1.5 size-2 shrink-0 rounded-full',
                           issue.status === 'Closed'
-                            ? 'bg-[#15966B]'
+                            ? 'bg-[#16A34A]'
                             : issue.status === 'Awaiting Student Confirmation'
-                              ? 'bg-[#19B8C9]'
+                              ? 'bg-[#0891B2]'
                               : issue.status === 'Reopened'
                                 ? 'bg-[#D97706]'
                                 : issue.status === 'In progress'
                                   ? 'bg-[#7C3AED]'
-                                  : 'bg-[#2864EF]',
+                                  : 'bg-[#4338CA]',
                         )}
                       />
                       <div className="min-w-0">
@@ -695,8 +695,8 @@ export default function StudentDashboard() {
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
                     active
-                      ? 'border-[#2864EF] bg-[#2864EF] text-white'
-                      : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#111827] hover:border-[#BFD5F8] hover:bg-[#F3F7FF] hover:text-[#173B72]',
+                      ? 'border-[#4338CA] bg-[#4338CA] text-white'
+                      : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#111827] hover:border-[#BFD5F8] hover:bg-[#EFF6FF] hover:text-[#172554]',
                   )}
                 >
                   {item.label}
@@ -705,7 +705,7 @@ export default function StudentDashboard() {
                       'rounded-full px-1.5 text-[0.65rem] font-semibold tabular-nums',
                       active
                         ? 'bg-white/20 text-white'
-                        : 'bg-[#F3F7FF] text-[#173B72]',
+                        : 'bg-[#EFF6FF] text-[#172554]',
                     )}
                   >
                     {filterCounts[item.value]}

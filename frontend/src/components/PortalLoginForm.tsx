@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { KeyRound, Loader2, LogIn, ShieldCheck } from 'lucide-react'
+import { KeyRound, Loader2, LogIn, Mail, ShieldCheck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import AuthLayout from '@/components/AuthLayout'
+import FloatingAuthCard from '@/components/FloatingAuthCard'
 import PasswordInput from '@/components/PasswordInput'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -182,18 +182,17 @@ export default function PortalLoginForm({
   }
 
   return (
-    <AuthLayout
-      eyebrow={eyebrow}
+    <FloatingAuthCard
+      portalLabel={eyebrow}
       title={title}
       description={description}
-      variant={portal === 'staff' ? 'staff' : 'default'}
       footer={
-        <div className="space-y-1.5 text-center text-xs">
+        <div className="space-y-1.5 text-center text-xs text-[#64748B]">
           <p>
             Student?{' '}
             <Link
               to="/student/login"
-              className="font-medium text-foreground underline-offset-4 hover:underline"
+              className="font-semibold text-[#4338CA] underline-offset-4 transition-colors hover:text-[#3730A3] hover:underline focus-visible:underline focus-visible:outline-none"
             >
               Use the student portal
             </Link>
@@ -202,7 +201,7 @@ export default function PortalLoginForm({
             {portal === 'staff' ? 'Administrator?' : 'Maintenance staff?'}{' '}
             <Link
               to={portal === 'staff' ? '/admin/login' : '/staff/login'}
-              className="font-medium text-foreground underline-offset-4 hover:underline"
+              className="font-semibold text-[#4338CA] underline-offset-4 transition-colors hover:text-[#3730A3] hover:underline focus-visible:underline focus-visible:outline-none"
             >
               {portal === 'staff' ? 'Open the admin portal' : 'Open the staff portal'}
             </Link>
@@ -210,7 +209,7 @@ export default function PortalLoginForm({
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-5">
         {!isFirebaseConfigured ? (
           <p
             role="status"
@@ -221,9 +220,12 @@ export default function PortalLoginForm({
           </p>
         ) : null}
 
-        <form className="space-y-4" onSubmit={handleEmailSubmit} noValidate>
+        <form className="space-y-5" onSubmit={handleEmailSubmit} noValidate>
           <div className="space-y-2">
-            <label htmlFor={`${portal}-email`} className="text-sm font-medium">
+            <label
+              htmlFor={`${portal}-email`}
+              className="text-sm font-medium text-[#172554]"
+            >
               {portal === 'admin' ? 'Administrator email' : 'Staff email'}
             </label>
             <div className="relative">
@@ -234,7 +236,7 @@ export default function PortalLoginForm({
                 autoComplete="email"
                 inputMode="email"
                 placeholder="you@campus.edu"
-                className="cf-input h-10 pl-9"
+                className="h-11 rounded-xl border-[#E2E8F0] bg-[#FAFAFF] pl-10 text-[#172554] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#64748B]/70 focus-visible:border-[#7C3AED] focus-visible:bg-[#FFFFFF] focus-visible:ring-3 focus-visible:ring-[#7C3AED]/18"
                 value={email}
                 maxLength={254}
                 spellCheck={false}
@@ -248,22 +250,12 @@ export default function PortalLoginForm({
                 aria-describedby={errors.email ? `${portal}-email-error` : undefined}
                 required
               />
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex w-9 items-center justify-center text-muted-foreground">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  className="size-4"
-                  aria-hidden="true"
-                >
-                  <rect x="3" y="5" width="18" height="14" rx="2.5" />
-                  <path d="m3.5 7 8.5 6 8.5-6" />
-                </svg>
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center justify-center text-[#64748B]">
+                <Mail className="size-4" />
               </span>
             </div>
             {errors.email ? (
-              <p id={`${portal}-email-error`} className="text-xs text-destructive">
+              <p id={`${portal}-email-error`} className="text-xs font-medium text-destructive">
                 {errors.email}
               </p>
             ) : null}
@@ -272,7 +264,7 @@ export default function PortalLoginForm({
           <div className="space-y-2">
             <label
               htmlFor={`${portal}-password`}
-              className="text-sm font-medium"
+              className="text-sm font-medium text-[#172554]"
             >
               Password
             </label>
@@ -281,7 +273,7 @@ export default function PortalLoginForm({
               name="password"
               autoComplete="current-password"
               placeholder="Enter your password"
-              className="cf-input h-10"
+              className="h-11 rounded-xl border-[#E2E8F0] bg-[#FAFAFF] text-[#172554] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#64748B]/70 focus-visible:border-[#7C3AED] focus-visible:bg-[#FFFFFF] focus-visible:ring-3 focus-visible:ring-[#7C3AED]/18"
               value={password}
               onChange={(event) => {
                 setPassword(event.target.value)
@@ -298,34 +290,33 @@ export default function PortalLoginForm({
             {errors.password ? (
               <p
                 id={`${portal}-password-error`}
-                className="text-xs text-destructive"
+                className="text-xs font-medium text-destructive"
               >
                 {errors.password}
               </p>
             ) : null}
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-3">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#64748B]">
+              <input
+                type="checkbox"
+                name="remember"
+                checked={remember}
+                onChange={(event) => setRemember(event.target.checked)}
+                className="size-4 rounded border-[#E2E8F0] accent-[#4338CA] focus-visible:ring-2 focus-visible:ring-[#7C3AED]/40"
+              />
+              Keep me signed in
+            </label>
             <button
               type="button"
               onClick={handleForgotPassword}
               disabled={resetLoading}
-              className="text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none disabled:opacity-60"
+              className="text-xs font-medium text-[#4338CA] underline-offset-4 transition-colors hover:text-[#3730A3] hover:underline focus-visible:underline focus-visible:outline-none disabled:opacity-60"
             >
               {resetLoading ? 'Sending reset email…' : 'Forgot password?'}
             </button>
           </div>
-
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
-              name="remember"
-              checked={remember}
-              onChange={(event) => setRemember(event.target.checked)}
-              className="size-4 rounded border-input accent-primary"
-            />
-            Keep me signed in on this device
-          </label>
 
           {notice ? (
             <p
@@ -347,11 +338,11 @@ export default function PortalLoginForm({
 
           <Button
             type="submit"
-            className="cf-btn-primary h-11 w-full rounded-xl font-semibold"
+            className="h-11 w-full rounded-xl bg-[#4338CA] text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(67,56,202,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3730A3] hover:shadow-[0_14px_28px_-8px_rgba(55,48,163,0.55)] focus-visible:ring-3 focus-visible:ring-[#7C3AED]/35 disabled:translate-y-0"
             disabled={busy || !isFirebaseConfigured}
           >
             {emailLoading ? (
-              <Loader2 className="animate-spin" />
+              <Loader2 className="size-4 animate-spin" />
             ) : (
               <LogIn className="size-4" />
             )}
@@ -360,30 +351,30 @@ export default function PortalLoginForm({
         </form>
 
         <div className="flex items-center gap-3">
-          <span className="h-px flex-1 bg-border" aria-hidden="true" />
-          <span className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          <span className="h-px flex-1 bg-[#E8E5F5]" aria-hidden="true" />
+          <span className="text-[0.65rem] font-semibold tracking-[0.14em] text-[#64748B] uppercase">
             or continue with google
           </span>
-          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          <span className="h-px flex-1 bg-[#E8E5F5]" aria-hidden="true" />
         </div>
 
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full rounded-xl border-slate-200 bg-white font-semibold text-[#0f172a] shadow-xs hover:bg-[#F7F8FC]"
+          className="h-11 w-full rounded-xl border-[#E2E8F0] bg-[#FFFFFF] text-sm font-semibold text-[#172554] shadow-xs transition-colors hover:border-[#E8E5F5] hover:bg-[#FAFAFF]"
           onClick={handleGoogle}
           disabled={busy || !isFirebaseConfigured}
         >
           {googleLoading ? (
-            <Loader2 className="animate-spin" />
+            <Loader2 className="size-4 animate-spin" />
           ) : (
             <GoogleMark />
           )}
           {googleLoading ? 'Connecting to Google…' : 'Continue with Google'}
         </Button>
 
-        <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-[#F7F8FC] p-3 text-xs leading-relaxed text-slate-600">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#E8E5F5] bg-[#F8F8FF] p-3 text-xs leading-relaxed text-[#64748B]">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#4338CA]" />
           <p>
             Access is limited to accounts authorized by the CampusFix
             administrator. Google sign-in proves your identity but never grants
@@ -391,11 +382,11 @@ export default function PortalLoginForm({
           </p>
         </div>
 
-        <p className="flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-muted-foreground">
-          <KeyRound className="size-3.5" />
+        <p className="flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-[#64748B]">
+          <KeyRound className="size-3.5 text-[#7C3AED]" />
           Password recovery is handled securely by Firebase.
         </p>
       </div>
-    </AuthLayout>
+    </FloatingAuthCard>
   )
 }
