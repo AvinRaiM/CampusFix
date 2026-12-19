@@ -46,8 +46,8 @@ export default function IssueCard({ issue, action, className }: IssueCardProps) 
   return (
     <Card
       className={cn(
-        'relative flex flex-col border-[#E2EAF5] bg-[#FFFFFF] shadow-[0_4px_20px_rgba(30,64,175,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_8px_24px_rgba(30,64,175,0.09)]',
-        issue.status === 'Reopened' && 'ring-1 ring-[#F5DFB0]',
+        'relative flex flex-col border-[#34445F] bg-[#1C2942] shadow-[0_6px_20px_-8px_rgba(0,0,0,0.4)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22D3EE]/50',
+        issue.status === 'Reopened' && 'ring-1 ring-[#F97316]/40',
         className,
       )}
     >
@@ -63,7 +63,7 @@ export default function IssueCard({ issue, action, className }: IssueCardProps) 
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge
             variant="outline"
-            className="border-[#E2EAF5] bg-[#F3F7FF] font-mono text-[0.7rem] font-semibold text-[#2864EF]"
+            className="border-[#34445F] bg-[#202F4B] font-mono text-[0.7rem] font-semibold text-[#22D3EE]"
           >
             {issue.id}
           </Badge>
@@ -72,35 +72,35 @@ export default function IssueCard({ issue, action, className }: IssueCardProps) 
           {isReopened ? (
             <Badge
               variant="outline"
-              className="gap-1 border-[#F5DFB0] bg-[#FEF8EC] text-[0.65rem] font-semibold text-[#B7791F]"
+              className="gap-1 border-[#F97316]/35 bg-[#F97316]/15 text-[0.65rem] font-semibold text-[#FDBA74]"
             >
               <RotateCcw className="size-3" />
               Reopened by Student
             </Badge>
           ) : null}
         </div>
-        <CardTitle className="pt-1 text-base leading-snug font-semibold text-[#111827]">
+        <CardTitle className="pt-1 text-base leading-snug font-semibold text-[#F8FAFC]">
           {issue.title}
         </CardTitle>
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col justify-between gap-4 pl-5">
-        <p className="line-clamp-2 text-sm text-[#374151]">
+        <p className="line-clamp-2 text-sm text-[#A7B4CA]">
           {issue.description}
         </p>
 
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#374151]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#A7B4CA]">
             <span className="inline-flex items-center gap-1">
-              <MapPin className="size-3.5 text-[#111827]" />
+              <MapPin className="size-3.5 text-[#22D3EE]" />
               {issue.location}
             </span>
             <span className="inline-flex items-center gap-1">
-              <UserRound className="size-3.5 text-[#111827]" />
+              <UserRound className="size-3.5 text-[#8B5CF6]" />
               {issue.assignee}
             </span>
             <span className="inline-flex items-center gap-1">
-              <CalendarClock className="size-3.5 text-[#111827]" />
+              <CalendarClock className="size-3.5 text-[#3B82F6]" />
               {issue.updated}
             </span>
           </div>

@@ -119,7 +119,7 @@ const PAGE_SIZE = 100
 const MAX_PAGES = 10
 
 const selectClassName =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white/90 px-3 text-sm text-[#0f172a] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
+  'h-9 w-full rounded-lg border border-[#3A4A67] bg-[#151F35] px-3 text-sm text-[#F8FAFC] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
 
 function isHighPriority(priority: Priority): boolean {
   return priority === 'High' || priority === 'Urgent'
@@ -1031,8 +1031,8 @@ export default function AdminDashboard() {
         demo={false}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-xs font-medium text-[#374151] shadow-xs">
-              <Calendar className="size-3.5 text-[#111827]" />
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#34445F] bg-[#1C2942] px-3 text-xs font-medium text-[#A7B4CA] shadow-xs">
+              <Calendar className="size-3.5 text-[#F8FAFC]" />
               {todayLabel}
             </span>
             <Button
@@ -1042,7 +1042,7 @@ export default function AdminDashboard() {
               onClick={() => navigate('/notifications')}
               className="relative h-9"
             >
-              <Bell className="size-4 text-[#111827]" />
+              <Bell className="size-4 text-[#F8FAFC]" />
               Notifications
               {unreadCount > 0 ? (
                 <Badge className="ml-0.5 bg-[#4338CA] px-1.5 py-0 text-[0.65rem] text-white">
@@ -1089,8 +1089,8 @@ export default function AdminDashboard() {
       {/* Quick Actions (Admin-only operations; no Report Issue) */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base font-semibold text-[#111827]">Quick actions</CardTitle>
-          <CardDescription className="text-[#374151]">
+          <CardTitle className="text-base font-semibold text-[#F8FAFC]">Quick actions</CardTitle>
+          <CardDescription className="text-[#A7B4CA]">
             Direct shortcuts to manage maintenance staff, teams, and campus complaints.
           </CardDescription>
         </CardHeader>
@@ -1101,14 +1101,14 @@ export default function AdminDashboard() {
               setCreateStaffError(null)
               setCreateStaffOpen(true)
             }}
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(67,56,202,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45 hover:shadow-[0_6px_18px_rgba(67,56,202,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#202F4B] text-[#F8FAFC] ring-1 ring-[#34445F]">
               <UserPlus className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#111827]">Add Staff</p>
-              <p className="truncate text-[0.68rem] text-[#374151]">Create technician</p>
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">Add Staff</p>
+              <p className="truncate text-[0.68rem] text-[#A7B4CA]">Create technician</p>
             </div>
           </button>
 
@@ -1118,14 +1118,14 @@ export default function AdminDashboard() {
               setCreateTeamError(null)
               setCreateTeamOpen(true)
             }}
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BAE6F5] hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22D3EE]/40 hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#202F4B] text-[#F8FAFC] ring-1 ring-[#34445F]">
               <Building2 className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#111827]">Add Team</p>
-              <p className="truncate text-[0.68rem] text-[#374151]">Create trade group</p>
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">Add Team</p>
+              <p className="truncate text-[0.68rem] text-[#A7B4CA]">Create trade group</p>
             </div>
           </button>
 
@@ -1135,14 +1135,14 @@ export default function AdminDashboard() {
               setUserTab('staff')
               scrollToSection('admin-accounts-section')
             }}
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9CEFA] hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8B5CF6]/40 hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#202F4B] text-[#F8FAFC] ring-1 ring-[#34445F]">
               <Users className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#111827]">Manage Staff</p>
-              <p className="truncate text-[0.68rem] text-[#374151]">
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">Manage Staff</p>
+              <p className="truncate text-[0.68rem] text-[#A7B4CA]">
                 {staffUsers.length} {staffUsers.length === 1 ? 'account' : 'accounts'}
               </p>
             </div>
@@ -1151,14 +1151,14 @@ export default function AdminDashboard() {
           <button
             type="button"
             onClick={() => scrollToSection('admin-teams-section')}
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5DFB0] hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F59E0B]/40 hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#202F4B] text-[#F8FAFC] ring-1 ring-[#34445F]">
               <Wrench className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#111827]">Manage Teams</p>
-              <p className="truncate text-[0.68rem] text-[#374151]">
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">Manage Teams</p>
+              <p className="truncate text-[0.68rem] text-[#A7B4CA]">
                 {teams.length} {teams.length === 1 ? 'team' : 'teams'}
               </p>
             </div>
@@ -1167,14 +1167,14 @@ export default function AdminDashboard() {
           <button
             type="button"
             onClick={() => scrollToSection('admin-complaints-section')}
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-[0_6px_18px_rgba(21,150,107,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-[0_6px_18px_rgba(21,150,107,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#202F4B] text-[#F8FAFC] ring-1 ring-[#34445F]">
               <ClipboardList className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#111827]">View All Complaints</p>
-              <p className="truncate text-[0.68rem] text-[#374151]">{counts.total} total</p>
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">View All Complaints</p>
+              <p className="truncate text-[0.68rem] text-[#A7B4CA]">{counts.total} total</p>
             </div>
           </button>
         </CardContent>
@@ -1205,7 +1205,7 @@ export default function AdminDashboard() {
             {dashboardLoading ? (
               <ChartSkeleton />
             ) : dashboard ? (
-              <AnalyticsChart data={dashboard.weeklyActivity} />
+              <AnalyticsChart data={dashboard.weeklyActivity} dark />
             ) : (
               <EmptyState icon={ClipboardList} title="No dashboard data" description="Dashboard statistics are unavailable right now." />
             )}
@@ -1257,17 +1257,17 @@ export default function AdminDashboard() {
                 return (
                   <div key={team.team}>
                     <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[#111827]">{team.team}</span>
-                      <span className="tabular-nums text-[#374151]">{team.assigned}/{team.capacity} ({percent}%)</span>
+                      <span className="font-semibold text-[#F8FAFC]">{team.team}</span>
+                      <span className="tabular-nums text-[#A7B4CA]">{team.assigned}/{team.capacity} ({percent}%)</span>
                     </div>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-[#F8FAFF]">
+                    <div className="h-2.5 overflow-hidden rounded-full bg-[#202F4B]">
                       <div className={cn('h-full rounded-full transition-all duration-300', percent >= 80 ? 'bg-rose-500' : percent >= 60 ? 'bg-[#D97706]' : 'bg-[#4338CA]')} style={{ width: `${percent}%` }} />
                     </div>
                   </div>
                 )
               })
             ) : (
-              <p className="text-xs leading-relaxed text-[#64748B]">
+              <p className="text-xs leading-relaxed text-[#94A3B8]">
                 No team workload data yet. Teams and active assignments will appear here when they exist.
               </p>
             )}
@@ -1280,25 +1280,25 @@ export default function AdminDashboard() {
             <CardDescription>Key operational rates calculated directly from database records.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
-              <p className="text-xs font-semibold text-[#111827]">Resolution Rate</p>
+            <div className="rounded-xl border border-[#34445F] bg-[#202F4B] p-3.5">
+              <p className="text-xs font-semibold text-[#F8FAFC]">Resolution Rate</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-[#16A34A]">{resolutionRate}%</p>
-              <p className="mt-0.5 text-[0.7rem] text-[#64748B]">{closedCount} closed of {counts.total} total</p>
+              <p className="mt-0.5 text-[0.7rem] text-[#94A3B8]">{closedCount} closed of {counts.total} total</p>
             </div>
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
-              <p className="text-xs font-semibold text-[#111827]">Reopened Rate</p>
+            <div className="rounded-xl border border-[#34445F] bg-[#202F4B] p-3.5">
+              <p className="text-xs font-semibold text-[#F8FAFC]">Reopened Rate</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-[#D97706]">{reopenedRate}%</p>
-              <p className="mt-0.5 text-[0.7rem] text-[#64748B]">{reopenedCount} currently reopened</p>
+              <p className="mt-0.5 text-[0.7rem] text-[#94A3B8]">{reopenedCount} currently reopened</p>
             </div>
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
-              <p className="text-xs font-semibold text-[#111827]">Active Maintenance Staff</p>
+            <div className="rounded-xl border border-[#34445F] bg-[#202F4B] p-3.5">
+              <p className="text-xs font-semibold text-[#F8FAFC]">Active Maintenance Staff</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-[#4338CA]">{activeStaffCount}</p>
-              <p className="mt-0.5 text-[0.7rem] text-[#64748B]">Across {teams.filter((t) => t.isActive).length} active teams</p>
+              <p className="mt-0.5 text-[0.7rem] text-[#94A3B8]">Across {teams.filter((t) => t.isActive).length} active teams</p>
             </div>
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5">
-              <p className="text-xs font-semibold text-[#111827]">High / Urgent Pending</p>
+            <div className="rounded-xl border border-[#34445F] bg-[#202F4B] p-3.5">
+              <p className="text-xs font-semibold text-[#F8FAFC]">High / Urgent Pending</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-rose-600">{pendingAttention.length}</p>
-              <p className="mt-0.5 text-[0.7rem] text-[#64748B]">Requires prompt triage</p>
+              <p className="mt-0.5 text-[0.7rem] text-[#94A3B8]">Requires prompt triage</p>
             </div>
           </CardContent>
         </Card>
@@ -1317,14 +1317,14 @@ export default function AdminDashboard() {
             {issuesLoading ? (
               <IssueListSkeleton rows={3} />
             ) : pendingAttention.length === 0 ? (
-              <p className="text-sm text-[#64748B]">No high-priority complaints currently require attention.</p>
+              <p className="text-sm text-[#94A3B8]">No high-priority complaints currently require attention.</p>
             ) : (
               <div className="space-y-2">
                 {pendingAttention.slice(0, 6).map((issue) => (
-                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] border-l-4 border-l-rose-500 bg-[#FFFFFF] p-3 text-left shadow-xs transition-colors hover:border-[#BFD5F8] hover:bg-[#EFF6FF]/50">
+                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#34445F] border-l-4 border-l-rose-500 bg-[#1C2942] p-3 text-left shadow-xs transition-colors hover:border-[#3B82F6]/45 hover:bg-[#202F4B]/50">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#111827]">{issue.id} · {issue.title}</p>
-                      <p className="truncate text-xs text-[#374151]">{issue.location} · {localUpdated(issue)}</p>
+                      <p className="truncate text-sm font-semibold text-[#F8FAFC]">{issue.id} · {issue.title}</p>
+                      <p className="truncate text-xs text-[#A7B4CA]">{issue.location} · {localUpdated(issue)}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5"><PriorityBadge priority={issue.priority} /><StatusBadge status={issue.status} /></div>
                   </button>
@@ -1347,7 +1347,7 @@ export default function AdminDashboard() {
             ) : (
               <div className="space-y-2.5">
                 {recentIssues.map((issue) => (
-                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#EFF6FF]/50">
+                  <button key={issue.id} type="button" onClick={() => { setDetailLoading(true); setSelectedId(issue.id) }} className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3 text-left transition-colors hover:border-[#3B82F6]/45 hover:bg-[#202F4B]/50">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <span
                         className={cn(
@@ -1364,8 +1364,8 @@ export default function AdminDashboard() {
                         )}
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#111827]">{issue.id} · {issue.title}</p>
-                        <p className="truncate text-xs text-[#374151]">{issue.assignee} · {issue.location} · {localUpdated(issue)}</p>
+                        <p className="truncate text-sm font-semibold text-[#F8FAFC]">{issue.id} · {issue.title}</p>
+                        <p className="truncate text-xs text-[#A7B4CA]">{issue.assignee} · {issue.location} · {localUpdated(issue)}</p>
                       </div>
                     </div>
                     <StatusBadge status={issue.status} className="shrink-0" />
@@ -1389,7 +1389,7 @@ export default function AdminDashboard() {
 
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-6">
             <div className="relative xl:col-span-2">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#111827]" />
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#F8FAFC]" />
               <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search ticket, title, USN…" className="h-9 pl-8" aria-label="Search complaints" />
             </div>
             <select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)} className={selectClassName} aria-label="Filter status">
@@ -1573,7 +1573,7 @@ export default function AdminDashboard() {
                         </TableBody>
                       </Table>
                     </div>
-                    <div className="flex justify-end border-t border-[#E2E8F0] pt-3">
+                    <div className="flex justify-end border-t border-[#34445F] pt-3">
                       <Button
                         type="button"
                         size="sm"
@@ -1662,11 +1662,11 @@ export default function AdminDashboard() {
             ) : (
               <div className="space-y-3">
                 {teams.map((team) => (
-                  <div key={team.id} className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3">
+                  <div key={team.id} className="rounded-xl border border-[#34445F] bg-[#1C2942] p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-semibold text-[#111827]">{team.name}</p>
-                        <p className="text-xs text-[#374151]">{team.shortName}</p>
+                        <p className="text-sm font-semibold text-[#F8FAFC]">{team.name}</p>
+                        <p className="text-xs text-[#A7B4CA]">{team.shortName}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={team.isActive ? 'secondary' : 'outline'}>{team.isActive ? 'Active' : 'Inactive'}</Badge>
@@ -1675,7 +1675,7 @@ export default function AdminDashboard() {
                         </Button>
                       </div>
                     </div>
-                    <p className="mt-2 text-xs text-[#374151]">Members: {team.memberCount ?? '—'} · Capacity: {team.capacity}</p>
+                    <p className="mt-2 text-xs text-[#A7B4CA]">Members: {team.memberCount ?? '—'} · Capacity: {team.capacity}</p>
                   </div>
                 ))}
               </div>
@@ -1887,7 +1887,7 @@ export default function AdminDashboard() {
                 <Card>
                   <CardHeader><CardTitle className="text-base">Add comment</CardTitle><CardDescription>Post a public comment or internal note.</CardDescription></CardHeader>
                   <CardContent className="space-y-3">
-                    <textarea value={commentBody} onChange={(event) => setCommentBody(event.target.value)} rows={4} maxLength={2000} className="w-full rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-[#0f172a] shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" placeholder="Write a comment…" />
+                    <textarea value={commentBody} onChange={(event) => setCommentBody(event.target.value)} rows={4} maxLength={2000} className="w-full rounded-lg border border-[#3A4A67] bg-[#151F35] px-3 py-2 text-sm text-[#F8FAFC] shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" placeholder="Write a comment…" />
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">
                       <input type="checkbox" checked={commentInternal} onChange={(event) => setCommentInternal(event.target.checked)} className="size-4 rounded border-input accent-primary" />
                       Internal note (hidden from students)
@@ -2135,12 +2135,12 @@ export default function AdminDashboard() {
               max={100}
               required
             />
-            <label className="flex items-center gap-2 text-xs text-[#374151]">
+            <label className="flex items-center gap-2 text-xs text-[#A7B4CA]">
               <input
                 type="checkbox"
                 checked={editTeamForm.isActive}
                 onChange={(event) => setEditTeamForm((s) => ({ ...s, isActive: event.target.checked }))}
-                className="size-4 rounded border-[#D6E2F2] accent-[#4338CA]"
+                className="size-4 rounded border-[#3A4A67] accent-[#4338CA]"
               />
               Team is active
             </label>

@@ -111,7 +111,7 @@ const priorities: {
 const buildings: Building[] = ['Main Building', 'Mech Block', 'New Building']
 
 const selectClassName =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white/90 px-2.5 text-sm text-[#0f172a] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
+  'h-9 w-full rounded-lg border border-[#3A4A67] bg-[#151F35] px-2.5 text-sm text-[#F8FAFC] shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
 
 const responseTargets = [
   { label: 'Urgent', value: 'Under 2 hours', dot: 'bg-rose-500' },
@@ -398,9 +398,9 @@ export default function ReportIssue() {
                 </p>
               </div>
 
-              <div className="space-y-3 rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-3.5">
+              <div className="space-y-3 rounded-xl border border-[#34445F] bg-[#202F4B] p-3.5">
                 <p className="flex items-center gap-2 text-sm font-medium">
-                  <MapPin className="size-4 text-[#111827]" />
+                  <MapPin className="size-4 text-[#F8FAFC]" />
                   Location
                 </p>
 
@@ -505,7 +505,7 @@ export default function ReportIssue() {
                       ? 'Describe your problem here...'
                       : 'Describe what is wrong, when it started, and anything the technician should know before arriving.'
                   }
-                  className="w-full rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-[#0f172a] shadow-xs outline-none transition-[color,box-shadow] placeholder:text-slate-400 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
+                  className="w-full rounded-lg border border-[#3A4A67] bg-[#151F35] px-3 py-2 text-sm text-[#F8FAFC] shadow-xs outline-none transition-[color,box-shadow] placeholder:text-slate-400 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
                   aria-invalid={Boolean(errors.description)}
                   aria-describedby={
                     errors.description ? 'description-error' : undefined

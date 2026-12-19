@@ -26,7 +26,7 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
     'rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200',
     isActive
       ? 'bg-[#4338CA] text-white shadow-[0_6px_16px_-6px_rgba(67,56,202,0.45)]'
-      : 'text-[#172554] hover:-translate-y-0.5 hover:bg-[#EFF6FF] hover:text-[#2563EB]',
+      : 'text-[#CBD5E1] hover:-translate-y-0.5 hover:bg-[#202F4B] hover:text-[#F8FAFC]',
   )
 }
 
@@ -65,13 +65,13 @@ export default function Navbar({
     <header
       className={
         isDashboard
-          ? 'sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/90 backdrop-blur-xl supports-[backdrop-filter]:bg-white/85'
+          ? 'sticky top-0 z-40 border-b border-[#34445F] bg-[#151F35]/95 text-[#F8FAFC] backdrop-blur-xl'
           : 'sticky top-3 z-40 mx-auto w-full max-w-7xl px-3 sm:px-4 md:px-6'
       }
     >
       {isDashboard ? (
         <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#4338CA] via-[#2563EB] to-[#8B5CF6]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#4338CA] via-[#22D3EE] to-[#8B5CF6]"
           aria-hidden="true"
         />
       ) : null}
@@ -79,10 +79,13 @@ export default function Navbar({
         className={
           isDashboard
             ? 'flex h-16 w-full items-center gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6'
-            : 'flex h-16 w-full items-center gap-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF]/95 px-3 shadow-[0_12px_36px_-14px_rgba(23,37,84,0.10)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FFFFFF]/90 sm:gap-4 sm:px-5'
+            : 'flex h-16 w-full items-center gap-2 rounded-2xl border border-[#34445F] bg-[#151F35]/92 px-3 shadow-[0_12px_36px_-14px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:gap-4 sm:px-5'
         }
       >
-        <Brand subtitle={isDashboard ? 'Operations console' : undefined} />
+        <Brand
+          tone="dark"
+          subtitle={isDashboard ? 'Operations console' : undefined}
+        />
 
         {!isDashboard ? (
           <nav
@@ -129,15 +132,15 @@ export default function Navbar({
               ) : null}
 
               {user ? (
-                <div className="hidden items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 py-1 pr-3 pl-1 shadow-xs lg:flex">
-                  <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-[0.65rem] font-semibold text-primary">
+                <div className="hidden items-center gap-2 rounded-full border border-[#34445F] bg-[#1C2942] py-1 pr-3 pl-1 shadow-xs lg:flex">
+                  <span className="flex size-6 items-center justify-center rounded-full bg-[#4338CA] text-[0.65rem] font-semibold text-[#F8FAFC]">
                     {initials}
                   </span>
                   <div className="leading-tight">
-                    <p className="max-w-40 truncate text-xs font-medium text-[#0f172a]">
+                    <p className="max-w-40 truncate text-xs font-medium text-[#F8FAFC]">
                       {user.displayName}
                     </p>
-                    <p className="text-[0.65rem] text-slate-500">
+                    <p className="text-[0.65rem] text-[#A7B4CA]">
                       {roleLabel(user.role)} account
                     </p>
                   </div>
@@ -155,15 +158,15 @@ export default function Navbar({
                 <Link to={homeForRole(user.role)}>Dashboard</Link>
               </Button>
 
-              <div className="hidden items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 py-1 pr-3 pl-1 shadow-xs lg:flex">
-                <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-[0.65rem] font-semibold text-primary">
+              <div className="hidden items-center gap-2 rounded-full border border-[#34445F] bg-[#1C2942] py-1 pr-3 pl-1 shadow-xs lg:flex">
+                <span className="flex size-6 items-center justify-center rounded-full bg-[#4338CA] text-[0.65rem] font-semibold text-[#F8FAFC]">
                   {initials}
                 </span>
                 <div className="leading-tight">
-                  <p className="max-w-40 truncate text-xs font-medium text-[#0f172a]">
+                  <p className="max-w-40 truncate text-xs font-medium text-[#F8FAFC]">
                     {user.displayName}
                   </p>
-                  <p className="text-[0.65rem] text-slate-500">
+                  <p className="text-[0.65rem] text-[#A7B4CA]">
                     {roleLabel(user.role)}
                   </p>
                 </div>
@@ -187,7 +190,7 @@ export default function Navbar({
                 asChild
                 variant="ghost"
                 size="sm"
-                className="rounded-xl px-2 text-[0.7rem] whitespace-nowrap text-[#172554] transition-all hover:bg-[#EFF6FF] hover:text-[#2563EB] sm:px-3.5 sm:text-sm"
+                className="rounded-xl px-2 text-[0.7rem] whitespace-nowrap text-[#CBD5E1] transition-all hover:bg-[#202F4B] hover:text-[#F8FAFC] sm:px-3.5 sm:text-sm"
               >
                 <Link to="/student/login">Sign In</Link>
               </Button>
@@ -225,7 +228,7 @@ export default function Navbar({
       </div>
 
       {!isDashboard && mobileOpen ? (
-        <div className="animate-in fade-in-0 slide-in-from-top-2 mt-2 rounded-2xl border border-slate-200/85 bg-white/95 shadow-xl backdrop-blur-xl duration-200 md:hidden">
+        <div className="animate-in fade-in-0 slide-in-from-top-2 mt-2 rounded-2xl border border-[#34445F] bg-[#151F35]/95 shadow-xl backdrop-blur-xl duration-200 md:hidden">
           <nav
             className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-4"
             aria-label="Mobile navigation"

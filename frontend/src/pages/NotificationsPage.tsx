@@ -197,7 +197,7 @@ export default function NotificationsPage() {
       ) : null}
 
       {loading && items.length === 0 ? (
-        <Card className="cf-card-3d rounded-3xl border-slate-200/85 bg-white/85 backdrop-blur-xl">
+        <Card className="rounded-3xl border-[#34445F] bg-[#1C2942] shadow-[0_12px_32px_-16px_rgba(0,0,0,0.45)]">
           <CardContent className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
             <Loader2 className="size-4 animate-spin" />
             Loading notifications...
@@ -224,12 +224,12 @@ export default function NotificationsPage() {
               <Card
                 key={notification.id}
                 className={cn(
-                  'rounded-2xl border bg-[#FFFFFF] shadow-[0_4px_20px_rgba(30,64,175,0.05)] transition-all hover:border-[#BFD5F8] hover:shadow-[0_6px_22px_rgba(30,64,175,0.09)]',
+                  'rounded-2xl border bg-[#1C2942] shadow-[0_4px_20px_rgba(30,64,175,0.05)] transition-all hover:border-[#BFD5F8] hover:shadow-[0_6px_22px_rgba(30,64,175,0.09)]',
                   !notification.isRead
                     ? isReopen
                       ? 'border-[#F5DFB0] border-l-4 border-l-[#B7791F]'
                       : 'border-[#BFD5F8] border-l-4 border-l-[#2864EF]'
-                    : 'border-[#E2EAF5]',
+                    : 'border-[#34445F]',
                 )}
               >
                 <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
@@ -239,7 +239,7 @@ export default function NotificationsPage() {
                     className="min-w-0 flex-1 text-left focus-visible:outline-none"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-[#F3F7FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#2864EF] ring-1 ring-[#E2EAF5]">
+                      <span className="rounded-md bg-[#202F4B] px-2 py-0.5 font-mono text-xs font-semibold text-[#60A5FA] ring-1 ring-[#34445F]">
                         {notification.issue.id}
                       </span>
                       <StatusBadge status={notification.issue.status} />
@@ -250,26 +250,26 @@ export default function NotificationsPage() {
                         </Badge>
                       ) : null}
                       {!notification.isRead ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF4FF] px-2 py-0.5 text-[0.65rem] font-semibold text-[#2864EF]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF4FF] px-2 py-0.5 text-[0.65rem] font-semibold text-[#60A5FA]">
                           Unread
                         </span>
                       ) : null}
                     </div>
 
-                    <p className="mt-2 text-sm font-semibold text-[#111827]">
+                    <p className="mt-2 text-sm font-semibold text-[#F8FAFC]">
                       {notification.title}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#374151]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#A7B4CA]">
                       {notification.message}
                     </p>
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-4 text-[0.72rem] text-[#374151]">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-4 text-[0.72rem] text-[#A7B4CA]">
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3.5 text-[#111827]" />
+                        <MapPin className="size-3.5 text-[#F8FAFC]" />
                         {notification.issue.location}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Clock3 className="size-3.5 text-[#2864EF]" />
+                        <Clock3 className="size-3.5 text-[#60A5FA]" />
                         {formatDateTime(notification.createdAt)}
                       </span>
                     </div>

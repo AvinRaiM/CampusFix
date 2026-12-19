@@ -20,7 +20,7 @@ export default function StatusDonutChart({
 }: StatusDonutChartProps) {
   if (total === 0) {
     return (
-      <div className="flex min-h-[210px] items-center justify-center rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFF] p-6 text-center text-xs text-[#64748B]">
+      <div className="flex min-h-[210px] items-center justify-center rounded-xl border border-dashed border-[#34445F] bg-[#151F35] p-6 text-center text-xs text-[#A7B4CA]">
         {emptyLabel}
       </div>
     )
@@ -84,7 +84,7 @@ export default function StatusDonutChart({
           <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172B4D]">
             {total}
           </span>
-          <span className="text-[0.65rem] font-semibold tracking-wider text-[#64748B] uppercase">
+          <span className="text-[0.65rem] font-semibold tracking-wider text-[#94A3B8] uppercase">
             Total
           </span>
         </div>
@@ -96,9 +96,9 @@ export default function StatusDonutChart({
           return (
             <div
               key={segment.label}
-              className="flex items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 text-xs"
+              className="flex items-center justify-between gap-3 rounded-lg border border-[#34445F] bg-[#1C2942] px-3 py-1.5 text-xs"
             >
-              <span className="flex min-w-0 items-center gap-2 font-medium text-[#111827]">
+              <span className="flex min-w-0 items-center gap-2 font-medium text-[#F8FAFC]">
                 <span
                   className={cn('size-2.5 shrink-0 rounded-full', segment.dotClass)}
                   aria-hidden="true"
@@ -107,7 +107,7 @@ export default function StatusDonutChart({
               </span>
               <span className="shrink-0 font-semibold tabular-nums text-[#172B4D]">
                 {segment.value}{' '}
-                <span className="font-normal text-[#64748B]">({pct}%)</span>
+                <span className="font-normal text-[#94A3B8]">({pct}%)</span>
               </span>
             </div>
           )

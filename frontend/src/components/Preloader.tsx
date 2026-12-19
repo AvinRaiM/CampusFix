@@ -18,7 +18,7 @@ type PreloaderProps = {
   onComplete?: () => void
 }
 
-type ClassroomObjectKind =
+export type ClassroomObjectKind =
   | 'fan'
   | 'bulb'
   | 'projector'
@@ -562,7 +562,7 @@ function MiniCctvCamera() {
   )
 }
 
-function ClassroomObjectIcon({ kind }: { kind: ClassroomObjectKind }): ReactNode {
+export function ClassroomObjectIcon({ kind }: { kind: ClassroomObjectKind }): ReactNode {
   switch (kind) {
     case 'fan':
       return <MiniCeilingFan />

@@ -248,7 +248,7 @@ export default function MediaUpload({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          'rounded-xl border border-dashed border-slate-200 bg-[#F7F8FC] px-4 py-6 text-center transition-colors',
+          'rounded-xl border border-dashed border-[#3A4A67] bg-[#202F4B] px-4 py-6 text-center transition-colors',
           isDragging
             ? 'border-primary bg-primary/5 ring-2 ring-primary/15'
             : 'hover:border-primary/50 hover:bg-primary/5',

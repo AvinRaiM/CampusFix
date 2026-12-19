@@ -52,7 +52,7 @@ export default function NotificationBell() {
           : 'Notifications'
       }
     >
-      <Bell className="size-4.5 text-[#111827]" strokeWidth={2.1} />
+      <Bell className="size-4.5 text-[#22D3EE]" strokeWidth={2.1} />
       {unreadCount > 0 ? (
         <span className="absolute -top-0.5 -right-0.5 flex min-w-4.5 items-center justify-center rounded-full bg-gradient-to-r from-[#08BCEB] to-[#2864EF] px-1 text-[0.62rem] font-bold leading-4 text-white ring-2 ring-white">
           {unreadCount > 9 ? '9+' : unreadCount}

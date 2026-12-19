@@ -257,8 +257,8 @@ export default function StudentDashboard() {
         demo={false}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-xs font-medium text-[#374151] shadow-xs">
-              <Calendar className="size-3.5 text-[#111827]" />
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#34445F] bg-[#1C2942] px-3 text-xs font-medium text-[#A7B4CA] shadow-xs">
+              <Calendar className="size-3.5 text-[#F8FAFC]" />
               {todayLabel}
             </span>
             <Button
@@ -268,7 +268,7 @@ export default function StudentDashboard() {
               onClick={() => navigate('/notifications')}
               className="relative h-9"
             >
-              <Bell className="size-4 text-[#111827]" />
+              <Bell className="size-4 text-[#F8FAFC]" />
               Notifications
               {unreadCount > 0 ? (
                 <Badge className="ml-0.5 bg-[#4338CA] px-1.5 py-0 text-[0.65rem] text-white">
@@ -350,62 +350,62 @@ export default function StudentDashboard() {
       {/* Quick Actions */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base font-semibold text-[#111827]">Quick actions</CardTitle>
-          <CardDescription className="text-[#374151]">
+          <CardTitle className="text-base font-semibold text-[#F8FAFC]">Quick actions</CardTitle>
+          <CardDescription className="text-[#A7B4CA]">
             Direct shortcuts to submit a maintenance request, view your complaints, or check notifications.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Link
             to="/report"
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_6px_18px_rgba(67,56,202,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45 hover:shadow-[0_6px_18px_rgba(67,56,202,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#202F4B] text-[#F8FAFC] ring-1 ring-[#34445F]">
               <PlusCircle className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#111827]">Report an Issue</p>
-              <p className="truncate text-[0.68rem] text-[#374151]">Submit a new request</p>
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">Report an Issue</p>
+              <p className="truncate text-[0.68rem] text-[#A7B4CA]">Submit a new request</p>
             </div>
           </Link>
 
           <button
             type="button"
             onClick={() => scrollToSection('student-complaints-section')}
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9CEFA] hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8B5CF6]/40 hover:shadow-[0_6px_18px_rgba(124,58,237,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#202F4B] text-[#F8FAFC] ring-1 ring-[#34445F]">
               <ClipboardList className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#111827]">My Complaints</p>
-              <p className="truncate text-[0.68rem] text-[#374151]">{counts.total} total</p>
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">My Complaints</p>
+              <p className="truncate text-[0.68rem] text-[#A7B4CA]">{counts.total} total</p>
             </div>
           </button>
 
           <Link
             to="/track"
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BAE6F5] hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22D3EE]/40 hover:shadow-[0_6px_18px_rgba(25,184,201,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#202F4B] text-[#F8FAFC] ring-1 ring-[#34445F]">
               <Search className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#111827]">Track Complaint</p>
-              <p className="truncate text-[0.68rem] text-[#374151]">Check status timeline</p>
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">Track Complaint</p>
+              <p className="truncate text-[0.68rem] text-[#A7B4CA]">Check status timeline</p>
             </div>
           </Link>
 
           <Link
             to="/notifications"
-            className="group flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5DFB0] hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
+            className="group flex items-center gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F59E0B]/40 hover:shadow-[0_6px_18px_rgba(217,119,6,0.08)]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFF] text-[#111827] ring-1 ring-[#CBD5E1]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#202F4B] text-[#F8FAFC] ring-1 ring-[#34445F]">
               <Bell className="size-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#111827]">Notifications</p>
-              <p className="truncate text-[0.68rem] text-[#374151]">
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">Notifications</p>
+              <p className="truncate text-[0.68rem] text-[#A7B4CA]">
                 {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
               </p>
             </div>
@@ -442,32 +442,32 @@ export default function StudentDashboard() {
       ) : null}
 
       {awaitingVerification.length > 0 ? (
-        <Card className="border-[#BAE6F5] border-l-4 border-l-[#0891B2] bg-[#FFFFFF] shadow-[0_4px_20px_rgba(23,37,84,0.06)]">
+        <Card className="border-[#22D3EE]/40 border-l-4 border-l-[#0891B2] bg-[#1C2942] shadow-[0_4px_20px_rgba(23,37,84,0.06)]">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#111827]">
-              <Bell className="size-4 text-[#111827]" />
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#F8FAFC]">
+              <Bell className="size-4 text-[#F8FAFC]" />
               Pending Resolution Verification ({awaitingVerification.length})
             </CardTitle>
-            <CardDescription className="text-[#374151]">
+            <CardDescription className="text-[#A7B4CA]">
               The maintenance team marked these complaints as resolved. Confirm
               whether your issue is fixed or reopen it for another repair attempt.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {awaitingVerification.map((issue) => (
-              <div key={issue.id} className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 shadow-[0_2px_10px_rgba(23,37,84,0.04)]">
+              <div key={issue.id} className="space-y-2 rounded-2xl border border-[#34445F] bg-[#1C2942] p-3.5 shadow-[0_2px_10px_rgba(23,37,84,0.04)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="border-[#E2E8F0] bg-[#EFF6FF] font-mono text-xs font-semibold text-[#4338CA]">
+                    <Badge variant="outline" className="border-[#34445F] bg-[#202F4B] font-mono text-xs font-semibold text-[#4338CA]">
                       {issue.id}
                     </Badge>
-                    <span className="text-sm font-semibold text-[#111827]">
+                    <span className="text-sm font-semibold text-[#F8FAFC]">
                       {issue.title}
                     </span>
                   </div>
                   <Link
                     to={`/track?code=${encodeURIComponent(issue.id)}`}
-                    className="text-xs font-semibold text-[#4338CA] hover:text-[#3730A3] hover:underline"
+                    className="text-xs font-semibold text-[#4338CA] hover:text-[#67E8F9] hover:underline"
                   >
                     View full ticket
                   </Link>
@@ -523,7 +523,7 @@ export default function StudentDashboard() {
                       await loadNotifications()
                     }}
                   >
-                    <CheckCheck className="size-3.5 text-[#111827]" />
+                    <CheckCheck className="size-3.5 text-[#F8FAFC]" />
                     Mark all read
                   </Button>
                 ) : null}
@@ -532,7 +532,7 @@ export default function StudentDashboard() {
           </CardHeader>
           <CardContent>
             {notifications.length === 0 ? (
-              <p className="text-xs leading-relaxed text-[#64748B]">
+              <p className="text-xs leading-relaxed text-[#94A3B8]">
                 No notifications yet. Updates when your complaints are assigned, started, or marked resolved will appear here.
               </p>
             ) : (
@@ -544,12 +544,12 @@ export default function StudentDashboard() {
                     <div
                       key={notif.id}
                       className={cn(
-                        'flex flex-col justify-between rounded-xl border bg-[#FFFFFF] p-3.5 shadow-xs transition-colors',
+                        'flex flex-col justify-between rounded-xl border bg-[#1C2942] p-3.5 shadow-xs transition-colors',
                         !notif.isRead
                           ? isReopened
-                            ? 'border-[#F5DFB0] border-l-4 border-l-[#D97706]'
-                            : 'border-[#BFD5F8] border-l-4 border-l-[#4338CA]'
-                          : 'border-[#E2E8F0]',
+                            ? 'border-[#F59E0B]/40 border-l-4 border-l-[#D97706]'
+                            : 'border-[#3B82F6]/45 border-l-4 border-l-[#4338CA]'
+                          : 'border-[#34445F]',
                       )}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -564,7 +564,7 @@ export default function StudentDashboard() {
                           ) : null}
                           <Badge
                             variant="outline"
-                            className="border-[#E2E8F0] bg-[#EFF6FF] font-mono text-[0.68rem] font-semibold text-[#4338CA]"
+                            className="border-[#34445F] bg-[#202F4B] font-mono text-[0.68rem] font-semibold text-[#4338CA]"
                           >
                             {notif.issue.id}
                           </Badge>
@@ -577,23 +577,23 @@ export default function StudentDashboard() {
                               await api.markNotificationRead(notif.id)
                               await loadNotifications()
                             }}
-                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.68rem] font-semibold text-[#4338CA] transition-colors hover:bg-[#EFF6FF]"
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.68rem] font-semibold text-[#4338CA] transition-colors hover:bg-[#202F4B]"
                           >
                             <Check className="size-3" />
                             Mark read
                           </button>
                         ) : null}
                       </div>
-                      <p className="mt-2 text-xs font-semibold text-[#111827]">{notif.title}</p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-[#374151]">{notif.message}</p>
-                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2 text-[0.7rem] text-[#374151]">
+                      <p className="mt-2 text-xs font-semibold text-[#F8FAFC]">{notif.title}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#A7B4CA]">{notif.message}</p>
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#34445F] pt-2 text-[0.7rem] text-[#A7B4CA]">
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="size-3 text-[#111827]" />
+                          <MapPin className="size-3 text-[#F8FAFC]" />
                           {notif.issue.location}
                         </span>
                         <Link
                           to={`/track?code=${encodeURIComponent(notif.issue.id)}`}
-                          className="font-semibold text-[#4338CA] hover:text-[#3730A3] hover:underline"
+                          className="font-semibold text-[#4338CA] hover:text-[#67E8F9] hover:underline"
                         >
                           View details →
                         </Link>
@@ -615,7 +615,7 @@ export default function StudentDashboard() {
             {loading ? (
               <IssueListSkeleton rows={4} />
             ) : error ? (
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#94A3B8]">
                 Activity is unavailable while reports cannot be loaded.
               </p>
             ) : issues.length === 0 ? (
@@ -630,7 +630,7 @@ export default function StudentDashboard() {
                   <Link
                     key={issue.id}
                     to={`/track?code=${encodeURIComponent(issue.id)}`}
-                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-left transition-colors hover:border-[#BFD5F8] hover:bg-[#EFF6FF]/50"
+                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-[#34445F] bg-[#1C2942] p-3 text-left transition-colors hover:border-[#3B82F6]/45 hover:bg-[#202F4B]/50"
                   >
                     <div className="flex min-w-0 items-start gap-2.5">
                       <span
@@ -648,10 +648,10 @@ export default function StudentDashboard() {
                         )}
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#111827]">
+                        <p className="truncate text-sm font-semibold text-[#F8FAFC]">
                           {issue.id} · {issue.title}
                         </p>
-                        <p className="truncate text-xs text-[#374151]">
+                        <p className="truncate text-xs text-[#A7B4CA]">
                           {issue.location} · {updatedLabel(issue)}
                         </p>
                       </div>
@@ -696,7 +696,7 @@ export default function StudentDashboard() {
                     'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
                     active
                       ? 'border-[#4338CA] bg-[#4338CA] text-white'
-                      : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#111827] hover:border-[#BFD5F8] hover:bg-[#EFF6FF] hover:text-[#172554]',
+                      : 'border-[#34445F] bg-[#1C2942] text-[#F8FAFC] hover:border-[#3B82F6]/45 hover:bg-[#202F4B] hover:text-[#F8FAFC]',
                   )}
                 >
                   {item.label}
@@ -705,7 +705,7 @@ export default function StudentDashboard() {
                       'rounded-full px-1.5 text-[0.65rem] font-semibold tabular-nums',
                       active
                         ? 'bg-white/20 text-white'
-                        : 'bg-[#EFF6FF] text-[#172554]',
+                        : 'bg-[#202F4B] text-[#F8FAFC]',
                     )}
                   >
                     {filterCounts[item.value]}
@@ -793,17 +793,17 @@ export default function StudentDashboard() {
                       <TableRow key={issue.id}>
                         <TableCell className="font-mono text-xs">{issue.id}</TableCell>
                         <TableCell className="max-w-72">
-                          <span className="block truncate font-medium text-[#111827]">{issue.title}</span>
-                          <span className="block truncate text-xs text-[#64748B]">{issue.location}</span>
+                          <span className="block truncate font-medium text-[#F8FAFC]">{issue.title}</span>
+                          <span className="block truncate text-xs text-[#94A3B8]">{issue.location}</span>
                         </TableCell>
-                        <TableCell className="text-xs text-[#374151]">{issue.category}</TableCell>
+                        <TableCell className="text-xs text-[#A7B4CA]">{issue.category}</TableCell>
                         <TableCell>
                           <PriorityBadge priority={issue.priority} />
                         </TableCell>
                         <TableCell>
                           <StatusBadge status={issue.status} />
                         </TableCell>
-                        <TableCell className="text-xs text-[#64748B]">
+                        <TableCell className="text-xs text-[#94A3B8]">
                           {updatedLabel(issue)}
                         </TableCell>
                         <TableCell>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Loader2, UserPlus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import AuthLayout from '@/components/AuthLayout'
+import FloatingAuthCard from '@/components/FloatingAuthCard'
 import PasswordInput from '@/components/PasswordInput'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -102,8 +102,8 @@ export default function Register() {
   }
 
   return (
-    <AuthLayout
-      eyebrow="Student registration"
+    <FloatingAuthCard
+      portalLabel="Student registration"
       title="Create your student account"
       description="Register with your Student USN to report issues and follow every ticket from assignment to resolution."
       footer={
@@ -111,7 +111,7 @@ export default function Register() {
           Already registered?{' '}
           <Link
             to="/student/login"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
+            className="font-semibold text-[#22D3EE] underline-offset-4 transition-colors hover:text-[#67E8F9] hover:underline focus-visible:underline focus-visible:outline-none"
           >
             Sign in
           </Link>
@@ -120,7 +120,7 @@ export default function Register() {
     >
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         <div className="space-y-2">
-          <label htmlFor="usn" className="text-sm font-medium">
+          <label htmlFor="usn" className="text-sm font-medium text-[#F8FAFC]">
             Student USN
           </label>
           <Input
@@ -129,7 +129,7 @@ export default function Register() {
             type="text"
             autoComplete="username"
             placeholder="4AL23CS000"
-            className="cf-input h-10 font-mono uppercase"
+            className="h-11 rounded-xl border-[#3A4A67] bg-[#151F35] font-mono text-[#F8FAFC] uppercase shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#A7B4CA]/65 focus-visible:border-[#22D3EE] focus-visible:bg-[#151F35] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/20"
             value={form.usn}
             spellCheck={false}
             maxLength={20}
@@ -144,11 +144,11 @@ export default function Register() {
             required
           />
           {errors.usn ? (
-            <p id="usn-error" className="text-xs text-destructive">
+            <p id="usn-error" className="text-xs font-medium text-[#F87171]">
               {errors.usn}
             </p>
           ) : (
-            <p id="usn-hint" className="text-xs text-muted-foreground">
+            <p id="usn-hint" className="text-xs text-[#A7B4CA]">
               Use the USN issued by your college, for example 4AL23CS000. This
               becomes your sign-in ID.
             </p>
@@ -156,8 +156,8 @@ export default function Register() {
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="register-email" className="text-sm font-medium">
-            Email address <span className="text-muted-foreground">(optional)</span>
+          <label htmlFor="register-email" className="text-sm font-medium text-[#F8FAFC]">
+            Email address <span className="text-[#A7B4CA]">(optional)</span>
           </label>
           <Input
             id="register-email"
@@ -166,7 +166,7 @@ export default function Register() {
             autoComplete="email"
             inputMode="email"
             placeholder="you@example.com"
-            className="cf-input h-10"
+            className="h-11 rounded-xl border-[#3A4A67] bg-[#151F35] text-[#F8FAFC] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#A7B4CA]/65 focus-visible:border-[#22D3EE] focus-visible:bg-[#151F35] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/20"
             value={form.email}
             maxLength={254}
             spellCheck={false}
@@ -175,11 +175,11 @@ export default function Register() {
             aria-describedby={errors.email ? 'register-email-error' : 'email-hint'}
           />
           {errors.email ? (
-            <p id="register-email-error" className="text-xs text-destructive">
+            <p id="register-email-error" className="text-xs font-medium text-[#F87171]">
               {errors.email}
             </p>
           ) : (
-            <p id="email-hint" className="text-xs text-muted-foreground">
+            <p id="email-hint" className="text-xs text-[#A7B4CA]">
               Add an email to receive a complaint confirmation and status
               updates. You can still register with only your USN.
             </p>
@@ -188,7 +188,7 @@ export default function Register() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <label htmlFor="register-password" className="text-sm font-medium">
+            <label htmlFor="register-password" className="text-sm font-medium text-[#F8FAFC]">
               Create Password
             </label>
             <PasswordInput
@@ -196,7 +196,7 @@ export default function Register() {
               name="password"
               autoComplete="new-password"
               placeholder="Create a password"
-              className="h-10"
+              className="h-11 rounded-xl border-[#3A4A67] bg-[#151F35] text-[#F8FAFC] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#A7B4CA]/65 focus-visible:border-[#22D3EE] focus-visible:bg-[#151F35] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/20"
               value={form.password}
               onChange={(event) => updateField('password', event.target.value)}
               aria-invalid={Boolean(errors.password)}
@@ -208,12 +208,12 @@ export default function Register() {
             {errors.password ? (
               <p
                 id="register-password-error"
-                className="text-xs text-destructive"
+                className="text-xs font-medium text-[#F87171]"
               >
                 {errors.password}
               </p>
             ) : (
-              <p id="password-hint" className="text-xs text-muted-foreground">
+              <p id="password-hint" className="text-xs text-[#A7B4CA]">
                 Use at least 8 characters.
               </p>
             )}
@@ -222,7 +222,7 @@ export default function Register() {
           <div className="space-y-2">
             <label
               htmlFor="confirm-password"
-              className="text-sm font-medium"
+              className="text-sm font-medium text-[#F8FAFC]"
             >
               Confirm Password
             </label>
@@ -231,7 +231,7 @@ export default function Register() {
               name="confirmPassword"
               autoComplete="new-password"
               placeholder="Repeat your password"
-              className="h-10"
+              className="h-11 rounded-xl border-[#3A4A67] bg-[#151F35] text-[#F8FAFC] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#A7B4CA]/65 focus-visible:border-[#22D3EE] focus-visible:bg-[#151F35] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/20"
               value={form.confirmPassword}
               onChange={(event) =>
                 updateField('confirmPassword', event.target.value)
@@ -247,7 +247,7 @@ export default function Register() {
             {errors.confirmPassword ? (
               <p
                 id="confirm-password-error"
-                className="text-xs text-destructive"
+                className="text-xs font-medium text-[#F87171]"
               >
                 {errors.confirmPassword}
               </p>
@@ -258,7 +258,7 @@ export default function Register() {
         {apiError ? (
           <p
             role="alert"
-            className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive"
+            className="rounded-xl border border-[#F87171]/35 bg-[#F87171]/10 p-3 text-xs leading-relaxed text-[#F87171]"
           >
             {apiError}
           </p>
@@ -266,13 +266,13 @@ export default function Register() {
 
         <Button
           type="submit"
-          className="cf-btn-primary h-11 w-full rounded-xl font-semibold"
+          className="h-11 w-full rounded-xl bg-[#4338CA] text-sm font-semibold text-[#F8FAFC] shadow-[0_10px_24px_-8px_rgba(67,56,202,0.55)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#5145E5] hover:shadow-[0_14px_28px_-8px_rgba(81,69,229,0.6)] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/35 disabled:translate-y-0"
           disabled={submitting}
         >
           {submitting ? <Loader2 className="animate-spin" /> : <UserPlus />}
           {submitting ? 'Creating account…' : 'Register'}
         </Button>
       </form>
-    </AuthLayout>
+    </FloatingAuthCard>
   )
 }

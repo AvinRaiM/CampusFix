@@ -1,22 +1,23 @@
 -- CampusFix database schema (MySQL 8.0+)
 --
--- This file mirrors backend/prisma/migrations/20261115130000_init/migration.sql.
+-- This file mirrors the latest Prisma schema (backend/prisma/schema.prisma)
+-- through all 6 applied migrations in backend/prisma/migrations/.
 -- It is provided for review and for tools that read a single SQL file.
 -- The migration files remain the source of truth for Prisma Migrate.
 --
+-- Regenerated with:
+--   cd backend && npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script
+-- and extended with the CHECK constraints Prisma cannot declare.
+--
 -- The database and tables use the case-insensitive utf8mb4_unicode_ci
 -- collation, so Prisma `contains` filters match regardless of case.
+--
+-- Apply with: cd backend && npm run db:deploy
 
 CREATE DATABASE IF NOT EXISTS `campusfix`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 USE `campusfix`;
--- CampusFix initial schema (MySQL 8.0+).
--- Generated with:
---   prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script
--- and extended with the CHECK constraints Prisma cannot declare.
---
--- Apply with: cd backend && npm run db:deploy
 
 -- CreateTable
 CREATE TABLE `users` (
@@ -61,26 +62,38 @@ CREATE TABLE `issues` (
     `description` TEXT NOT NULL,
     `category` ENUM('ELECTRICAL', 'PLUMBING', 'FURNITURE', 'CLEANLINESS', 'IT_NETWORK', 'OTHER') NOT NULL,
     `priority` ENUM('LOW', 'MEDIUM', 'HIGH', 'URGENT') NOT NULL DEFAULT 'MEDIUM',
-    `status` ENUM('OPEN', 'IN_PROGRESS', 'RESOLVED') NOT NULL DEFAULT 'OPEN',
+    `status` ENUM('OPEN', 'IN_PROGRESS', 'AWAITING_CONFIRMATION', 'REOPENED', 'CLOSED', 'RESOLVED') NOT NULL DEFAULT 'OPEN',
     `building` VARCHAR(120) NOT NULL,
     `room_number` VARCHAR(120) NULL,
     `image_path` VARCHAR(255) NULL,
+    `resolution_image_path` VARCHAR(255) NULL,
+    `previous_resolution_image_path` VARCHAR(255) NULL,
     `reported_by_id` CHAR(36) NOT NULL,
     `assigned_team_id` CHAR(36) NULL,
     `assigned_staff_id` CHAR(36) NULL,
+    `resolved_by_id` CHAR(36) NULL,
+    `previous_resolved_by_id` CHAR(36) NULL,
+    `reopened_by_id` CHAR(36) NULL,
+    `verification_status` ENUM('NONE', 'PENDING', 'CONFIRMED', 'REJECTED') NOT NULL DEFAULT 'NONE',
+    `reopen_count` INTEGER NOT NULL DEFAULT 0,
     `due_at` DATETIME(3) NULL,
     `resolved_at` DATETIME(3) NULL,
+    `previous_resolved_at` DATETIME(3) NULL,
+    `confirmed_at` DATETIME(3) NULL,
+    `reopened_at` DATETIME(3) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updated_at` DATETIME(3) NOT NULL,
 
     UNIQUE INDEX `issues_ticket_number_key`(`ticket_number`),
     INDEX `issues_status_idx`(`status`),
+    INDEX `issues_verification_status_idx`(`verification_status`),
     INDEX `issues_priority_idx`(`priority`),
     INDEX `issues_category_idx`(`category`),
     INDEX `issues_building_idx`(`building`),
     INDEX `issues_reported_by_id_idx`(`reported_by_id`),
     INDEX `issues_assigned_team_id_idx`(`assigned_team_id`),
     INDEX `issues_assigned_staff_id_idx`(`assigned_staff_id`),
+    INDEX `issues_resolved_by_id_idx`(`resolved_by_id`),
     INDEX `issues_created_at_idx`(`created_at` DESC),
     INDEX `issues_status_priority_idx`(`status`, `priority`),
     INDEX `issues_assigned_team_id_status_idx`(`assigned_team_id`, `status`),
@@ -92,9 +105,9 @@ CREATE TABLE `issue_status_history` (
     `id` CHAR(36) NOT NULL,
     `issue_id` CHAR(36) NOT NULL,
     `actor_id` CHAR(36) NULL,
-    `type` ENUM('REPORTED', 'ASSIGNED', 'STATUS_CHANGED', 'PRIORITY_CHANGED', 'COMMENTED', 'REOPENED') NOT NULL,
-    `from_status` ENUM('OPEN', 'IN_PROGRESS', 'RESOLVED') NULL,
-    `to_status` ENUM('OPEN', 'IN_PROGRESS', 'RESOLVED') NULL,
+    `type` ENUM('REPORTED', 'ASSIGNED', 'STATUS_CHANGED', 'PRIORITY_CHANGED', 'COMMENTED', 'REOPENED', 'STUDENT_CONFIRMED') NOT NULL,
+    `from_status` ENUM('OPEN', 'IN_PROGRESS', 'AWAITING_CONFIRMATION', 'REOPENED', 'CLOSED', 'RESOLVED') NULL,
+    `to_status` ENUM('OPEN', 'IN_PROGRESS', 'AWAITING_CONFIRMATION', 'REOPENED', 'CLOSED', 'RESOLVED') NULL,
     `from_priority` ENUM('LOW', 'MEDIUM', 'HIGH', 'URGENT') NULL,
     `to_priority` ENUM('LOW', 'MEDIUM', 'HIGH', 'URGENT') NULL,
     `note` TEXT NULL,
@@ -109,7 +122,7 @@ CREATE TABLE `issue_status_history` (
 CREATE TABLE `issue_comments` (
     `id` CHAR(36) NOT NULL,
     `issue_id` CHAR(36) NOT NULL,
-    `author_id` CHAR(36) NOT NULL,
+    `author_id` CHAR(36) NULL,
     `body` TEXT NOT NULL,
     `is_internal` BOOLEAN NOT NULL DEFAULT false,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -137,6 +150,25 @@ CREATE TABLE `staff_assignments` (
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
+-- CreateTable
+CREATE TABLE `notifications` (
+    `id` CHAR(36) NOT NULL,
+    `user_id` CHAR(36) NOT NULL,
+    `issue_id` CHAR(36) NOT NULL,
+    `type` ENUM('COMPLAINT_RESOLVED', 'COMPLAINT_REOPENED_CONFIRMATION', 'COMPLAINT_REOPENED_STAFF', 'COMPLAINT_CONFIRMED_CLOSED', 'COMPLAINT_ASSIGNED') NOT NULL,
+    `title` VARCHAR(160) NOT NULL,
+    `message` TEXT NOT NULL,
+    `dedupe_key` VARCHAR(160) NULL,
+    `is_read` BOOLEAN NOT NULL DEFAULT false,
+    `read_at` DATETIME(3) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    UNIQUE INDEX `notifications_dedupe_key_key`(`dedupe_key`),
+    INDEX `notifications_user_id_is_read_created_at_idx`(`user_id`, `is_read`, `created_at` DESC),
+    INDEX `notifications_issue_id_idx`(`issue_id`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- AddForeignKey
 ALTER TABLE `users` ADD CONSTRAINT `users_team_id_fkey` FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
@@ -150,6 +182,15 @@ ALTER TABLE `issues` ADD CONSTRAINT `issues_assigned_team_id_fkey` FOREIGN KEY (
 ALTER TABLE `issues` ADD CONSTRAINT `issues_assigned_staff_id_fkey` FOREIGN KEY (`assigned_staff_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE `issues` ADD CONSTRAINT `issues_resolved_by_id_fkey` FOREIGN KEY (`resolved_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `issues` ADD CONSTRAINT `issues_previous_resolved_by_id_fkey` FOREIGN KEY (`previous_resolved_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `issues` ADD CONSTRAINT `issues_reopened_by_id_fkey` FOREIGN KEY (`reopened_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE `issue_status_history` ADD CONSTRAINT `issue_status_history_issue_id_fkey` FOREIGN KEY (`issue_id`) REFERENCES `issues`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -159,7 +200,7 @@ ALTER TABLE `issue_status_history` ADD CONSTRAINT `issue_status_history_actor_id
 ALTER TABLE `issue_comments` ADD CONSTRAINT `issue_comments_issue_id_fkey` FOREIGN KEY (`issue_id`) REFERENCES `issues`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `issue_comments` ADD CONSTRAINT `issue_comments_author_id_fkey` FOREIGN KEY (`author_id`) REFERENCES `users`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `issue_comments` ADD CONSTRAINT `issue_comments_author_id_fkey` FOREIGN KEY (`author_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `staff_assignments` ADD CONSTRAINT `staff_assignments_issue_id_fkey` FOREIGN KEY (`issue_id`) REFERENCES `issues`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
@@ -172,6 +213,12 @@ ALTER TABLE `staff_assignments` ADD CONSTRAINT `staff_assignments_team_id_fkey` 
 
 -- AddForeignKey
 ALTER TABLE `staff_assignments` ADD CONSTRAINT `staff_assignments_assigned_by_id_fkey` FOREIGN KEY (`assigned_by_id`) REFERENCES `users`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `notifications` ADD CONSTRAINT `notifications_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `notifications` ADD CONSTRAINT `notifications_issue_id_fkey` FOREIGN KEY (`issue_id`) REFERENCES `issues`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- ---------------------------------------------------------------------------
 -- Constraints that Prisma's schema language cannot express.
@@ -204,4 +251,3 @@ ALTER TABLE `issue_comments`
 -- the issue row (SELECT ... FOR UPDATE) and closes the previous active
 -- assignment inside one transaction.
 -- ---------------------------------------------------------------------------
-

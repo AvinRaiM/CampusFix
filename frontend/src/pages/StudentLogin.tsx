@@ -91,7 +91,7 @@ export default function StudentLogin() {
           New to CampusFix?{' '}
           <Link
             to="/register"
-            className="font-semibold text-[#4338CA] underline-offset-4 transition-colors hover:text-[#3730A3] hover:underline focus-visible:underline focus-visible:outline-none"
+            className="font-semibold text-[#22D3EE] underline-offset-4 transition-colors hover:text-[#67E8F9] hover:underline focus-visible:underline focus-visible:outline-none"
           >
             Create a student account
           </Link>
@@ -102,7 +102,7 @@ export default function StudentLogin() {
             <div className="space-y-2">
               <label
                 htmlFor="identifier"
-                className="text-sm font-medium text-[#172554]"
+                className="text-sm font-medium text-[#F8FAFC]"
               >
                 Student USN
               </label>
@@ -112,7 +112,7 @@ export default function StudentLogin() {
                 type="text"
                 autoComplete="username"
                 placeholder="4AL23CS000"
-                className="h-11 rounded-xl border-[#E2E8F0] bg-[#FAFAFF] font-mono text-[#172554] uppercase shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#64748B]/70 focus-visible:border-[#7C3AED] focus-visible:bg-[#FFFFFF] focus-visible:ring-3 focus-visible:ring-[#7C3AED]/18"
+                className="h-11 rounded-xl border-[#3A4A67] bg-[#151F35] font-mono text-[#F8FAFC] uppercase shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#A7B4CA]/65 focus-visible:border-[#22D3EE] focus-visible:bg-[#151F35] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/20"
                 value={identifier}
                 spellCheck={false}
                 maxLength={20}
@@ -134,11 +134,11 @@ export default function StudentLogin() {
                 required
               />
               {errors.identifier ? (
-                <p id="identifier-error" className="text-xs font-medium text-destructive">
+                <p id="identifier-error" className="text-xs font-medium text-[#F87171]">
                   {errors.identifier}
                 </p>
               ) : (
-                <p id="identifier-hint" className="text-xs text-[#64748B]">
+                <p id="identifier-hint" className="text-xs text-[#A7B4CA]">
                   Use the USN you registered with, for example 4AL23CS000.
                 </p>
               )}
@@ -147,7 +147,7 @@ export default function StudentLogin() {
             <div className="space-y-2">
               <label
                 htmlFor="password"
-                className="text-sm font-medium text-[#172554]"
+                className="text-sm font-medium text-[#F8FAFC]"
               >
                 Password
               </label>
@@ -156,7 +156,7 @@ export default function StudentLogin() {
                 name="password"
                 autoComplete="current-password"
                 placeholder="Enter your password"
-                className="h-11 rounded-xl border-[#E2E8F0] bg-[#FAFAFF] text-[#172554] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#64748B]/70 focus-visible:border-[#7C3AED] focus-visible:bg-[#FFFFFF] focus-visible:ring-3 focus-visible:ring-[#7C3AED]/18"
+                className="h-11 rounded-xl border-[#3A4A67] bg-[#151F35] text-[#F8FAFC] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#A7B4CA]/65 focus-visible:border-[#22D3EE] focus-visible:bg-[#151F35] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/20"
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value)
@@ -169,27 +169,27 @@ export default function StudentLogin() {
                 required
               />
               {errors.password ? (
-                <p id="password-error" className="text-xs font-medium text-destructive">
+                <p id="password-error" className="text-xs font-medium text-[#F87171]">
                   {errors.password}
                 </p>
               ) : null}
             </div>
 
             <div className="flex items-center justify-between gap-3">
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-[#64748B]">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-[#A7B4CA]">
                 <input
                   type="checkbox"
                   name="remember"
                   checked={remember}
                   onChange={(event) => setRemember(event.target.checked)}
-                  className="size-4 rounded border-[#E2E8F0] accent-[#4338CA] focus-visible:ring-2 focus-visible:ring-[#7C3AED]/40"
+                  className="size-4 rounded border-[#3A4A67] bg-[#151F35] accent-[#4338CA] focus-visible:ring-2 focus-visible:ring-[#22D3EE]/40"
                 />
                 Remember me
               </label>
               <button
                 type="button"
                 onClick={() => setResetNotice(true)}
-                className="text-xs font-medium text-[#4338CA] underline-offset-4 transition-colors hover:text-[#3730A3] hover:underline focus-visible:underline focus-visible:outline-none"
+                className="text-xs font-medium text-[#22D3EE] underline-offset-4 transition-colors hover:text-[#67E8F9] hover:underline focus-visible:underline focus-visible:outline-none"
               >
                 Forgot password?
               </button>
@@ -198,7 +198,7 @@ export default function StudentLogin() {
             {resetNotice ? (
               <p
                 role="status"
-                className="rounded-xl border border-[#E8E5F5] bg-[#F8F8FF] p-3 text-xs leading-relaxed text-[#64748B]"
+                className="rounded-xl border border-[#34445F] bg-[#202F4B] p-3 text-xs leading-relaxed text-[#CBD5E1]"
               >
                 Student password recovery is handled by the campus IT desk.
                 Contact them for help restoring access.
@@ -208,7 +208,7 @@ export default function StudentLogin() {
             {apiError ? (
               <p
                 role="alert"
-                className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive"
+                className="rounded-xl border border-[#F87171]/35 bg-[#F87171]/10 p-3 text-xs leading-relaxed text-[#F87171]"
               >
                 {apiError}
               </p>
@@ -216,7 +216,7 @@ export default function StudentLogin() {
 
             <Button
               type="submit"
-              className="h-11 w-full rounded-xl bg-[#4338CA] text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(67,56,202,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3730A3] hover:shadow-[0_14px_28px_-8px_rgba(55,48,163,0.55)] focus-visible:ring-3 focus-visible:ring-[#7C3AED]/35 disabled:translate-y-0"
+              className="h-11 w-full rounded-xl bg-[#4338CA] text-sm font-semibold text-[#F8FAFC] shadow-[0_10px_24px_-8px_rgba(67,56,202,0.55)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#5145E5] hover:shadow-[0_14px_28px_-8px_rgba(81,69,229,0.6)] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/35 disabled:translate-y-0"
               disabled={submitting}
             >
               {submitting ? <Loader2 className="size-4 animate-spin" /> : null}

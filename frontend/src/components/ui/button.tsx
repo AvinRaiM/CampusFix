@@ -8,16 +8,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[#2864EF] text-white hover:bg-[#1D54D6] shadow-xs",
+        default: "bg-[#4338CA] text-[#F8FAFC] hover:bg-[#5145E5] shadow-xs",
         outline:
-          "border-[#D6E2F2] bg-[#FFFFFF] text-[#173B72] hover:border-[#2864EF]/50 hover:bg-[#F3F7FF] hover:text-[#2864EF] aria-expanded:bg-[#F3F7FF] aria-expanded:text-[#2864EF]",
+          "border-[#3A4A67] bg-[#202F4B] text-[#F8FAFC] hover:border-[#22D3EE]/60 hover:bg-[#263653] hover:text-[#FFFFFF] aria-expanded:bg-[#263653] aria-expanded:text-[#FFFFFF]",
         secondary:
-          "bg-[#F3F7FF] text-[#173B72] border border-[#E2EAF5] hover:bg-[#E8F0FF] aria-expanded:bg-[#E8F0FF]",
+          "bg-[#202F4B] text-[#F8FAFC] border border-[#34445F] hover:bg-[#263653] aria-expanded:bg-[#263653]",
         ghost:
-          "text-[#34445B] hover:bg-[#F3F7FF] hover:text-[#173B72] aria-expanded:bg-[#F3F7FF] aria-expanded:text-[#173B72]",
+          "text-[#CBD5E1] hover:bg-[#202F4B] hover:text-[#F8FAFC] aria-expanded:bg-[#202F4B] aria-expanded:text-[#F8FAFC]",
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20",
-        link: "text-[#2864EF] underline-offset-4 hover:text-[#1D54D6] hover:underline",
+          "bg-destructive/15 text-[#F87171] hover:bg-destructive/25 focus-visible:border-destructive/40 focus-visible:ring-destructive/20",
+        link: "text-[#22D3EE] underline-offset-4 hover:text-[#67E8F9] hover:underline",
       },
       size: {
         default:

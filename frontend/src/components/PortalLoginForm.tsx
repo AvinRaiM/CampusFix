@@ -187,12 +187,12 @@ export default function PortalLoginForm({
       title={title}
       description={description}
       footer={
-        <div className="space-y-1.5 text-center text-xs text-[#64748B]">
+        <div className="space-y-1.5 text-center text-xs text-[#A7B4CA]">
           <p>
             Student?{' '}
             <Link
               to="/student/login"
-              className="font-semibold text-[#4338CA] underline-offset-4 transition-colors hover:text-[#3730A3] hover:underline focus-visible:underline focus-visible:outline-none"
+              className="font-semibold text-[#22D3EE] underline-offset-4 transition-colors hover:text-[#67E8F9] hover:underline focus-visible:underline focus-visible:outline-none"
             >
               Use the student portal
             </Link>
@@ -201,7 +201,7 @@ export default function PortalLoginForm({
             {portal === 'staff' ? 'Administrator?' : 'Maintenance staff?'}{' '}
             <Link
               to={portal === 'staff' ? '/admin/login' : '/staff/login'}
-              className="font-semibold text-[#4338CA] underline-offset-4 transition-colors hover:text-[#3730A3] hover:underline focus-visible:underline focus-visible:outline-none"
+              className="font-semibold text-[#22D3EE] underline-offset-4 transition-colors hover:text-[#67E8F9] hover:underline focus-visible:underline focus-visible:outline-none"
             >
               {portal === 'staff' ? 'Open the admin portal' : 'Open the staff portal'}
             </Link>
@@ -213,7 +213,7 @@ export default function PortalLoginForm({
         {!isFirebaseConfigured ? (
           <p
             role="status"
-            className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800"
+            className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3 text-xs leading-relaxed text-amber-200"
           >
             Firebase is not configured yet. Add the <code>VITE_FIREBASE_*</code>{' '}
             values to <code>frontend/.env</code> and restart the dev server.
@@ -224,7 +224,7 @@ export default function PortalLoginForm({
           <div className="space-y-2">
             <label
               htmlFor={`${portal}-email`}
-              className="text-sm font-medium text-[#172554]"
+              className="text-sm font-medium text-[#F8FAFC]"
             >
               {portal === 'admin' ? 'Administrator email' : 'Staff email'}
             </label>
@@ -236,7 +236,7 @@ export default function PortalLoginForm({
                 autoComplete="email"
                 inputMode="email"
                 placeholder="you@campus.edu"
-                className="h-11 rounded-xl border-[#E2E8F0] bg-[#FAFAFF] pl-10 text-[#172554] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#64748B]/70 focus-visible:border-[#7C3AED] focus-visible:bg-[#FFFFFF] focus-visible:ring-3 focus-visible:ring-[#7C3AED]/18"
+                className="h-11 rounded-xl border-[#3A4A67] bg-[#151F35] pl-10 text-[#F8FAFC] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#A7B4CA]/65 focus-visible:border-[#22D3EE] focus-visible:bg-[#151F35] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/20"
                 value={email}
                 maxLength={254}
                 spellCheck={false}
@@ -250,12 +250,12 @@ export default function PortalLoginForm({
                 aria-describedby={errors.email ? `${portal}-email-error` : undefined}
                 required
               />
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center justify-center text-[#64748B]">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center justify-center text-[#A7B4CA]">
                 <Mail className="size-4" />
               </span>
             </div>
             {errors.email ? (
-              <p id={`${portal}-email-error`} className="text-xs font-medium text-destructive">
+              <p id={`${portal}-email-error`} className="text-xs font-medium text-[#F87171]">
                 {errors.email}
               </p>
             ) : null}
@@ -264,7 +264,7 @@ export default function PortalLoginForm({
           <div className="space-y-2">
             <label
               htmlFor={`${portal}-password`}
-              className="text-sm font-medium text-[#172554]"
+              className="text-sm font-medium text-[#F8FAFC]"
             >
               Password
             </label>
@@ -273,7 +273,7 @@ export default function PortalLoginForm({
               name="password"
               autoComplete="current-password"
               placeholder="Enter your password"
-              className="h-11 rounded-xl border-[#E2E8F0] bg-[#FAFAFF] text-[#172554] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#64748B]/70 focus-visible:border-[#7C3AED] focus-visible:bg-[#FFFFFF] focus-visible:ring-3 focus-visible:ring-[#7C3AED]/18"
+              className="h-11 rounded-xl border-[#3A4A67] bg-[#151F35] text-[#F8FAFC] shadow-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-[#A7B4CA]/65 focus-visible:border-[#22D3EE] focus-visible:bg-[#151F35] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/20"
               value={password}
               onChange={(event) => {
                 setPassword(event.target.value)
@@ -290,7 +290,7 @@ export default function PortalLoginForm({
             {errors.password ? (
               <p
                 id={`${portal}-password-error`}
-                className="text-xs font-medium text-destructive"
+                className="text-xs font-medium text-[#F87171]"
               >
                 {errors.password}
               </p>
@@ -298,13 +298,13 @@ export default function PortalLoginForm({
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#64748B]">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#A7B4CA]">
               <input
                 type="checkbox"
                 name="remember"
                 checked={remember}
                 onChange={(event) => setRemember(event.target.checked)}
-                className="size-4 rounded border-[#E2E8F0] accent-[#4338CA] focus-visible:ring-2 focus-visible:ring-[#7C3AED]/40"
+                className="size-4 rounded border-[#3A4A67] bg-[#151F35] accent-[#4338CA] focus-visible:ring-2 focus-visible:ring-[#22D3EE]/40"
               />
               Keep me signed in
             </label>
@@ -312,7 +312,7 @@ export default function PortalLoginForm({
               type="button"
               onClick={handleForgotPassword}
               disabled={resetLoading}
-              className="text-xs font-medium text-[#4338CA] underline-offset-4 transition-colors hover:text-[#3730A3] hover:underline focus-visible:underline focus-visible:outline-none disabled:opacity-60"
+              className="text-xs font-medium text-[#22D3EE] underline-offset-4 transition-colors hover:text-[#67E8F9] hover:underline focus-visible:underline focus-visible:outline-none disabled:opacity-60"
             >
               {resetLoading ? 'Sending reset email…' : 'Forgot password?'}
             </button>
@@ -321,7 +321,7 @@ export default function PortalLoginForm({
           {notice ? (
             <p
               role="status"
-              className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-800"
+              className="rounded-xl border border-[#22C55E]/35 bg-[#22C55E]/10 p-3 text-xs leading-relaxed text-[#22C55E]"
             >
               {notice}
             </p>
@@ -330,7 +330,7 @@ export default function PortalLoginForm({
           {apiError ? (
             <p
               role="alert"
-              className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive"
+              className="rounded-xl border border-[#F87171]/35 bg-[#F87171]/10 p-3 text-xs leading-relaxed text-[#F87171]"
             >
               {apiError}
             </p>
@@ -338,7 +338,7 @@ export default function PortalLoginForm({
 
           <Button
             type="submit"
-            className="h-11 w-full rounded-xl bg-[#4338CA] text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(67,56,202,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3730A3] hover:shadow-[0_14px_28px_-8px_rgba(55,48,163,0.55)] focus-visible:ring-3 focus-visible:ring-[#7C3AED]/35 disabled:translate-y-0"
+            className="h-11 w-full rounded-xl bg-[#4338CA] text-sm font-semibold text-[#F8FAFC] shadow-[0_10px_24px_-8px_rgba(67,56,202,0.55)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#5145E5] hover:shadow-[0_14px_28px_-8px_rgba(81,69,229,0.6)] focus-visible:ring-3 focus-visible:ring-[#22D3EE]/35 disabled:translate-y-0"
             disabled={busy || !isFirebaseConfigured}
           >
             {emailLoading ? (
@@ -351,17 +351,17 @@ export default function PortalLoginForm({
         </form>
 
         <div className="flex items-center gap-3">
-          <span className="h-px flex-1 bg-[#E8E5F5]" aria-hidden="true" />
-          <span className="text-[0.65rem] font-semibold tracking-[0.14em] text-[#64748B] uppercase">
+          <span className="h-px flex-1 bg-[#34445F]" aria-hidden="true" />
+          <span className="text-[0.65rem] font-semibold tracking-[0.14em] text-[#A7B4CA] uppercase">
             or continue with google
           </span>
-          <span className="h-px flex-1 bg-[#E8E5F5]" aria-hidden="true" />
+          <span className="h-px flex-1 bg-[#34445F]" aria-hidden="true" />
         </div>
 
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full rounded-xl border-[#E2E8F0] bg-[#FFFFFF] text-sm font-semibold text-[#172554] shadow-xs transition-colors hover:border-[#E8E5F5] hover:bg-[#FAFAFF]"
+          className="h-11 w-full rounded-xl border-[#3A4A67] bg-[#202F4B] text-sm font-semibold text-[#F8FAFC] shadow-xs transition-colors hover:border-[#22D3EE]/60 hover:bg-[#151F35] hover:text-[#F8FAFC]"
           onClick={handleGoogle}
           disabled={busy || !isFirebaseConfigured}
         >
@@ -373,8 +373,8 @@ export default function PortalLoginForm({
           {googleLoading ? 'Connecting to Google…' : 'Continue with Google'}
         </Button>
 
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#E8E5F5] bg-[#F8F8FF] p-3 text-xs leading-relaxed text-[#64748B]">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#4338CA]" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#34445F] bg-[#202F4B] p-3 text-xs leading-relaxed text-[#CBD5E1]">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#22D3EE]" />
           <p>
             Access is limited to accounts authorized by the CampusFix
             administrator. Google sign-in proves your identity but never grants
@@ -382,8 +382,8 @@ export default function PortalLoginForm({
           </p>
         </div>
 
-        <p className="flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-[#64748B]">
-          <KeyRound className="size-3.5 text-[#7C3AED]" />
+        <p className="flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-[#A7B4CA]">
+          <KeyRound className="size-3.5 text-[#8B5CF6]" />
           Password recovery is handled securely by Firebase.
         </p>
       </div>

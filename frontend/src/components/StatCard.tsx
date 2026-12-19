@@ -17,12 +17,12 @@ type StatCardProps = {
 }
 
 const toneStyles: Record<StatTone, string> = {
-  primary: 'bg-[#EFF4FF] text-[#111827] ring-[#CBD5E1]',
-  amber: 'bg-[#FEF8EC] text-[#111827] ring-[#CBD5E1]',
-  emerald: 'bg-emerald-50 text-[#111827] ring-[#CBD5E1]',
-  rose: 'bg-rose-50 text-[#111827] ring-[#CBD5E1]',
-  violet: 'bg-[#F4F1FF] text-[#111827] ring-[#CBD5E1]',
-  cyan: 'bg-[#ECFAFE] text-[#111827] ring-[#CBD5E1]',
+  primary: 'bg-[#202F4B] text-[#3B82F6] ring-[#34445F]',
+  amber: 'bg-[#202F4B] text-[#F59E0B] ring-[#34445F]',
+  emerald: 'bg-[#202F4B] text-[#22C55E] ring-[#34445F]',
+  rose: 'bg-[#202F4B] text-[#F97316] ring-[#34445F]',
+  violet: 'bg-[#202F4B] text-[#8B5CF6] ring-[#34445F]',
+  cyan: 'bg-[#202F4B] text-[#22D3EE] ring-[#34445F]',
 }
 
 const trendStyles = {
@@ -70,7 +70,7 @@ export default function StatCard({
   return (
     <Card
       className={cn(
-        'group/card relative overflow-hidden border-[#E2E8F0] bg-[#FFFFFF] pt-0 shadow-[0_4px_20px_rgba(23,59,114,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#BFD5F8] hover:shadow-[0_12px_28px_rgba(23,59,114,0.10)]',
+        'group/card relative overflow-hidden border-[#34445F] bg-[#1C2942] pt-0 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22D3EE]/50 hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.55)]',
         className,
       )}
     >
@@ -87,8 +87,8 @@ export default function StatCard({
       />
       <CardContent className="relative flex items-start justify-between gap-4 pt-3.5">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#000000]">{label}</p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-[#000000]">
+          <p className="text-sm font-semibold text-[#FFFFFF]">{label}</p>
+          <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-[#F8FAFC]">
             {value}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -104,7 +104,7 @@ export default function StatCard({
               </span>
             ) : null}
             {hint ? (
-              <span className="text-xs font-medium text-[#111827]">{hint}</span>
+              <span className="text-xs font-medium text-[#FFFFFF]">{hint}</span>
             ) : null}
           </div>
         </div>

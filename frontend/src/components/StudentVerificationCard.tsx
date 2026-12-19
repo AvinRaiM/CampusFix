@@ -61,17 +61,17 @@ export default function StudentVerificationCard({
   }
 
   return (
-    <div className="rounded-2xl border border-cyan-200/90 bg-gradient-to-br from-cyan-50/85 via-white to-blue-50/60 p-4 shadow-[0_12px_28px_-16px_rgba(8,188,235,0.35)]">
+    <div className="rounded-2xl border border-[#22D3EE]/35 bg-gradient-to-br from-[#1C2942] via-[#1C2942] to-[#202F4B] p-4 shadow-[0_12px_28px_-16px_rgba(8,188,235,0.35)]">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="inline-flex items-center gap-1.5 text-[0.68rem] font-bold tracking-[0.14em] text-cyan-800 uppercase">
             <Clock3 className="size-3.5 text-cyan-600" />
             Awaiting Student Confirmation
           </p>
-          <h4 className="mt-1 text-sm font-bold text-[#142B50]">
+          <h4 className="mt-1 text-sm font-bold text-[#F8FAFC]">
             Has the maintenance team fixed your problem?
           </h4>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          <p className="mt-1 text-xs leading-relaxed text-[#A7B4CA]">
             {issue.id} in {issue.location} was marked as resolved
             {issue.resolvedByName ? ` by ${issue.resolvedByName}` : ''}
             {issue.resolvedAt ? ` on ${formatDateTime(issue.resolvedAt)}` : ''}.
@@ -101,7 +101,7 @@ export default function StudentVerificationCard({
           disabled={submitting !== null}
           placeholder="Optional note if the issue still needs attention…"
           aria-label="Optional reopening note"
-          className="h-9 w-full rounded-xl border border-slate-200/90 bg-white/95 px-3 text-xs text-[#142B50] shadow-xs outline-none focus-visible:border-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-400/30"
+          className="h-9 w-full rounded-xl border border-[#34445F] bg-[#151F35] px-3 text-xs text-[#F8FAFC] shadow-xs outline-none focus-visible:border-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-400/30"
         />
       </div>
 

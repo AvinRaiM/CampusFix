@@ -5,36 +5,36 @@ import { cn } from '@/lib/utils'
 type AnyIssueStatus = IssueStatus | 'Resolved'
 
 const statusStyles: Record<AnyIssueStatus, string> = {
-  Open: 'bg-amber-50 text-[#D97706] ring-amber-200',
-  'In progress': 'bg-violet-50 text-[#7C3AED] ring-violet-200',
+  Open: 'bg-[#F59E0B]/15 text-[#FBBF24] ring-[#F59E0B]/35',
+  'In progress': 'bg-[#8B5CF6]/15 text-[#C4B5FD] ring-[#8B5CF6]/35',
   'Awaiting Student Confirmation':
-    'bg-cyan-50 text-[#0891B2] ring-cyan-200',
-  Reopened: 'bg-orange-50 text-[#EA580C] ring-orange-200',
-  Closed: 'bg-green-50 text-[#16A34A] ring-green-200',
-  Resolved: 'bg-green-50 text-[#16A34A] ring-green-200',
+    'bg-[#22D3EE]/15 text-[#67E8F9] ring-[#22D3EE]/35',
+  Reopened: 'bg-[#F97316]/15 text-[#FDBA74] ring-[#F97316]/35',
+  Closed: 'bg-[#22C55E]/15 text-[#4ADE80] ring-[#22C55E]/35',
+  Resolved: 'bg-[#22C55E]/15 text-[#4ADE80] ring-[#22C55E]/35',
 }
 
 const statusDotStyles: Record<AnyIssueStatus, string> = {
-  Open: 'bg-[#D97706]',
-  'In progress': 'bg-[#7C3AED]',
-  'Awaiting Student Confirmation': 'bg-[#0891B2]',
-  Reopened: 'bg-[#EA580C]',
-  Closed: 'bg-[#16A34A]',
-  Resolved: 'bg-[#16A34A]',
+  Open: 'bg-[#F59E0B]',
+  'In progress': 'bg-[#8B5CF6]',
+  'Awaiting Student Confirmation': 'bg-[#22D3EE]',
+  Reopened: 'bg-[#F97316]',
+  Closed: 'bg-[#22C55E]',
+  Resolved: 'bg-[#22C55E]',
 }
 
 const priorityStyles: Record<Priority, string> = {
-  Low: 'bg-slate-100 text-[#34445B] ring-slate-200/90',
-  Medium: 'bg-[#ECFAFE] text-[#087E9B] ring-[#BAE6F5]',
-  High: 'bg-[#FEF8EC] text-[#B7791F] ring-[#F5DFB0]',
-  Urgent: 'bg-rose-50 text-rose-700 ring-rose-200/90',
+  Low: 'bg-[#263653] text-[#CBD5E1] ring-[#34445F]',
+  Medium: 'bg-[#22D3EE]/15 text-[#67E8F9] ring-[#22D3EE]/35',
+  High: 'bg-[#F59E0B]/15 text-[#FBBF24] ring-[#F59E0B]/35',
+  Urgent: 'bg-[#F87171]/15 text-[#FCA5A5] ring-[#F87171]/35',
 }
 
 const priorityDotStyles: Record<Priority, string> = {
-  Low: 'bg-[#64748B]',
-  Medium: 'bg-[#087E9B]',
-  High: 'bg-[#B7791F]',
-  Urgent: 'bg-rose-600',
+  Low: 'bg-[#94A3B8]',
+  Medium: 'bg-[#22D3EE]',
+  High: 'bg-[#F59E0B]',
+  Urgent: 'bg-[#F87171]',
 }
 
 type BadgeProps = {

@@ -818,10 +818,11 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                   ))}
                 </div>
 
-                <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3">
+                <div className="rounded-2xl border border-white/10 bg-[#151F35] p-3">
                   <AnalyticsChart
                     data={chartData}
                     animateBars={analyticsReached}
+                    dark
                   />
                 </div>
               </CardContent>
@@ -907,19 +908,13 @@ export default function Home({ ready = true }: { ready?: boolean }) {
           dark
           className="bg-[#0F172A] py-18 md:py-24"
         >
-          <div
-            className="cf-story-card relative overflow-hidden rounded-[2rem] border border-[#4338CA]/30 bg-gradient-to-br from-[#172554] via-[#4338CA] to-[#8B5CF6] px-6 py-12 shadow-[0_28px_70px_-24px_rgba(23,37,84,0.38)] transition-transform duration-200 hover:-translate-y-0.5 md:px-12 md:py-16"
-            style={{
-              backgroundImage:
-                'linear-gradient(135deg, #172554 0%, #4338CA 52%, #8B5CF6 100%)',
-            }}
-          >
+          <div className="cf-story-card relative overflow-hidden rounded-[2rem] border border-[rgba(148,163,184,0.22)] bg-[#1E293B]/95 px-6 py-12 shadow-[0_28px_70px_-24px_rgba(0,0,0,0.5)] transition-transform duration-200 hover:-translate-y-0.5 md:px-12 md:py-16">
             <div
-              className="pointer-events-none absolute -top-24 -left-24 size-72 rounded-full bg-[#06B6D4]/22 blur-3xl"
+              className="pointer-events-none absolute -top-24 -left-24 size-72 rounded-full bg-[#2563EB]/14 blur-3xl"
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full bg-[#8B5CF6]/30 blur-3xl"
+              className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full bg-[#06B6D4]/12 blur-3xl"
               aria-hidden="true"
             />
 
@@ -959,7 +954,7 @@ export default function Home({ ready = true }: { ready?: boolean }) {
                 </div>
               </div>
 
-              <div className="cf-story-visual">
+              <div className="cf-story-visual" data-cta-destination="true">
                 <CtaCampusMiniScene />
               </div>
             </div>

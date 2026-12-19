@@ -396,7 +396,7 @@ export default function TrackIssue() {
             onSubmit={handleSearch}
           >
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#111827]" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#F8FAFC]" />
               <Input
                 name="ticket"
                 value={query}
@@ -532,7 +532,7 @@ export default function TrackIssue() {
               ) : null}
 
               <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                <div className="flex items-start gap-2 rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2.5">
+                <div className="flex items-start gap-2 rounded-lg border border-[#34445F] bg-[#202F4B] p-2.5">
                   <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -541,7 +541,7 @@ export default function TrackIssue() {
                     <p className="text-xs">{issue.location}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2.5">
+                <div className="flex items-start gap-2 rounded-lg border border-[#34445F] bg-[#202F4B] p-2.5">
                   <CalendarDays className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -550,7 +550,7 @@ export default function TrackIssue() {
                     <p className="text-xs">{formatDateTime(issue.createdAt)}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2.5">
+                <div className="flex items-start gap-2 rounded-lg border border-[#34445F] bg-[#202F4B] p-2.5">
                   <Clock3 className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -559,7 +559,7 @@ export default function TrackIssue() {
                     <p className="text-xs">{formatDateTime(issue.updatedAt)}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-2.5">
+                <div className="flex items-start gap-2 rounded-lg border border-[#34445F] bg-[#202F4B] p-2.5">
                   <Wrench className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
                     <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -574,7 +574,7 @@ export default function TrackIssue() {
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200/80 bg-[#F7F8FC] p-3 text-sm leading-relaxed text-slate-600">
+              <div className="rounded-lg border border-[#34445F] bg-[#202F4B] p-3 text-sm leading-relaxed text-[#A7B4CA]">
                 {issue.description}
               </div>
 

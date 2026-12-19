@@ -11,6 +11,7 @@ type AnalyticsChartProps = {
   data: ActivityPoint[]
   className?: string
   animateBars?: boolean
+  dark?: boolean
 }
 
 /**
@@ -21,6 +22,7 @@ export default function AnalyticsChart({
   data,
   className,
   animateBars = false,
+  dark = false,
 }: AnalyticsChartProps) {
   const rawId = useId()
   const gradientId = `chart-area-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`
@@ -58,7 +60,12 @@ export default function AnalyticsChart({
 
   return (
     <div className={cn('space-y-3', className)}>
-      <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-4 text-xs',
+          dark ? 'text-[#E2E8F0]' : 'text-muted-foreground',
+        )}
+      >
         <span className="flex items-center gap-1.5">
           <span className="size-2 rounded-sm bg-chart-1" aria-hidden="true" />
           Reported
@@ -93,7 +100,7 @@ export default function AnalyticsChart({
                 y1={y}
                 x2={width - padding.right}
                 y2={y}
-                stroke="var(--border)"
+                stroke={dark ? 'rgba(148, 163, 184, 0.25)' : 'var(--border)'}
                 strokeDasharray={value === 0 ? undefined : '4 6'}
                 strokeWidth="1"
               />
@@ -101,7 +108,10 @@ export default function AnalyticsChart({
                 x={padding.left - 8}
                 y={y + 3.5}
                 textAnchor="end"
-                className="fill-muted-foreground text-[10px]"
+                className={cn(
+                  'text-[10px]',
+                  dark ? 'fill-[#CBD5E1]' : 'fill-muted-foreground',
+                )}
               >
                 {value}
               </text>
@@ -153,7 +163,7 @@ export default function AnalyticsChart({
             cx={centerX(index)}
             cy={pointY(point.resolved)}
             r="3.5"
-            fill="var(--background)"
+            fill={dark ? '#151F35' : 'var(--background)'}
             stroke="var(--chart-4)"
             strokeWidth="2"
           >
@@ -169,7 +179,10 @@ export default function AnalyticsChart({
             x={centerX(index)}
             y={height - 10}
             textAnchor="middle"
-            className="fill-muted-foreground text-[11px]"
+            className={cn(
+              'text-[11px]',
+              dark ? 'fill-[#CBD5E1]' : 'fill-muted-foreground',
+            )}
           >
             {point.day}
           </text>

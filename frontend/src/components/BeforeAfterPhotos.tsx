@@ -35,12 +35,12 @@ function PhotoSlot({
         ? 'border-cyan-200 bg-cyan-50 text-cyan-800'
         : badgeTone === 'amber'
           ? 'border-amber-200 bg-amber-50 text-amber-800'
-          : 'border-slate-200 bg-slate-100 text-slate-700'
+          : 'border-[#3A4A67] bg-[#202F4B] text-[#CBD5E1]'
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white/95 shadow-xs">
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/75 px-3 py-1.5">
-        <span className="text-[0.68rem] font-bold tracking-wider text-[#142B50] uppercase">
+    <div className="overflow-hidden rounded-xl border border-[#34445F] bg-[#151F35] shadow-xs">
+      <div className="flex items-center justify-between gap-2 border-b border-[#34445F] bg-[#151F35] px-3 py-1.5">
+        <span className="text-[0.68rem] font-bold tracking-wider text-[#F8FAFC] uppercase">
           {label}
         </span>
         <span
@@ -58,7 +58,7 @@ function PhotoSlot({
           href={url}
           target="_blank"
           rel="noreferrer"
-          className="group relative block overflow-hidden bg-slate-50"
+          className="group relative block overflow-hidden bg-[#151F35]"
         >
           <img
             src={url}
@@ -69,7 +69,7 @@ function PhotoSlot({
               compact ? 'h-36 sm:h-40' : 'h-48 sm:h-52',
             )}
           />
-          <span className="inline-flex items-center gap-1 border-t border-slate-100 bg-white/95 px-3 py-1.5 text-[0.68rem] font-medium text-[#2864EF] w-full justify-between">
+          <span className="inline-flex items-center gap-1 border-t border-slate-100 bg-[#151F35] px-3 py-1.5 text-[0.68rem] font-medium text-[#60A5FA] w-full justify-between">
             <span>Open full photo</span>
             <ExternalLink className="size-3" />
           </span>
@@ -117,7 +117,7 @@ export function BeforeAfterPhotos({
   if (!beforeUrl && !afterUrl && !previousAfterUrl) {
     if (!showEmptyWhenBothMissing) return null
     return (
-      <div className="rounded-xl border border-dashed border-slate-200 p-4 text-xs text-muted-foreground">
+      <div className="rounded-xl border border-dashed border-[#3A4A67] p-4 text-xs text-muted-foreground">
         No photographs uploaded for this complaint yet.
       </div>
     )
@@ -222,12 +222,12 @@ export function ResolutionProofPicker({
         <div>
           <label
             htmlFor={inputId}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[#142B50]"
+            className="flex items-center gap-1.5 text-xs font-semibold text-[#F8FAFC]"
           >
             <Sparkles className="size-3.5 text-cyan-600" />
             After-repair photo (optional)
           </label>
-          <p className="mt-0.5 text-[0.7rem] text-slate-600">
+          <p className="mt-0.5 text-[0.7rem] text-[#A7B4CA]">
             Attach a completion photo so the student can compare Before vs. After before confirming.
           </p>
         </div>
@@ -244,14 +244,14 @@ export function ResolutionProofPicker({
       />
 
       {previewUrl && file ? (
-        <div className="overflow-hidden rounded-lg border border-cyan-200 bg-white">
+        <div className="overflow-hidden rounded-lg border border-[#22D3EE]/35 bg-[#151F35]">
           <img
             src={previewUrl}
             alt="After-repair photo preview"
             className="h-32 w-full object-cover"
           />
           <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-2.5 py-1.5 text-xs">
-            <span className="truncate font-medium text-[#142B50]">{file.name}</span>
+            <span className="truncate font-medium text-[#F8FAFC]">{file.name}</span>
             <Button
               type="button"
               size="sm"
@@ -275,9 +275,9 @@ export function ResolutionProofPicker({
           variant="outline"
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          className="w-full rounded-lg border-cyan-300/80 bg-white text-xs font-medium text-[#142B50] hover:border-[#2864EF] hover:bg-[#F1F7FF]"
+          className="w-full rounded-lg border-[#22D3EE]/40 bg-[#202F4B] text-xs font-medium text-[#F8FAFC] hover:border-[#2864EF] hover:bg-[#202F4B]"
         >
-          <Camera className="size-3.5 text-[#2864EF]" />
+          <Camera className="size-3.5 text-[#60A5FA]" />
           Upload after-repair photo
         </Button>
       )}

@@ -375,7 +375,7 @@ export default function HorizontalFeatureGallery() {
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                   active
                     ? 'bg-[#4338CA] text-white shadow-[0_6px_16px_-6px_rgba(67,56,202,0.45)]'
-                    : 'border border-[#E2E8F0] bg-[#FFFFFF] text-[#172554] hover:border-[#2563EB] hover:bg-[#EFF6FF]'
+                    : 'border border-[#34445F] bg-[#1C2942] text-[#CBD5E1] hover:border-[#22D3EE]/60 hover:bg-[#202F4B] hover:text-[#F8FAFC]'
                 }`}
               >
                 <span className="mr-1.5 opacity-75">{slide.indexLabel}</span>
@@ -416,7 +416,7 @@ export default function HorizontalFeatureGallery() {
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                     active
                       ? 'bg-[#4338CA] text-white shadow-[0_6px_16px_-6px_rgba(67,56,202,0.45)]'
-                      : 'border border-[#E2E8F0] bg-[#FFFFFF] text-[#172554] hover:border-[#2563EB] hover:bg-[#EFF6FF]'
+                      : 'border border-[#34445F] bg-[#1C2942] text-[#CBD5E1] hover:border-[#22D3EE]/60 hover:bg-[#202F4B] hover:text-[#F8FAFC]'
                   }`}
                 >
                   <span className="mr-1.5 opacity-75">{slide.indexLabel}</span>

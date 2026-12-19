@@ -8,7 +8,36 @@ import {
   useState,
 } from 'react'
 import type { ReactNode } from 'react'
+import {
+  ClassroomObjectIcon,
+  type ClassroomObjectKind,
+} from '@/components/Preloader'
 import { cn } from '@/lib/utils'
+
+const TIMELINE_TRAVELLERS: {
+  id: string
+  kind: ClassroomObjectKind
+  label: string
+  lagPx: number
+  mobileHidden?: boolean
+}[] = [
+  { id: 'traveller-bulb', kind: 'bulb', label: 'Lighting', lagPx: 0 },
+  { id: 'traveller-fan', kind: 'fan', label: 'Fan & Electrical', lagPx: 220 },
+  {
+    id: 'traveller-chair',
+    kind: 'chair',
+    label: 'Furniture',
+    lagPx: 480,
+    mobileHidden: true,
+  },
+  {
+    id: 'traveller-projector',
+    kind: 'projector',
+    label: 'Projector & AV',
+    lagPx: 760,
+    mobileHidden: true,
+  },
+]
 
 type SectionSide = 'left' | 'right'
 
@@ -54,6 +83,7 @@ export function ScrollTimelineStage({
   const leadCoreRef = useRef<SVGCircleElement | null>(null)
   const trailSparkRef = useRef<SVGCircleElement | null>(null)
   const accentSparkRef = useRef<SVGCircleElement | null>(null)
+  const travellerRefs = useRef<(HTMLDivElement | null)[]>([])
 
   const registryRef = useRef<Map<number, SectionRegistration>>(new Map())
   const scheduleMeasureRef = useRef<(() => void) | null>(null)
@@ -102,6 +132,7 @@ export function ScrollTimelineStage({
 
     let nodes: MeasuredNode[] = []
     let totalLen = 0
+    let ctaTargets: { x: number; y: number }[] = []
     const lastNotified = new Map<number, boolean>()
     let rafId = 0
     let needsMeasure = true
@@ -137,6 +168,27 @@ export function ScrollTimelineStage({
       const w = mainEl.clientWidth
       const h = mainEl.scrollHeight
       svgEl.setAttribute('viewBox', `0 0 ${Math.max(1, w)} ${Math.max(1, h)}`)
+
+      const ctaEl = mainEl.querySelector<HTMLElement>('[data-cta-destination]')
+      if (ctaEl) {
+        const cRect = ctaEl.getBoundingClientRect()
+        const left = cRect.left - mainRect.left
+        const top = cRect.top - mainRect.top
+        const padX = Math.min(36, cRect.width * 0.14)
+        const padY = Math.min(28, cRect.height * 0.18)
+        ctaTargets = [
+          // 01: upper-left (bulb)
+          { x: left + padX, y: top + padY },
+          // 02: upper-right (fan)
+          { x: left + cRect.width - padX, y: top + padY },
+          // 03: lower-left (chair)
+          { x: left + padX, y: top + cRect.height - padY },
+          // 04: lower-right (projector)
+          { x: left + cRect.width - padX, y: top + cRect.height - padY },
+        ]
+      } else {
+        ctaTargets = []
+      }
 
       const isDesktop = window.innerWidth >= 768
       const rawPoints = entries.map((entry) => {
@@ -349,6 +401,69 @@ export function ScrollTimelineStage({
         if (accentSpark) accentSpark.style.opacity = '0'
       }
 
+      // Move all four preloader maintenance illustrations along the exact SVG
+      // zigzag curve, and stagger-guide all four smoothly into the final CTA box.
+      const bottomGap = mainRect.bottom - vh
+      const rawEntry =
+        !reducedMotion && activeLen >= lastNode.len - 2 && ctaTargets.length === 4
+          ? clamp((vh * 0.56 - bottomGap) / (vh * 0.46), 0, 1)
+          : 0
+
+      for (let tIdx = 0; tIdx < TIMELINE_TRAVELLERS.length; tIdx += 1) {
+        const el = travellerRefs.current[tIdx]
+        if (!el) continue
+        const cfg = TIMELINE_TRAVELLERS[tIdx]
+        const dest = ctaTargets[tIdx]
+
+        if (reducedMotion) {
+          if (dest) {
+            el.style.transform = `translate3d(${dest.x.toFixed(1)}px, ${dest.y.toFixed(1)}px, 0) translate(-50%, -50%)`
+            el.style.opacity = '1'
+          } else {
+            const frac = (tIdx + 1) / (TIMELINE_TRAVELLERS.length + 1)
+            const pt = activePathEl.getPointAtLength(totalLen * frac)
+            el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`
+            el.style.opacity = '0.92'
+          }
+        } else if (dest && rawEntry > 0) {
+          const staggerStart = tIdx * 0.14
+          const localT = clamp((rawEntry - staggerStart) / (1 - staggerStart), 0, 1)
+          if (localT > 0) {
+            const pathStartDist = clamp(lastNode.len - cfg.lagPx, 0, totalLen)
+            const startPt = activePathEl.getPointAtLength(pathStartDist)
+            const ctrlX = (startPt.x + dest.x) * 0.5
+            const ctrlY = Math.min(startPt.y, dest.y) - (32 + tIdx * 10)
+            const u = 1 - localT
+            const x =
+              u * u * startPt.x + 2 * u * localT * ctrlX + localT * localT * dest.x
+            const y =
+              u * u * startPt.y + 2 * u * localT * ctrlY + localT * localT * dest.y
+            el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`
+            el.style.opacity = '1'
+          } else {
+            const dist = activeLen - cfg.lagPx
+            if (dist >= 4) {
+              const clampedDist = Math.min(totalLen, dist)
+              const pt = activePathEl.getPointAtLength(clampedDist)
+              el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`
+              el.style.opacity = dist < 44 ? ((dist - 4) / 40).toFixed(2) : '1'
+            } else {
+              el.style.opacity = '0'
+            }
+          }
+        } else {
+          const dist = activeLen - cfg.lagPx
+          if (dist >= 4) {
+            const clampedDist = Math.min(totalLen, dist)
+            const pt = activePathEl.getPointAtLength(clampedDist)
+            el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`
+            el.style.opacity = dist < 44 ? ((dist - 4) / 40).toFixed(2) : '1'
+          } else {
+            el.style.opacity = '0'
+          }
+        }
+      }
+
       for (let i = 0; i < nodes.length; i += 1) {
         const node = nodes[i]
         const { sectionEl, nodeEl } = node.entry
@@ -514,6 +629,28 @@ export function ScrollTimelineStage({
             style={{ opacity: 0 }}
           />
         </svg>
+
+        {/* Scroll-driven preloader maintenance illustrations travelling along the zigzag path */}
+        <div
+          className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+          aria-hidden="true"
+        >
+          {TIMELINE_TRAVELLERS.map((traveller, idx) => (
+            <div
+              key={traveller.id}
+              ref={(el) => {
+                travellerRefs.current[idx] = el
+              }}
+              style={{ opacity: 0 }}
+              className={cn(
+                'absolute top-0 left-0 flex size-11 items-center justify-center rounded-full border-2 border-[#06B6D4] bg-[#FFFFFF] p-1.5 shadow-[0_0_20px_rgba(6,182,212,0.55),0_6px_16px_rgba(0,0,0,0.35)] transition-opacity duration-150 will-change-transform sm:size-14 sm:p-2',
+                traveller.mobileHidden && 'hidden sm:flex',
+              )}
+            >
+              <ClassroomObjectIcon kind={traveller.kind} />
+            </div>
+          ))}
+        </div>
 
         {children}
       </main>
