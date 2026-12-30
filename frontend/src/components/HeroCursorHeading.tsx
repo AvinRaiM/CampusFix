@@ -465,18 +465,16 @@ export default function HeroCursorHeading({
     >
       {/* Subtle pearl-white ambient highlight behind the interactive reveal stage */}
       <div
-        className={`pointer-events-none absolute inset-0 -z-10 rounded-3xl bg-[radial-gradient(ellipse_at_50%_45%,rgba(67,56,202,0.06),rgba(37,99,235,0.04)_52%,transparent_80%)] transition-opacity duration-500 ${
-          !isFullyVisible && ready ? 'opacity-100' : 'opacity-0'
-        }`}
+        className={`pointer-events-none absolute inset-0 -z-10 rounded-3xl bg-[radial-gradient(ellipse_at_50%_45%,rgba(67,56,202,0.06),rgba(37,99,235,0.04)_52%,transparent_80%)] transition-opacity duration-500 ${!isFullyVisible && ready ? 'opacity-100' : 'opacity-0'
+          }`}
         aria-hidden="true"
       />
 
       {/* Instruction cue & animated cursor indicator (desktop pointer exploration) */}
       {!autoMode ? (
         <div
-          className={`pointer-events-none mb-3 flex h-5 items-center gap-2 transition-opacity duration-500 ${
-            isCentered ? 'justify-center' : ''
-          } ${ready && !completed ? 'opacity-100' : 'opacity-0'}`}
+          className={`pointer-events-none mb-3 flex h-5 items-center gap-2 transition-opacity duration-500 ${isCentered ? 'justify-center' : ''
+            } ${ready && !completed ? 'opacity-100' : 'opacity-0'}`}
           aria-hidden="true"
         >
           <span className="cf-explore-cursor-dot relative flex size-4 items-center justify-center">
@@ -520,7 +518,7 @@ export default function HeroCursorHeading({
           }}
           className="text-[#FFFFFF]"
         >
-          Campus issues,
+          Classroom  issues,
         </span>{' '}
         <span
           ref={(el) => {
