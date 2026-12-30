@@ -15,7 +15,7 @@ import type {
   IssueDto,
   IssueEventDto,
 } from '../lib/dto'
-import { PRIORITY_TO_UI, STATUS_TO_UI } from '../lib/enums'
+import { CATEGORY_TO_UI, PRIORITY_TO_UI, STATUS_TO_UI } from '../lib/enums'
 import type { AppIssueStatus, AppPriority } from '../lib/enums'
 import type { AuthenticatedUser } from '../types/express'
 import { buildPaginationMeta, toSkipTake } from '../utils/pagination'
@@ -227,11 +227,45 @@ export async function createIssue(
     return created
   })
 
+  const ticketCode = toTicketCode(issue.ticketNumber)
+  let notifiedAdminIds: string[] = []
+
+  // Notify active administrators strictly after the complaint is committed so
+  // notification failures cannot roll back a valid student submission.
+  try {
+    const admins = await prisma.user.findMany({
+      where: { role: 'ADMIN', isActive: true },
+      select: { id: true },
+    })
+
+    if (admins.length > 0) {
+      const location = buildLocation(issue)
+      const categoryLabel = CATEGORY_TO_UI[issue.category]
+      const statusLabel = STATUS_TO_UI[issue.status]
+      notifiedAdminIds = admins.map((admin) => admin.id)
+
+      await persistNotifications(
+        prisma,
+        admins.map((admin) => ({
+          userId: admin.id,
+          issueId: issue.id,
+          type: 'COMPLAINT_CREATED',
+          title: 'New Complaint Registered',
+          message: `New ${categoryLabel} complaint (${ticketCode}) at ${location}. Status: ${statusLabel}.`,
+          dedupeKey: `complaint-created:${issue.id}:${admin.id}`,
+        })),
+      )
+    }
+  } catch (err) {
+    console.error('[notification] failed to create admin notifications:', err)
+  }
+
   notifyIssueEvent({
     type: 'ISSUE_CREATED',
     issueId: issue.id,
-    ticketCode: toTicketCode(issue.ticketNumber),
+    ticketCode,
     actorName: actor.fullName,
+    recipientIds: notifiedAdminIds,
     summary: `New issue reported: ${issue.title}`,
   })
 

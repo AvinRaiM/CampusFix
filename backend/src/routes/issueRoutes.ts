@@ -14,7 +14,12 @@ import {
   verifyResolution,
 } from '../controllers/issueController'
 import { authenticate, requireRole } from '../middleware/authMiddleware'
-import { uploadSingleImage, validateUploadedImage } from '../middleware/upload'
+import {
+  uploadComplaintEvidence,
+  uploadSingleImage,
+  validateUploadedEvidence,
+  validateUploadedImage,
+} from '../middleware/upload'
 import { validateBody, validateParams, validateQuery } from '../middleware/validate'
 import {
   addCommentSchema,
@@ -39,8 +44,8 @@ router.get('/', validateQuery(listIssuesQuerySchema), listIssues)
 router.post(
   '/',
   requireRole('STUDENT'),
-  uploadSingleImage,
-  validateUploadedImage,
+  uploadComplaintEvidence,
+  validateUploadedEvidence,
   validateBody(createIssueSchema),
   createIssue,
 )

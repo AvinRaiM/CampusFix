@@ -141,6 +141,7 @@ export type NotificationDto = {
     uuid: string
     title: string
     description: string
+    category: UiCategory
     location: string
     status: UiIssueStatus
     resolvedAt: string | null
@@ -340,6 +341,7 @@ type NotificationWithIssue = Notification & {
     | 'ticketNumber'
     | 'title'
     | 'description'
+    | 'category'
     | 'building'
     | 'roomNumber'
     | 'status'
@@ -366,6 +368,7 @@ export function toNotificationDto(
       uuid: notification.issue.id,
       title: notification.issue.title,
       description: notification.issue.description,
+      category: CATEGORY_TO_UI[notification.issue.category],
       location: buildLocation(notification.issue),
       status: STATUS_TO_UI[notification.issue.status],
       resolvedAt: notification.issue.resolvedAt?.toISOString() ?? null,

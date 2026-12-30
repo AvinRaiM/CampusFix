@@ -19,6 +19,12 @@ type PhotoSlotProps = {
   compact?: boolean
 }
 
+const VIDEO_URL_PATTERN = /\.(mp4|webm)(\?.*)?$/i
+
+function isVideoUrl(url: string): boolean {
+  return VIDEO_URL_PATTERN.test(url)
+}
+
 function PhotoSlot({
   label,
   badge,
@@ -54,26 +60,51 @@ function PhotoSlot({
       </div>
 
       {url ? (
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          className="group relative block overflow-hidden bg-[#151F35]"
-        >
-          <img
-            src={url}
-            alt={alt}
-            loading="lazy"
-            className={cn(
-              'w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]',
-              compact ? 'h-36 sm:h-40' : 'h-48 sm:h-52',
-            )}
-          />
-          <span className="inline-flex items-center gap-1 border-t border-slate-100 bg-[#151F35] px-3 py-1.5 text-[0.68rem] font-medium text-[#60A5FA] w-full justify-between">
-            <span>Open full photo</span>
-            <ExternalLink className="size-3" />
-          </span>
-        </a>
+        isVideoUrl(url) ? (
+          <div className="overflow-hidden bg-[#151F35]">
+            <video
+              src={url}
+              controls
+              preload="metadata"
+              playsInline
+              aria-label={alt}
+              className={cn(
+                'w-full bg-black object-contain',
+                compact ? 'h-36 sm:h-40' : 'h-48 sm:h-52',
+              )}
+            />
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-full items-center justify-between gap-1 border-t border-[#34445F] bg-[#151F35] px-3 py-1.5 text-[0.68rem] font-medium text-[#60A5FA]"
+            >
+              <span>Open full video</span>
+              <ExternalLink className="size-3" />
+            </a>
+          </div>
+        ) : (
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="group relative block overflow-hidden bg-[#151F35]"
+          >
+            <img
+              src={url}
+              alt={alt}
+              loading="lazy"
+              className={cn(
+                'w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]',
+                compact ? 'h-36 sm:h-40' : 'h-48 sm:h-52',
+              )}
+            />
+            <span className="inline-flex w-full items-center justify-between gap-1 border-t border-[#34445F] bg-[#151F35] px-3 py-1.5 text-[0.68rem] font-medium text-[#60A5FA]">
+              <span>Open full photo</span>
+              <ExternalLink className="size-3" />
+            </span>
+          </a>
+        )
       ) : (
         <div
           className={cn(
@@ -217,14 +248,14 @@ export function ResolutionProofPicker({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-cyan-200/80 bg-cyan-50/45 p-3">
+    <div className="space-y-2 rounded-xl border border-[#22D3EE]/35 bg-[#151F35] p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <label
             htmlFor={inputId}
             className="flex items-center gap-1.5 text-xs font-semibold text-[#F8FAFC]"
           >
-            <Sparkles className="size-3.5 text-cyan-600" />
+            <Sparkles className="size-3.5 text-[#67E8F9]" />
             After-repair photo (optional)
           </label>
           <p className="mt-0.5 text-[0.7rem] text-[#A7B4CA]">
@@ -250,7 +281,7 @@ export function ResolutionProofPicker({
             alt="After-repair photo preview"
             className="h-32 w-full object-cover"
           />
-          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-2.5 py-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2 border-t border-[#34445F] px-2.5 py-1.5 text-xs">
             <span className="truncate font-medium text-[#F8FAFC]">{file.name}</span>
             <Button
               type="button"
@@ -261,7 +292,7 @@ export function ResolutionProofPicker({
                 setError(null)
                 onChange(null)
               }}
-              className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+              className="h-7 px-2 text-xs text-[#FCA5A5] hover:bg-[#263653] hover:text-[#FCA5A5]"
             >
               <Trash2 className="size-3.5" />
               Remove
@@ -283,7 +314,7 @@ export function ResolutionProofPicker({
       )}
 
       {error ? (
-        <p role="alert" className="text-[0.72rem] font-medium text-rose-600">
+        <p role="alert" className="text-[0.72rem] font-medium text-[#FCA5A5]">
           {error}
         </p>
       ) : null}

@@ -30,6 +30,7 @@ export type DbNotificationInput = {
     | 'COMPLAINT_REOPENED_STAFF'
     | 'COMPLAINT_CONFIRMED_CLOSED'
     | 'COMPLAINT_ASSIGNED'
+    | 'COMPLAINT_CREATED'
   title: string
   message: string
   dedupeKey: string
@@ -47,6 +48,7 @@ const notificationInclude = {
       ticketNumber: true,
       title: true,
       description: true,
+      category: true,
       building: true,
       roomNumber: true,
       status: true,
@@ -71,16 +73,17 @@ export function notifyIssueEvent(payload: NotificationPayload): void {
 }
 
 /**
- * Persists notifications inside an active Prisma transaction while preventing
- * duplicates via the unique `dedupeKey` constraint.
+ * Persists notifications inside an active Prisma transaction (or directly
+ * against the root Prisma client) while preventing duplicates via the unique
+ * `dedupeKey` constraint.
  */
 export async function persistNotifications(
-  tx: Prisma.TransactionClient,
+  db: Pick<Prisma.TransactionClient, 'notification'>,
   records: DbNotificationInput[],
 ): Promise<void> {
   if (records.length === 0) return
 
-  await tx.notification.createMany({
+  await db.notification.createMany({
     data: records.map((record) => ({
       userId: record.userId,
       issueId: record.issueId,

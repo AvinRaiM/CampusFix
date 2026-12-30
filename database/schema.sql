@@ -1,7 +1,7 @@
 -- CampusFix database schema (MySQL 8.0+)
 --
 -- This file mirrors the latest Prisma schema (backend/prisma/schema.prisma)
--- through all 6 applied migrations in backend/prisma/migrations/.
+-- through all 7 applied migrations in backend/prisma/migrations/.
 -- It is provided for review and for tools that read a single SQL file.
 -- The migration files remain the source of truth for Prisma Migrate.
 --
@@ -155,7 +155,7 @@ CREATE TABLE `notifications` (
     `id` CHAR(36) NOT NULL,
     `user_id` CHAR(36) NOT NULL,
     `issue_id` CHAR(36) NOT NULL,
-    `type` ENUM('COMPLAINT_RESOLVED', 'COMPLAINT_REOPENED_CONFIRMATION', 'COMPLAINT_REOPENED_STAFF', 'COMPLAINT_CONFIRMED_CLOSED', 'COMPLAINT_ASSIGNED') NOT NULL,
+    `type` ENUM('COMPLAINT_RESOLVED', 'COMPLAINT_REOPENED_CONFIRMATION', 'COMPLAINT_REOPENED_STAFF', 'COMPLAINT_CONFIRMED_CLOSED', 'COMPLAINT_ASSIGNED', 'COMPLAINT_CREATED') NOT NULL,
     `title` VARCHAR(160) NOT NULL,
     `message` TEXT NOT NULL,
     `dedupe_key` VARCHAR(160) NULL,

@@ -18,8 +18,8 @@ import {
   WandSparkles,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import MediaUpload from '@/components/MediaUpload'
-import type { MediaAttachment } from '@/components/MediaUpload'
+import LiveMediaCapture from '@/components/LiveMediaCapture'
+import type { MediaAttachment } from '@/components/LiveMediaCapture'
 import PageHeader from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -223,7 +223,7 @@ export default function ReportIssue() {
 
     const selectedCategory =
       categories.find((option) => option.value === category) ?? categories[0]!
-    const photo = attachments.find((item) => item.kind === 'image')?.file
+    const evidence = attachments[0]?.file ?? null
 
     try {
       setSubmitting(true)
@@ -236,7 +236,7 @@ export default function ReportIssue() {
           building: selectedBuilding,
           roomNumber: roomNumber.trim() || undefined,
         },
-        photo,
+        evidence,
       )
 
       setSubmittedIssue(issue)
@@ -505,7 +505,7 @@ export default function ReportIssue() {
                       ? 'Describe your problem here...'
                       : 'Describe what is wrong, when it started, and anything the technician should know before arriving.'
                   }
-                  className="w-full rounded-lg border border-[#3A4A67] bg-[#151F35] px-3 py-2 text-sm text-[#F8FAFC] shadow-xs outline-none transition-[color,box-shadow] placeholder:text-slate-400 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
+                  className="w-full rounded-lg border border-[#3A4A67] bg-[#151F35] px-3 py-2 text-sm text-[#FFFFFF] caret-[#FFFFFF] shadow-xs outline-none transition-[color,box-shadow] placeholder:text-[#A7B4CA] focus-visible:border-[#4338CA] focus-visible:ring-3 focus-visible:ring-[#4338CA]/20 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
                   aria-invalid={Boolean(errors.description)}
                   aria-describedby={
                     errors.description ? 'description-error' : undefined
@@ -523,10 +523,9 @@ export default function ReportIssue() {
                 ) : null}
               </div>
 
-              <MediaUpload
+              <LiveMediaCapture
                 attachments={attachments}
                 maxFiles={1}
-                allowedKinds={['image']}
                 onChange={(next) => {
                   setAttachments(next)
                   resetFeedback()
@@ -700,10 +699,14 @@ export default function ReportIssue() {
               <div className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-muted-foreground">
                   <MapPin className="size-3.5" />
-                  Photo
+                  Evidence
                 </span>
                 <span className="font-medium tabular-nums">
-                  {attachments.length === 1 ? 'Attached' : 'Not attached'}
+                  {attachments.length === 1
+                    ? attachments[0]?.kind === 'video'
+                      ? 'Video attached'
+                      : 'Photo attached'
+                    : 'Not attached'}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3">
@@ -733,8 +736,9 @@ export default function ReportIssue() {
                 but you should always review them before submitting.
               </p>
               <p>
-                One report per issue keeps tracking clear. Add a photo when it
-                helps the maintenance team locate the problem faster.
+                One report per issue keeps tracking clear. Capture a live photo
+                or short video when it helps the maintenance team locate the
+                problem faster.
               </p>
             </CardContent>
           </Card>

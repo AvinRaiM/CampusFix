@@ -1005,7 +1005,7 @@ export default function StaffDashboard() {
       </Card>
 
       <Dialog open={selectedId !== null} onOpenChange={(open) => { if (!open) closeDetail() }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent className="cf-complaint-detail max-h-[90vh] overflow-y-auto border-[#34445F] bg-[#1E2B4A] text-[#FFFFFF] [&_[data-slot=card]]:bg-[#1E2B4A] [&_option]:bg-[#151F35] [&_option]:text-[#F8FAFC] sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>{selectedIssue?.id ?? selectedId ?? 'Complaint details'}</DialogTitle>
             <DialogDescription>Complaint details, status updates, and activity.</DialogDescription>
@@ -1035,11 +1035,11 @@ export default function StaffDashboard() {
                 </div>
 
                 {selectedIssue.status === 'Reopened' || selectedIssue.previousResolvedAt ? (
-                  <div className="rounded-xl border border-orange-200 bg-orange-50/75 p-3 text-xs text-orange-950">
+                  <div className="rounded-xl border border-[#F97316]/35 bg-[#151F35] p-3 text-xs text-[#FDBA74]">
                     <p className="font-semibold">
                       Reopened by Student{selectedIssue.reopenCount ? ` (${selectedIssue.reopenCount}×)` : ''}
                     </p>
-                    <p className="mt-1 text-orange-900/90">
+                    <p className="mt-1 text-[#FDBA74]/90">
                       {selectedIssue.reopenedAt
                         ? `Reopened on ${formatDateTime(selectedIssue.reopenedAt)}. `
                         : ''}
@@ -1056,15 +1056,15 @@ export default function StaffDashboard() {
                 </div>
 
                 <div className="grid gap-2 text-xs sm:grid-cols-2">
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Location</p><p className="font-medium">{selectedIssue.location}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Building / room</p><p className="font-medium">{selectedIssue.building}{selectedIssue.roomNumber ? ` · ${selectedIssue.roomNumber}` : ''}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Category</p><p className="font-medium">{selectedIssue.category}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Current status</p><p className="font-medium">{selectedIssue.status}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Assigned team</p><p className="font-medium">{selectedIssue.assignee}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Assigned staff</p><p className="font-medium">{selectedIssue.assignedStaffName ?? 'Unassigned'}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Reported</p><p className="font-medium">{formatDateTime(selectedIssue.createdAt)}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Updated</p><p className="font-medium">{formatDateTime(selectedIssue.updatedAt)}</p></div>
-                  <div className="rounded-lg border p-2.5 sm:col-span-2"><p className="text-muted-foreground">Due</p><p className="font-medium">{selectedIssue.dueAt ? formatDate(selectedIssue.dueAt) : (selectedIssue.due ?? 'No due date')}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Location</p><p className="font-medium">{selectedIssue.location}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Building / room</p><p className="font-medium">{selectedIssue.building}{selectedIssue.roomNumber ? ` · ${selectedIssue.roomNumber}` : ''}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Category</p><p className="font-medium">{selectedIssue.category}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Current status</p><p className="font-medium">{selectedIssue.status}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Assigned team</p><p className="font-medium">{selectedIssue.assignee}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Assigned staff</p><p className="font-medium">{selectedIssue.assignedStaffName ?? 'Unassigned'}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Reported</p><p className="font-medium">{formatDateTime(selectedIssue.createdAt)}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Updated</p><p className="font-medium">{formatDateTime(selectedIssue.updatedAt)}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5 sm:col-span-2"><p className="text-muted-foreground">Due</p><p className="font-medium">{selectedIssue.dueAt ? formatDate(selectedIssue.dueAt) : (selectedIssue.due ?? 'No due date')}</p></div>
                 </div>
 
                 <BeforeAfterPhotos
@@ -1081,7 +1081,7 @@ export default function StaffDashboard() {
                   ) : (
                     <div className="space-y-2">
                       {history.map((event) => (
-                        <div key={event.id} className="rounded-lg border p-2.5 text-xs">
+                        <div key={event.id} className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5 text-xs">
                           <p className="font-medium">{event.type.replace(/_/g, ' ')}</p>
                           <p className="text-muted-foreground">{event.note ?? '—'}</p>
                           <p className="mt-1 text-[0.7rem] text-muted-foreground">{formatDateTime(event.createdAt)}{event.actorName ? ` · ${event.actorName}` : ''}</p>
@@ -1098,7 +1098,7 @@ export default function StaffDashboard() {
                   ) : (
                     <div className="space-y-2">
                       {comments.map((comment) => (
-                        <div key={comment.id} className="rounded-lg border p-2.5 text-xs">
+                        <div key={comment.id} className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5 text-xs">
                           <div className="mb-1 flex flex-wrap items-center gap-2">
                             <span className="font-medium">{comment.author.fullName}</span>
                             <Badge variant="outline">{comment.author.role}</Badge>
@@ -1176,7 +1176,7 @@ export default function StaffDashboard() {
                       />
                     ) : null}
                     {selectedIssue.status === 'Awaiting Student Confirmation' ? (
-                      <p className="text-xs text-cyan-700">
+                      <p className="text-xs text-[#67E8F9]">
                         Waiting for the original student to confirm whether this issue is fixed or reopen it.
                       </p>
                     ) : null}
@@ -1201,7 +1201,7 @@ export default function StaffDashboard() {
                       onChange={(event) => setCommentBody(event.target.value)}
                       rows={4}
                       maxLength={2000}
-                      className="w-full rounded-lg border border-[#3A4A67] bg-[#1C2942] px-3 py-2 text-sm text-[#F8FAFC] shadow-xs outline-none focus-visible:border-[#4338CA] focus-visible:ring-3 focus-visible:ring-[#4338CA]/20"
+                      className="w-full rounded-lg border border-[#3A4A67] bg-[#1C2942] px-3 py-2 text-sm text-[#FFFFFF] caret-[#FFFFFF] shadow-xs outline-none placeholder:text-[#A7B4CA] focus-visible:border-[#4338CA] focus-visible:ring-3 focus-visible:ring-[#4338CA]/20"
                       placeholder="Describe progress, findings, or next steps…"
                     />
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -1226,8 +1226,8 @@ export default function StaffDashboard() {
                     <CardDescription>Assignment is managed by administrators.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2 text-xs">
-                    <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Team</p><p className="font-medium">{selectedIssue.assignee}</p></div>
-                    <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Staff member</p><p className="font-medium">{selectedIssue.assignedStaffName ?? 'Unassigned'}</p></div>
+                    <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Team</p><p className="font-medium">{selectedIssue.assignee}</p></div>
+                    <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Staff member</p><p className="font-medium">{selectedIssue.assignedStaffName ?? 'Unassigned'}</p></div>
                     <p className="text-muted-foreground">If this complaint needs reassignment, contact an administrator.</p>
                   </CardContent>
                 </Card>
@@ -1235,7 +1235,7 @@ export default function StaffDashboard() {
             </div>
           ) : null}
 
-          <DialogFooter showCloseButton />
+          <DialogFooter className="border-[#34445F] bg-[#151F35]" showCloseButton />
         </DialogContent>
       </Dialog>
     </div>

@@ -9,6 +9,7 @@ import {
   MapPin,
   RefreshCw,
   RotateCcw,
+  Tag,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import EmptyState from '@/components/EmptyState'
@@ -80,9 +81,11 @@ export default function NotificationsPage() {
     }
 
     sync()
+    const timer = window.setInterval(sync, 25_000)
     window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
     return () => {
       cancelled = true
+      window.clearInterval(timer)
       window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
     }
   }, [])
@@ -219,16 +222,19 @@ export default function NotificationsPage() {
             const isReopen =
               notification.type === 'COMPLAINT_REOPENED_CONFIRMATION' ||
               notification.type === 'COMPLAINT_REOPENED_STAFF'
+            const isNewComplaint = notification.type === 'COMPLAINT_CREATED'
 
             return (
               <Card
                 key={notification.id}
                 className={cn(
-                  'rounded-2xl border bg-[#1C2942] shadow-[0_4px_20px_rgba(30,64,175,0.05)] transition-all hover:border-[#BFD5F8] hover:shadow-[0_6px_22px_rgba(30,64,175,0.09)]',
+                  'rounded-2xl border bg-[#1E2B4A] shadow-[0_4px_20px_rgba(0,0,0,0.28)] transition-all hover:border-[#22D3EE]/60 hover:shadow-[0_6px_22px_rgba(34,211,238,0.12)]',
                   !notification.isRead
                     ? isReopen
-                      ? 'border-[#F5DFB0] border-l-4 border-l-[#B7791F]'
-                      : 'border-[#BFD5F8] border-l-4 border-l-[#2864EF]'
+                      ? 'border-[#F5DFB0]/50 border-l-4 border-l-[#F59E0B]'
+                      : isNewComplaint
+                        ? 'border-[#22D3EE]/50 border-l-4 border-l-[#22D3EE]'
+                        : 'border-[#60A5FA]/50 border-l-4 border-l-[#22D3EE]'
                     : 'border-[#34445F]',
                 )}
               >
@@ -239,24 +245,39 @@ export default function NotificationsPage() {
                     className="min-w-0 flex-1 text-left focus-visible:outline-none"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-[#202F4B] px-2 py-0.5 font-mono text-xs font-semibold text-[#60A5FA] ring-1 ring-[#34445F]">
+                      <span className="rounded-md bg-[#10182D] px-2 py-0.5 font-mono text-xs font-semibold text-[#22D3EE] ring-1 ring-[#34445F]">
                         {notification.issue.id}
                       </span>
                       <StatusBadge status={notification.issue.status} />
+                      <Badge
+                        variant="outline"
+                        className="border-[#34445F] bg-[#10182D]/70 text-[#A7B4CA]"
+                      >
+                        <Tag className="mr-1 size-3 text-[#22D3EE]" />
+                        {notification.issue.category}
+                      </Badge>
+                      {isNewComplaint ? (
+                        <Badge
+                          variant="outline"
+                          className="border-[#22D3EE]/40 bg-[#22D3EE]/10 text-[#22D3EE]"
+                        >
+                          New Complaint
+                        </Badge>
+                      ) : null}
                       {isReopen ? (
-                        <Badge variant="outline" className="border-[#F5DFB0] bg-[#FEF8EC] text-[#B7791F]">
+                        <Badge variant="outline" className="border-[#F5DFB0]/40 bg-[#FEF8EC]/10 text-[#FBBF24]">
                           <RotateCcw className="mr-1 size-3" />
                           Reopened
                         </Badge>
                       ) : null}
                       {!notification.isRead ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF4FF] px-2 py-0.5 text-[0.65rem] font-semibold text-[#60A5FA]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#22D3EE]/15 px-2 py-0.5 text-[0.65rem] font-semibold text-[#22D3EE]">
                           Unread
                         </span>
                       ) : null}
                     </div>
 
-                    <p className="mt-2 text-sm font-semibold text-[#F8FAFC]">
+                    <p className="mt-2 text-sm font-semibold text-[#FFFFFF]">
                       {notification.title}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[#A7B4CA]">
@@ -265,11 +286,11 @@ export default function NotificationsPage() {
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-4 text-[0.72rem] text-[#A7B4CA]">
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3.5 text-[#F8FAFC]" />
+                        <MapPin className="size-3.5 text-[#22D3EE]" />
                         {notification.issue.location}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Clock3 className="size-3.5 text-[#60A5FA]" />
+                        <Clock3 className="size-3.5 text-[#22D3EE]" />
                         {formatDateTime(notification.createdAt)}
                       </span>
                     </div>

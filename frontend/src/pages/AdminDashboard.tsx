@@ -521,9 +521,11 @@ export default function AdminDashboard() {
         .catch(() => undefined)
     }
     sync()
+    const timer = window.setInterval(sync, 25_000)
     window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
     return () => {
       cancelled = true
+      window.clearInterval(timer)
       window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, sync)
     }
   }, [])
@@ -1685,7 +1687,7 @@ export default function AdminDashboard() {
       </div>
 
       <Dialog open={selectedId !== null} onOpenChange={(open) => { if (!open) closeDetail() }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent className="cf-complaint-detail max-h-[90vh] overflow-y-auto border-[#34445F] bg-[#1E2B4A] text-[#FFFFFF] [&_[data-slot=card]]:bg-[#1E2B4A] [&_option]:bg-[#151F35] [&_option]:text-[#F8FAFC] sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>{selectedIssue?.id ?? selectedId ?? 'Complaint details'}</DialogTitle>
             <DialogDescription>Complaint details, history, comments, assignment, and status actions.</DialogDescription>
@@ -1715,11 +1717,11 @@ export default function AdminDashboard() {
                 </div>
 
                 {selectedIssue.status === 'Reopened' || selectedIssue.previousResolvedAt ? (
-                  <div className="rounded-xl border border-orange-200 bg-orange-50/75 p-3 text-xs text-orange-950">
+                  <div className="rounded-xl border border-[#F97316]/35 bg-[#151F35] p-3 text-xs text-[#FDBA74]">
                     <p className="font-semibold">
                       Reopened by Student{selectedIssue.reopenCount ? ` (${selectedIssue.reopenCount}×)` : ''}
                     </p>
-                    <p className="mt-1 text-orange-900/90">
+                    <p className="mt-1 text-[#FDBA74]/90">
                       {selectedIssue.reopenedAt
                         ? `Reopened on ${formatDateTime(selectedIssue.reopenedAt)}. `
                         : ''}
@@ -1736,14 +1738,14 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="grid gap-2 text-xs sm:grid-cols-2">
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Student</p><p className="font-medium">{selectedIssue.reportedBy}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Location</p><p className="font-medium">{selectedIssue.location}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Created</p><p className="font-medium">{formatDateTime(selectedIssue.createdAt)}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Updated</p><p className="font-medium">{formatDateTime(selectedIssue.updatedAt)}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Assigned team</p><p className="font-medium">{selectedIssue.assignee}</p></div>
-                  <div className="rounded-lg border p-2.5"><p className="text-muted-foreground">Assigned staff</p><p className="font-medium">{selectedIssue.assignedStaffName ?? 'Unassigned'}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Student</p><p className="font-medium">{selectedIssue.reportedBy}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Location</p><p className="font-medium">{selectedIssue.location}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Created</p><p className="font-medium">{formatDateTime(selectedIssue.createdAt)}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Updated</p><p className="font-medium">{formatDateTime(selectedIssue.updatedAt)}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Assigned team</p><p className="font-medium">{selectedIssue.assignee}</p></div>
+                  <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5"><p className="text-muted-foreground">Assigned staff</p><p className="font-medium">{selectedIssue.assignedStaffName ?? 'Unassigned'}</p></div>
                   {selectedIssue.resolvedAt ? (
-                    <div className="rounded-lg border p-2.5">
+                    <div className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5">
                       <p className="text-muted-foreground">Marked resolved</p>
                       <p className="font-medium">
                         {formatDateTime(selectedIssue.resolvedAt)}
@@ -1752,9 +1754,9 @@ export default function AdminDashboard() {
                     </div>
                   ) : null}
                   {selectedIssue.confirmedAt ? (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2.5">
-                      <p className="text-emerald-700">Student confirmation</p>
-                      <p className="font-medium text-emerald-900">{formatDateTime(selectedIssue.confirmedAt)}</p>
+                    <div className="rounded-lg border border-[#22C55E]/35 bg-[#151F35] p-2.5">
+                      <p className="text-[#4ADE80]">Student confirmation</p>
+                      <p className="font-medium text-[#4ADE80]">{formatDateTime(selectedIssue.confirmedAt)}</p>
                     </div>
                   ) : null}
                 </div>
@@ -1773,7 +1775,7 @@ export default function AdminDashboard() {
                   ) : (
                     <div className="space-y-2">
                       {history.map((event) => (
-                        <div key={event.id} className="rounded-lg border p-2.5 text-xs">
+                        <div key={event.id} className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5 text-xs">
                           <p className="font-medium">{event.type.replace(/_/g, ' ')}</p>
                           <p className="text-muted-foreground">{event.note ?? '—'}</p>
                           <p className="mt-1 text-[0.7rem] text-muted-foreground">{formatDateTime(event.createdAt)}{event.actorName ? ` · ${event.actorName}` : ''}</p>
@@ -1790,7 +1792,7 @@ export default function AdminDashboard() {
                   ) : (
                     <div className="space-y-2">
                       {comments.map((comment) => (
-                        <div key={comment.id} className="rounded-lg border p-2.5 text-xs">
+                        <div key={comment.id} className="rounded-lg border border-[#34445F] bg-[#151F35] p-2.5 text-xs">
                           <div className="mb-1 flex items-center gap-2">
                             <span className="font-medium">{comment.author.fullName}</span>
                             <Badge variant="outline">{comment.author.role}</Badge>
@@ -1834,7 +1836,7 @@ export default function AdminDashboard() {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     {allowedAdminStatuses(selectedIssue.status).length === 0 ? (
-                      <p className="rounded-lg border border-cyan-200/80 bg-cyan-50/50 p-2.5 text-xs text-cyan-900">
+                      <p className="rounded-lg border border-[#22D3EE]/35 bg-[#151F35] p-2.5 text-xs text-[#67E8F9]">
                         {selectedIssue.status === 'Awaiting Student Confirmation'
                           ? 'Awaiting Student Confirmation — only the original student can confirm closure or reopen this complaint.'
                           : 'This complaint has been verified and Closed by the student.'}
@@ -1887,7 +1889,7 @@ export default function AdminDashboard() {
                 <Card>
                   <CardHeader><CardTitle className="text-base">Add comment</CardTitle><CardDescription>Post a public comment or internal note.</CardDescription></CardHeader>
                   <CardContent className="space-y-3">
-                    <textarea value={commentBody} onChange={(event) => setCommentBody(event.target.value)} rows={4} maxLength={2000} className="w-full rounded-lg border border-[#3A4A67] bg-[#151F35] px-3 py-2 text-sm text-[#F8FAFC] shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" placeholder="Write a comment…" />
+                    <textarea value={commentBody} onChange={(event) => setCommentBody(event.target.value)} rows={4} maxLength={2000} className="w-full rounded-lg border border-[#3A4A67] bg-[#151F35] px-3 py-2 text-sm text-[#FFFFFF] caret-[#FFFFFF] shadow-xs outline-none placeholder:text-[#A7B4CA] focus-visible:border-[#4338CA] focus-visible:ring-3 focus-visible:ring-[#4338CA]/20" placeholder="Write a comment…" />
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">
                       <input type="checkbox" checked={commentInternal} onChange={(event) => setCommentInternal(event.target.checked)} className="size-4 rounded border-input accent-primary" />
                       Internal note (hidden from students)
@@ -1902,7 +1904,7 @@ export default function AdminDashboard() {
             </div>
           ) : null}
 
-          <DialogFooter showCloseButton />
+          <DialogFooter className="border-[#34445F] bg-[#151F35]" showCloseButton />
         </DialogContent>
       </Dialog>
 

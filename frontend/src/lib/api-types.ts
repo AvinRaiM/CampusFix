@@ -150,6 +150,7 @@ export type NotificationType =
   | 'COMPLAINT_REOPENED_STAFF'
   | 'COMPLAINT_CONFIRMED_CLOSED'
   | 'COMPLAINT_ASSIGNED'
+  | 'COMPLAINT_CREATED'
 
 export type NotificationDto = {
   id: string
@@ -164,6 +165,7 @@ export type NotificationDto = {
     uuid: string
     title: string
     description: string
+    category: IssueCategory
     location: string
     status: IssueStatus
     resolvedAt: string | null
